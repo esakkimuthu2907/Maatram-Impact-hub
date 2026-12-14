@@ -24,9 +24,10 @@
 
 .login-page {
   width: 100%;
-  min-height: 100vh;
-  min-height: 100dvh;
+  height: 100vh;
+  height: 100dvh;
   padding: 20px;
+  overflow: hidden;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -42,11 +43,12 @@
 .login-container {
   width: 100%;
   max-width: 1500px;
-  min-height: calc(100vh - 40px);
-  min-height: calc(100dvh - 40px);
+  height: calc(100vh - 40px);
+  height: calc(100dvh - 40px);
 
   display: grid;
   grid-template-columns: 1fr 1fr;
+  grid-template-rows: minmax(0, 1fr);
 
   overflow: hidden;
   border: 1px solid #e2e6ee;
@@ -131,17 +133,38 @@
 ========================================= */
 
 .login-right {
+  position: relative;
   width: 100%;
   min-width: 0;
-  min-height: 100%;
+  height: 100%;
+  min-height: 0;
+
+  overflow: hidden;
+  background: #ffffff;
+}
+
+/* ONLY THIS AREA SCROLLS */
+.login-scroll {
+  width: 100%;
+  height: 100%;
 
   padding: clamp(28px, 4vw, 60px);
 
   display: flex;
-  justify-content: center;
-  align-items: center;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #d5d9e2 transparent;
+}
 
-  background: #ffffff;
+.login-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+
+.login-scroll::-webkit-scrollbar-thumb {
+  background: #d5d9e2;
+  border-radius: 8px;
 }
 
 .login-content {
@@ -149,6 +172,7 @@
   max-width: 500px;
   min-width: 0;
   margin: auto;
+  flex-shrink: 0;
 }
 
 /* =========================================
@@ -679,7 +703,7 @@
     grid-template-columns: 0.9fr 1.1fr;
   }
 
-  .login-right {
+  .login-scroll {
     padding: 30px 25px;
   }
 
@@ -705,17 +729,19 @@
 
   .login-container {
     max-width: 480px;
-    min-height: auto;
+    height: calc(100vh - 24px);
+    height: calc(100dvh - 24px);
 
     grid-template-columns: 1fr;
+    grid-template-rows: 200px minmax(0, 1fr);
 
     border-radius: 20px;
   }
 
   .login-left {
     width: 100%;
-    height: 260px;
-    min-height: 260px !important;
+    height: 200px;
+    min-height: 200px !important;
   }
 
   .login-left>.login-sidebar-image {
@@ -724,7 +750,7 @@
     object-fit: cover !important;
   }
 
-  .login-right {
+  .login-scroll {
     padding: 28px 22px;
   }
 
@@ -746,7 +772,7 @@
 ========================================= */
 
 @media (max-width: 390px) {
-  .login-right {
+  .login-scroll {
     padding: 24px 16px;
   }
 
@@ -784,71 +810,10 @@
   }
 }
 
-/* Quick 1-Click Fast Fill Credentials */
-.login-quick-access {
-  margin-top: 20px;
-  padding-top: 16px;
-  border-top: 1px solid #E2E8F0;
-  text-align: center;
-}
-
-.login-quick-title {
-  display: block;
-  font-size: 11px;
-  font-weight: 700;
-  color: #64748B;
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
-  margin-bottom: 10px;
-}
-
-.login-quick-buttons {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  justify-content: center;
-}
-
-.quick-demo-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 7px 12px;
-  border-radius: 8px;
-  font-size: 12px;
-  font-weight: 700;
-  border: 1px solid #E2E8F0;
-  background: #F8FAFC;
-  color: #334155;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  font-family: inherit;
-}
-
-.quick-demo-btn:hover {
-  background: #EFF6FF;
-  border-color: #3B82F6;
-  color: #1D4ED8;
-  transform: translateY(-1px);
-}
-
-.quick-demo-btn.admin-demo {
-  background: #FEF3C7;
-  border-color: #FCD34D;
-  color: #92400E;
-}
-
-.quick-demo-btn.admin-demo:hover {
-  background: #FDE68A;
-}
-
-
 /* =========================================
    TOP BUTTON — Volunteering Opportunities
+   (stays pinned while the form scrolls)
 ========================================= */
-.login-right {
-  position: relative;
-}
 
 .login-top-link {
   position: absolute;
@@ -889,7 +854,7 @@
 }
 
 @media (max-width: 680px) {
-  .login-right {
+  .login-scroll {
     padding-top: 78px;
   }
 

@@ -168,6 +168,15 @@ export default function AdminDashboard() {
   return (
     // White page background (was grey)
     <div className="dashboard-container" style={{ background: "#FFFFFF", minHeight: "100vh" }}>
+      {/* 0. MAATRAM FOUNDATION BANNER IMAGE */}
+      <div className="adm-top-image-banner">
+        <img
+          src="/images/admin-hero-banner.jpg"
+          alt="Maatram Foundation"
+          className="adm-top-image-banner-img"
+        />
+      </div>
+
       {/* 1. TOP BANNER */}
       <div className="adm-banner-hero">
         <div className="adm-banner-left">

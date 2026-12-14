@@ -1,3 +1,4 @@
+@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@600&display=swap");
 /* =========================================================
    STUDENT DASHBOARD — PREMIUM SINGLE-ROW STRUCTURED UI
    Brand Colors:
@@ -2489,4 +2490,1156 @@ input:checked+.slider:before {
     width: 100%;
     text-align: center;
   }
+}
+
+/* =========================================================
+   STUDENT DASHBOARD — WHITE & YELLOW THEME
+   Scoped to .sd-theme so other pages are not affected.
+========================================================= */
+.sd-theme {
+  gap: 0;
+}
+
+/* Welcome banner */
+.sd-theme .sd-hero {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 30px 34px;
+  margin-bottom: 22px;
+  border-radius: 24px;
+  border: 1px solid #fde68a;
+  background: linear-gradient(120deg, #ffffff 0%, #fffbeb 40%, #fef08a 80%, #fde047 100%);
+  box-shadow: 0 14px 36px rgba(234, 179, 8, 0.18);
+}
+
+/* soft decorative circles */
+.sd-theme .sd-hero::before,
+.sd-theme .sd-hero::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.45);
+  pointer-events: none;
+}
+
+.sd-theme .sd-hero::before {
+  width: 220px;
+  height: 220px;
+  top: -110px;
+  right: 28%;
+}
+
+.sd-theme .sd-hero::after {
+  width: 160px;
+  height: 160px;
+  bottom: -90px;
+  right: -30px;
+}
+
+.sd-theme .sd-hero-main {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 340px;
+  min-width: 0;
+}
+
+.sd-theme .sd-hero-date {
+  display: inline-block;
+  padding: 5px 12px;
+  margin-bottom: 10px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #fde68a;
+  color: #854d0e;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.sd-theme .sd-hero-title {
+  margin: 0 0 6px;
+  font-size: clamp(22px, 2.8vw, 30px);
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: #1c1917;
+}
+
+.sd-theme .sd-hero-name {
+  color: #a16207;
+}
+
+.sd-theme .sd-hero-sub {
+  margin: 0 0 16px;
+  font-size: 14px;
+  color: #57534e;
+}
+
+.sd-theme .sd-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.sd-theme .sd-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 20px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #3b2a00;
+  text-decoration: none;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.sd-theme .sd-btn:hover {
+  transform: translateY(-2px);
+}
+
+.sd-theme .sd-btn-primary {
+  background: linear-gradient(135deg, #ffe566 0%, #ffc400 100%);
+  border: 1px solid #eab308;
+  box-shadow: 0 6px 16px rgba(234, 179, 8, 0.35);
+}
+
+.sd-theme .sd-btn-ghost {
+  background: #ffffff;
+  border: 1px solid #fde68a;
+}
+
+/* Tier progress card */
+.sd-theme .sd-tier-card {
+  position: relative;
+  z-index: 1;
+  flex: 0 1 300px;
+  min-width: 240px;
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #fde68a;
+  box-shadow: 0 10px 26px rgba(161, 98, 7, 0.14);
+}
+
+.sd-theme .sd-tier-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.sd-theme .sd-tier-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #ffe566, #ffc400);
+  color: #713f12;
+}
+
+.sd-theme .sd-tier-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #a16207;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.sd-theme .sd-tier-name {
+  font-size: 16px;
+  font-weight: 800;
+  color: #1c1917;
+}
+
+.sd-theme .sd-tier-track {
+  height: 9px;
+  border-radius: 999px;
+  background: #fef3c7;
+  overflow: hidden;
+}
+
+.sd-theme .sd-tier-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #fde047, #f59e0b);
+  transition: width 0.6s ease;
+}
+
+.sd-theme .sd-tier-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #78716c;
+}
+
+/* Stat cards */
+.sd-theme .stats-grid {
+  margin-bottom: 20px;
+}
+
+.sd-theme .stat-card {
+  border: 1px solid #fde68a;
+  background: linear-gradient(145deg, #ffffff 55%, #fffbeb 100%);
+  box-shadow: 0 6px 18px rgba(234, 179, 8, 0.1);
+}
+
+.sd-theme .stat-card:hover {
+  border-color: #facc15;
+  box-shadow: 0 14px 30px rgba(234, 179, 8, 0.22);
+  transform: translateY(-4px);
+}
+
+.sd-theme .stat-icon-wrap {
+  background: linear-gradient(135deg, #fef9c3, #fde047);
+  color: #854d0e;
+}
+
+/* Tabs */
+.sd-theme .sd-tabs button:hover {
+  transform: translateY(-1px);
+  border-color: #facc15 !important;
+}
+
+/* Section cards */
+.sd-theme .dash-section-card {
+  border-color: #fde68a;
+  border-top: 4px solid #facc15;
+  box-shadow: 0 8px 24px rgba(234, 179, 8, 0.09);
+}
+
+.sd-theme .dash-section-card:hover {
+  border-color: #facc15;
+  box-shadow: 0 12px 30px rgba(234, 179, 8, 0.17);
+}
+
+.sd-theme .section-card-header {
+  border-bottom-color: #fef3c7;
+}
+
+.sd-theme .view-all-link {
+  color: #854d0e;
+  background: #fefce8;
+  border-color: #fde68a;
+}
+
+.sd-theme .view-all-link:hover {
+  color: #3b2a00;
+  background: #ffd629;
+  border-color: #eab308;
+}
+
+.sd-theme .opp-item-card,
+.sd-theme .my-event-card {
+  border-color: #fef3c7;
+}
+
+.sd-theme .opp-item-card:hover,
+.sd-theme .my-event-card:hover {
+  border-color: #facc15;
+  background: #fffdf2;
+}
+
+.sd-theme .opp-item-title a:hover {
+  color: #a16207;
+}
+
+.sd-theme .empty-events-state {
+  border-color: #fde68a;
+  background: #fffdf5;
+}
+
+@media (max-width: 600px) {
+  .sd-theme .sd-hero {
+    padding: 22px 18px;
+  }
+
+  .sd-theme .sd-tier-card {
+    flex-basis: 100%;
+  }
+}
+
+/* ── Plain white backgrounds ─────────────────────── */
+.sd-theme .sd-hero,
+.sd-theme .sd-points-head,
+.sd-theme .sd-tier-card,
+.sd-theme .stat-card {
+  background: #ffffff !important;
+}
+
+.sd-theme .sd-hero::before,
+.sd-theme .sd-hero::after {
+  display: none;
+}
+
+/* Black stat card icons */
+.sd-theme .stat-icon-wrap {
+  color: #000000;
+}
+
+/* =========================================================
+   PREMIUM WHITE FINISH
+========================================================= */
+.sd-theme {
+  background: #ffffff;
+}
+
+/* Banner: white with a golden ribbon on top */
+.sd-theme .sd-hero {
+  padding: 38px 38px 34px;
+  border-color: #f5f0dc;
+  box-shadow: 0 18px 50px rgba(28, 25, 23, 0.08);
+}
+
+.sd-theme .sd-hero::before {
+  display: block;
+  top: 0;
+  left: 0;
+  right: 0;
+  width: auto;
+  height: 6px;
+  border-radius: 0;
+  background: linear-gradient(90deg, #ffd629, #ffb300, #ffd629);
+}
+
+.sd-theme .sd-hero-title {
+  font-size: clamp(26px, 3.4vw, 38px);
+}
+
+.sd-theme .sd-hero-name {
+  color: #1c1917;
+  background: linear-gradient(transparent 64%, #ffe566 64%);
+}
+
+/* Level ring */
+.sd-theme .sd-tier-card {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex: 0 1 340px;
+  border-color: #f5f0dc;
+}
+
+.sd-theme .sd-ring {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 118px;
+  height: 118px;
+  border-radius: 50%;
+  background: conic-gradient(#ffc400 var(--progress), #fef3c7 0);
+}
+
+.sd-theme .sd-ring-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 94px;
+  height: 94px;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.sd-theme .sd-ring-inner strong {
+  font-size: 28px;
+  font-weight: 900;
+  color: #000000;
+  line-height: 1.1;
+}
+
+.sd-theme .sd-ring-inner span {
+  font-size: 11px;
+  font-weight: 700;
+  color: #78716c;
+}
+
+.sd-theme .sd-tier-icon {
+  width: 34px;
+  height: 34px;
+  margin-bottom: 8px;
+  color: #000000;
+}
+
+.sd-theme .sd-tier-next {
+  margin-top: 4px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #78716c;
+}
+
+/* Stat cards */
+.sd-theme .stat-card {
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  border: 1px solid #f5f0dc !important;
+  border-radius: 22px;
+  box-shadow: 0 10px 30px rgba(28, 25, 23, 0.06);
+}
+
+.sd-theme .stat-card::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 5px;
+  background: linear-gradient(90deg, #ffd629, #ffb300);
+  transform: scaleX(0.3);
+  transform-origin: left;
+  transition: transform 0.3s ease;
+}
+
+.sd-theme .stat-card:hover::after {
+  transform: scaleX(1);
+}
+
+.sd-theme .stat-value {
+  font-size: 36px;
+}
+
+.sd-theme .stat-icon-wrap {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #ffd629;
+  box-shadow: 0 0 0 7px #fff8d6;
+  color: #000000;
+  margin-right: 6px;
+}
+
+/* Tabs as one floating bar */
+.sd-theme .sd-tabs {
+  border: 1px solid #f5f0dc !important;
+  border-radius: 18px;
+  padding: 8px !important;
+  margin-bottom: 26px !important;
+  box-shadow: 0 8px 24px rgba(28, 25, 23, 0.05);
+}
+
+.sd-theme .sd-tabs button {
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+.sd-theme .sd-tabs button:hover {
+  border-color: #ffd629 !important;
+}
+
+.sd-theme .sd-tabs button svg {
+  stroke: #000000;
+}
+
+/* Headings with a golden accent bar */
+.sd-theme h2 {
+  position: relative;
+}
+
+.sd-theme .section-card-header h2,
+.sd-theme h2.sd-heading {
+  padding-left: 14px;
+}
+
+.sd-theme .section-card-header h2::before,
+.sd-theme h2.sd-heading::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 10%;
+  bottom: 10%;
+  width: 5px;
+  border-radius: 99px;
+  background: #ffc400;
+}
+
+.sd-theme .dash-section-card {
+  border: 1px solid #f5f0dc;
+  border-radius: 24px;
+  box-shadow: 0 12px 34px rgba(28, 25, 23, 0.06);
+}
+
+/* Event cards */
+.sd-theme .sd-event-card {
+  border-color: #f5f0dc !important;
+  box-shadow: 0 10px 28px rgba(28, 25, 23, 0.08) !important;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.sd-theme .sd-event-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 16px 34px rgba(234, 179, 8, 0.24) !important;
+}
+
+.sd-theme .sd-event-card img {
+  transition: transform 0.4s ease;
+}
+
+.sd-theme .sd-event-card:hover img {
+  transform: scale(1.06);
+}
+
+/* My Upcoming Events: stack so the full title is readable */
+.sd-theme .my-event-card {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.sd-theme .my-event-title {
+  white-space: normal;
+}
+
+/* Gentle entrance */
+@keyframes sdRise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+.sd-theme .sd-hero,
+.sd-theme .stat-card {
+  animation: sdRise 0.5s ease backwards;
+}
+
+.sd-theme .stat-card:nth-child(2) {
+  animation-delay: 0.07s;
+}
+
+.sd-theme .stat-card:nth-child(3) {
+  animation-delay: 0.14s;
+}
+
+.sd-theme .stat-card:nth-child(4) {
+  animation-delay: 0.21s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  .sd-theme *,
+  .sd-theme *::before,
+  .sd-theme *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .sd-theme .sd-hero {
+    padding: 28px 18px 22px;
+  }
+}
+
+/* ── Compact banner ──────────────────────────────── */
+.sd-theme .sd-hero {
+  padding: 20px 26px 16px;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.sd-theme .sd-hero-date {
+  margin-bottom: 6px;
+  padding: 3px 10px;
+  font-size: 11px;
+}
+
+.sd-theme .sd-hero-title {
+  margin-bottom: 10px;
+  font-size: clamp(20px, 2.4vw, 26px);
+}
+
+.sd-theme .sd-hero-sub {
+  display: none;
+}
+
+.sd-theme .sd-btn {
+  padding: 7px 16px;
+  font-size: 12.5px;
+}
+
+.sd-theme .sd-tier-card {
+  flex: 0 1 300px;
+  gap: 14px;
+  padding: 10px 16px;
+}
+
+.sd-theme .sd-ring {
+  width: 80px;
+  height: 80px;
+}
+
+.sd-theme .sd-ring-inner {
+  width: 64px;
+  height: 64px;
+}
+
+.sd-theme .sd-ring-inner strong {
+  font-size: 20px;
+}
+
+.sd-theme .sd-ring-inner span {
+  font-size: 9.5px;
+}
+
+.sd-theme .sd-tier-icon {
+  display: none;
+}
+
+/* ── Stat icons: black tile, gold icon ───────────── */
+.sd-theme .sd-stat-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 58px;
+  height: 58px;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #3a3a3a 0%, #000000 65%);
+  color: #ffd629;
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transform: rotate(-6deg);
+  transition: transform 0.25s ease;
+}
+
+.sd-theme .stat-card:hover .sd-stat-icon {
+  transform: rotate(0deg) scale(1.1);
+}
+
+@media (max-width: 600px) {
+  .sd-theme .sd-hero {
+    padding: 18px 16px 14px;
+  }
+}
+
+/* ── Coloured stat icons ─────────────────────────── */
+.sd-theme .sd-stat-icon {
+  color: #ffffff;
+  background: linear-gradient(145deg, var(--from), var(--to));
+  box-shadow: 0 10px 22px var(--glow), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.sd-theme .sd-icon-gold {
+  --from: #ffc400;
+  --to: #f97316;
+  --glow: rgba(249, 115, 22, 0.38);
+}
+
+.sd-theme .sd-icon-violet {
+  --from: #a855f7;
+  --to: #6d28d9;
+  --glow: rgba(124, 58, 237, 0.36);
+}
+
+.sd-theme .sd-icon-green {
+  --from: #34d399;
+  --to: #059669;
+  --glow: rgba(5, 150, 105, 0.36);
+}
+
+.sd-theme .sd-icon-blue {
+  --from: #38bdf8;
+  --to: #2563eb;
+  --glow: rgba(37, 99, 235, 0.36);
+}
+
+/* ── One colour for all icons, placed straight ───── */
+.sd-theme .stat-card .sd-stat-icon {
+  color: #000000;
+  background: linear-gradient(145deg, #ffe033, #ffb300);
+  box-shadow: 0 10px 22px rgba(245, 170, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  transform: none;
+}
+
+.sd-theme .stat-card:hover .sd-stat-icon {
+  transform: scale(1.08);
+}
+
+/* Medium-black icon tile with a white icon */
+.sd-theme .stat-card .sd-stat-icon {
+  color: #ffffff;
+  background: #3f3f46;
+  box-shadow: 0 8px 18px rgba(63, 63, 70, 0.22);
+}
+
+/* ── No highlight behind the name ────────────────── */
+.sd-theme .sd-hero-name {
+  background: none;
+}
+
+/* ── Text-only event cards ───────────────────────── */
+.sd-theme .sd-event-card {
+  border: 1.5px solid #ffd98a !important;
+}
+
+.sd-theme .sd-card-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.sd-theme .sd-card-title {
+  flex: 1;
+  min-width: 0;
+  margin: 4px 0 0;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: #000000;
+}
+
+.sd-theme .sd-card-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border: 1px solid;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.sd-theme .sd-card-save {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid #e7e5e4;
+  background: #ffffff;
+  cursor: pointer;
+}
+
+.sd-theme .sd-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.sd-theme .sd-card-tags span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.sd-theme .sd-card-desc {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: #64748b;
+}
+
+.sd-theme .sd-card-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.sd-theme .sd-card-meta div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sd-theme .sd-card-meta svg {
+  flex-shrink: 0;
+}
+
+.sd-theme .sd-card-meta strong {
+  color: #334155;
+}
+
+/* Keep the three action buttons inside the card */
+.sd-theme .sd-card-actions {
+  flex-wrap: wrap;
+  gap: 8px !important;
+}
+
+.sd-theme .sd-card-actions button {
+  padding-left: 10px !important;
+  padding-right: 10px !important;
+  white-space: nowrap;
+}
+
+/* Pending pill in My Upcoming Events matches the event cards */
+.sd-theme .status-pill.pending {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border: 1px solid #ffedd5;
+  border-radius: 999px;
+  background: #ffedd5;
+  color: #c2410c;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+/* ── Same yellow ring on anything touched or focused ─ */
+.sd-theme * {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sd-theme input[type="text"],
+.sd-theme input[type="search"] {
+  border: 1.5px solid #e7e5e4 !important;
+  border-radius: 999px !important;
+  background: #ffffff;
+}
+
+.sd-theme input:focus,
+.sd-theme textarea:focus,
+.sd-theme select:focus,
+.sd-theme button:focus-visible,
+.sd-theme a:focus-visible,
+.sd-theme button:active,
+.sd-theme a:active {
+  outline: none !important;
+  border-color: #ffd629 !important;
+  box-shadow: 0 0 0 2px rgba(255, 214, 41, 0.22) !important;
+}
+
+/* calendar: selected day uses yellow instead of black */
+.sd-theme button[aria-pressed="true"] {
+  border-color: #ffd629 !important;
+}
+
+/* ── Search-box style glow on events ─────────────── */
+.sd-theme .sd-event-card:hover,
+.sd-theme .sd-event-card:focus-within,
+.sd-theme .sd-event-card:active,
+.sd-theme .my-event-card:hover,
+.sd-theme .my-event-card:active {
+  border-color: #ffd629 !important;
+  box-shadow: 0 0 0 2px rgba(255, 214, 41, 0.22), 0 0 8px rgba(255, 214, 41, 0.25) !important;
+}
+
+/* room so the glow and lift are not cut off */
+.sd-theme .sd-carousel {
+  padding: 22px 18px 30px !important;
+  margin: -16px -14px 0;
+}
+
+/* ── Short, compact bottom cards ─────────────────── */
+.sd-theme .dash-col-main .dash-section-card {
+  padding: 14px 16px !important;
+  border-radius: 18px;
+}
+
+.sd-theme .dash-col-main .section-card-header {
+  min-height: 0 !important;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+}
+
+.sd-theme .dash-col-main .section-card-header h2 {
+  font-size: 16px !important;
+}
+
+.sd-theme .dash-col-main .view-all-link {
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+/* drive card */
+.sd-theme .dash-col-main .sd-event-card>div {
+  padding: 12px 14px !important;
+}
+
+.sd-theme .dash-col-main .sd-card-desc {
+  display: none;
+}
+
+.sd-theme .dash-col-main .sd-card-title {
+  margin-top: 0;
+  font-size: 15px;
+}
+
+.sd-theme .dash-col-main .sd-card-tags {
+  margin-bottom: 8px;
+}
+
+.sd-theme .dash-col-main .sd-card-tags span {
+  padding: 2px 8px;
+  font-size: 11px;
+}
+
+.sd-theme .dash-col-main .sd-card-meta {
+  gap: 4px;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+
+.sd-theme .dash-col-main .sd-card-actions {
+  padding-top: 8px !important;
+}
+
+.sd-theme .dash-col-main .sd-card-actions button {
+  padding-top: 6px !important;
+  padding-bottom: 6px !important;
+  font-size: 12.5px !important;
+}
+
+/* my upcoming events */
+.sd-theme .dash-col-main .my-events-list {
+  gap: 8px;
+  max-height: 300px;
+  overflow-y: auto;
+  padding: 3px;
+}
+
+.sd-theme .dash-col-main .my-event-card {
+  flex-shrink: 0;
+  padding: 10px 12px;
+  gap: 6px;
+}
+
+.sd-theme .dash-col-main .my-event-title {
+  margin-bottom: 2px;
+  font-size: 14px;
+}
+
+
+/* ── More space between sections ─────────────────── */
+.sd-theme .sd-hero {
+  margin-bottom: 30px;
+}
+
+.sd-theme .stats-grid {
+  margin-bottom: 30px;
+  gap: 22px;
+}
+
+.sd-theme .sd-tabs {
+  margin-bottom: 36px !important;
+}
+
+.sd-theme .dashboard-grid-layout {
+  margin-top: 20px;
+}
+
+.sd-theme .dash-col-main {
+  gap: 32px !important;
+}
+
+/* ── Black and white "All" buttons ───────────────── */
+.sd-theme .view-all-link,
+.sd-theme .view-all-link:hover {
+  background: #000000;
+  border-color: #000000;
+  color: #ffffff;
+}
+
+/* ── Old calendar, compact size ──────────────────── */
+.sd-theme .sd-calendar>div:nth-child(1) {
+  margin-bottom: 4px !important;
+}
+
+.sd-theme .sd-calendar>div:nth-child(1) strong {
+  font-size: 14px !important;
+}
+
+.sd-theme .sd-calendar>div:nth-child(1) button {
+  height: 26px !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+.sd-theme .sd-calendar>div:nth-child(1) button[aria-label] {
+  width: 26px !important;
+}
+
+.sd-theme .sd-calendar>div:nth-child(2) {
+  margin-bottom: 0 !important;
+}
+
+.sd-theme .sd-calendar>div:nth-child(2)>div {
+  padding: 2px 0 !important;
+  font-size: 10px !important;
+}
+
+.sd-theme .sd-calendar>div:nth-child(3) {
+  gap: 2px !important;
+}
+
+.sd-theme .sd-calendar button[aria-pressed] {
+  height: 34px !important;
+  border-radius: 9px !important;
+}
+
+.sd-theme .sd-calendar button[aria-pressed]>span:first-child {
+  width: 30px !important;
+  height: 30px !important;
+}
+
+.sd-theme .sd-calendar button[aria-pressed]>span:first-child>span {
+  width: 23px !important;
+  height: 23px !important;
+  font-size: 11.5px !important;
+}
+
+.sd-theme .sd-calendar>div:nth-child(4) {
+  margin-top: 6px !important;
+  gap: 4px 10px !important;
+}
+
+.sd-theme .sd-calendar>div:nth-child(4)>span {
+  font-size: 10.5px !important;
+}
+
+.sd-theme .sd-calendar>div:nth-child(5) {
+  margin-top: 8px !important;
+  padding-top: 8px !important;
+}
+
+.sd-theme .sd-calendar>div:nth-child(5)>div:first-child {
+  margin-bottom: 4px !important;
+  font-size: 12px !important;
+}
+
+.sd-theme .sd-calendar>div:nth-child(5) p {
+  font-size: 12px !important;
+}
+
+/* ── Breathing room in the calendar header ───────── */
+.sd-theme .sd-calendar>div:nth-child(1) {
+  margin-top: 6px;
+  margin-bottom: 14px !important;
+}
+
+.sd-theme .sd-calendar>div:nth-child(2) {
+  margin-bottom: 8px !important;
+}
+
+/* ── Smaller "Upcoming Events" heading ───────────── */
+.sd-theme h2.sd-heading {
+  font-size: 20px !important;
+  padding-left: 12px;
+}
+
+.sd-theme h2.sd-heading::before {
+  width: 4px;
+}
+
+/* ── Tabs share the full width of the bar ────────── */
+.sd-theme .sd-tabs button {
+  flex: 1 0 auto;
+  justify-content: center;
+  padding-top: 12px !important;
+  padding-bottom: 12px !important;
+}
+
+/* ── Welcome heading font + blue date ─────────── */
+.sd-theme .sd-hero-title,
+.sd-theme .sd-hero-name {
+  font-family: "Poppins", "Plus Jakarta Sans", sans-serif !important;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #334155;
+}
+
+.sd-theme .sd-hero-date {
+  color: #1d4ed8;
+  border-color: #bfdbfe;
+}
+
+/* =========================================================
+   WELCOME BANNER — colours swapped (white <-> yellow)
+   Banner is now yellow; everything that was yellow is white.
+   (KEEP THIS AT THE END OF THE FILE)
+========================================================= */
+
+/* Banner background: yellow gradient (same as the Volunteer Opportunities banner),
+   no glow, no border */
+.sd-theme .sd-hero {
+  background: linear-gradient(120deg, #ffd62e 0%, #fdca30 50%, #f9b728 100%) !important;
+  border: none;
+  box-shadow: none;
+}
+
+/* Remove the white strip on top */
+.sd-theme .sd-hero::before,
+.sd-theme .sd-hero::after {
+  display: none;
+}
+
+/* Date chip: white pill, new dark-brown text colour (was blue) */
+.sd-theme .sd-hero-date {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: #422006;
+}
+
+/* Explore Drives (was yellow) -> white */
+.sd-theme .sd-btn-primary {
+  background: #ffffff;
+  border: 1px solid #ffffff;
+  color: #3b2a00;
+  box-shadow: 0 6px 16px rgba(120, 80, 0, 0.18);
+}
+
+/* Leaderboard: black button with white text */
+.sd-theme .sd-btn-ghost {
+  background: #000000;
+  border: 1px solid #000000;
+  color: #ffffff;
+}
+
+/* Welcome heading: heavy bold font like the "Volunteer Opportunities" heading */
+.sd-theme .sd-hero-title,
+.sd-theme .sd-hero-name {
+  font-family: "Inter", "Plus Jakarta Sans", system-ui, sans-serif !important;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: #0a0a0a;
+}
+
+/* Level card: white background again */
+.sd-theme .sd-tier-card {
+  background: #ffffff !important;
+  border: 1px solid #f5f0dc;
+  box-shadow: 0 10px 26px rgba(120, 80, 0, 0.16);
+}
+
+/* Progress ring: yellow fill on a pale-yellow track, white centre */
+.sd-theme .sd-ring {
+  background: conic-gradient(#ffc400 var(--progress), #fef3c7 0);
+}
+
+.sd-theme .sd-ring-inner {
+  background: #ffffff;
+}
+
+.sd-theme .sd-ring-inner span {
+  color: #78716c;
+}
+
+.sd-theme .sd-tier-label {
+  color: #a16207;
+}
+
+.sd-theme .sd-tier-next {
+  color: #78716c;
 }

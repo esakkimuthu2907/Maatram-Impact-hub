@@ -11,13 +11,11 @@ import {
   Compass,
   ShieldCheck,
   Zap,
-  Bookmark,
   ChevronLeft,
   ChevronRight,
   FileCheck,
   BarChart2,
   ExternalLink,
-  BookOpen,
   Trophy,
   Shield,
   Crown,
@@ -36,6 +34,9 @@ import {
   X,
   Plus,
   QrCode,
+  Medal,
+  CalendarCheck,
+  Hourglass,
 } from "lucide-react";
 
 import { useApp } from "../../context/AppContext";
@@ -134,9 +135,7 @@ function DashboardCalendar({ events = [], applications = [], onSelectEvent }) {
   const [viewDate, setViewDate] = useState(
     new Date(today.getFullYear(), today.getMonth(), 1)
   );
-  const [selectedDate, setSelectedDate] = useState(
-    new Date(today.getFullYear(), today.getMonth(), today.getDate())
-  );
+  const [selectedDate, setSelectedDate] = useState(null);
 
   // Map: day key -> list of events happening that day
   const eventsByDay = useMemo(() => {
@@ -187,16 +186,19 @@ function DashboardCalendar({ events = [], applications = [], onSelectEvent }) {
   for (let i = 0; i < firstWeekday; i++) cells.push(null);
   for (let day = 1; day <= daysInMonth; day++) cells.push(new Date(year, month, day));
 
-  const goMonth = (delta) => setViewDate(new Date(year, month + delta, 1));
+  const goMonth = (delta) => {
+    setViewDate(new Date(year, month + delta, 1));
+    setSelectedDate(null);
+  };
   const goToday = () => {
     const t = new Date();
     setViewDate(new Date(t.getFullYear(), t.getMonth(), 1));
-    setSelectedDate(new Date(t.getFullYear(), t.getMonth(), t.getDate()));
+    setSelectedDate(null);
   };
 
-  const selectedEvents = eventsByDay[dateKey(selectedDate)] || [];
+  const selectedKey = selectedDate ? dateKey(selectedDate) : null;
+  const selectedEvents = (selectedKey && eventsByDay[selectedKey]) || [];
   const todayKey = dateKey(today);
-  const selectedKey = dateKey(selectedDate);
 
   const navBtn = {
     width: 34,
@@ -215,7 +217,7 @@ function DashboardCalendar({ events = [], applications = [], onSelectEvent }) {
   };
 
   return (
-    <div>
+    <div className="sd-calendar">
       {/* Month header */}
       <div
         style={{
@@ -238,11 +240,11 @@ function DashboardCalendar({ events = [], applications = [], onSelectEvent }) {
             style={{
               padding: "7px 14px",
               borderRadius: 10,
-              border: "1.5px solid #FDE68A",
-              background: "#FFFBEB",
-              color: "#92400E",
+              border: "1.5px solid #FDCB2E",
+              background: "#FDCB2E",
+              color: "#1C1917",
               fontSize: 12.5,
-              fontWeight: 700,
+              fontWeight: 800,
               cursor: "pointer",
             }}
           >
@@ -283,12 +285,11 @@ function DashboardCalendar({ events = [], applications = [], onSelectEvent }) {
           if (!d) return <div key={`blank-${i}`} />;
           const k = dateKey(d);
           const dayEvents = eventsByDay[k] || [];
-          // Requests (completed / approved / pending) fill the date as a coloured circle
-          const fillKind = ["completed", "approved", "pending"].find((kind) =>
+          // Each status fills the date as a coloured circle
+          const fillKind = ["completed", "approved", "pending", "open"].find((kind) =>
             dayEvents.some((e) => e.kind === kind)
           );
           const fillColor = fillKind ? EVENT_KINDS[fillKind].color : null;
-          const hasOpen = dayEvents.some((e) => e.kind === "open");
           const isToday = k === todayKey;
           const isSelected = k === selectedKey;
           const ringColor = isToday ? "#FFD629" : fillColor;
@@ -297,7 +298,7 @@ function DashboardCalendar({ events = [], applications = [], onSelectEvent }) {
             <button
               key={k}
               type="button"
-              onClick={() => setSelectedDate(d)}
+              onClick={() => setSelectedDate(isSelected ? null : d)}
               aria-label={`${d.toDateString()}${dayEvents.length ? `, ${dayEvents.length} event(s)` : ""}`}
               aria-pressed={isSelected}
               style={{
@@ -344,18 +345,6 @@ function DashboardCalendar({ events = [], applications = [], onSelectEvent }) {
                   {d.getDate()}
                 </span>
               </span>
-              {hasOpen && (
-                <span
-                  style={{
-                    position: "absolute",
-                    bottom: 2,
-                    width: 5,
-                    height: 5,
-                    borderRadius: "50%",
-                    background: EVENT_KINDS.open.color,
-                  }}
-                />
-              )}
             </button>
           );
         })}
@@ -374,53 +363,55 @@ function DashboardCalendar({ events = [], applications = [], onSelectEvent }) {
         ))}
       </div>
 
-      {/* Selected day details */}
-      <div style={{ marginTop: 18, paddingTop: 16, borderTop: "1px solid #F1F5F9" }}>
-        <div style={{ fontSize: 13, fontWeight: 800, color: "#0F172A", marginBottom: 10 }}>
-          {selectedDate.toLocaleDateString("en-GB", {
-            weekday: "long",
-            day: "numeric",
-            month: "long",
-            year: "numeric",
-          })}
-        </div>
-
-        {selectedEvents.length === 0 ? (
-          <p style={{ margin: 0, fontSize: 13, color: "#94A3B8" }}>
-            No events on this day.
-          </p>
-        ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            {selectedEvents.map((ev, idx) => (
-              <button
-                key={`${ev.id || ev.title}-${idx}`}
-                type="button"
-                onClick={() => onSelectEvent?.(ev)}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: 10,
-                  textAlign: "left",
-                  padding: "10px 14px",
-                  borderRadius: 10,
-                  border: "1px solid #E2E8F0",
-                  borderLeft: `4px solid ${EVENT_KINDS[ev.kind].color}`,
-                  background: "#FFFFFF",
-                  cursor: ev.id ? "pointer" : "default",
-                }}
-              >
-                <span style={{ fontSize: 13.5, fontWeight: 700, color: "#0F172A" }}>
-                  {ev.title}
-                </span>
-                <span style={{ fontSize: 11.5, fontWeight: 700, color: EVENT_KINDS[ev.kind].color, whiteSpace: "nowrap" }}>
-                  {EVENT_KINDS[ev.kind].label}
-                </span>
-              </button>
-            ))}
+      {/* Details appear only after a date is tapped */}
+      {selectedDate && (
+        <div style={{ marginTop: 18, paddingTop: 16, borderTop: "1px solid #F1F5F9" }}>
+          <div style={{ fontSize: 13, fontWeight: 800, color: "#0F172A", marginBottom: 10 }}>
+            {selectedDate.toLocaleDateString("en-GB", {
+              weekday: "long",
+              day: "numeric",
+              month: "long",
+              year: "numeric",
+            })}
           </div>
-        )}
-      </div>
+
+          {selectedEvents.length === 0 ? (
+            <p style={{ margin: 0, fontSize: 13, color: "#94A3B8" }}>
+              No events on this day.
+            </p>
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {selectedEvents.map((ev, idx) => (
+                <button
+                  key={`${ev.id || ev.title}-${idx}`}
+                  type="button"
+                  onClick={() => onSelectEvent?.(ev)}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 10,
+                    textAlign: "left",
+                    padding: "10px 14px",
+                    borderRadius: 10,
+                    border: "1px solid #E2E8F0",
+                    borderLeft: `4px solid ${EVENT_KINDS[ev.kind].color}`,
+                    background: "#FFFFFF",
+                    cursor: ev.id ? "pointer" : "default",
+                  }}
+                >
+                  <span style={{ fontSize: 13.5, fontWeight: 700, color: "#0F172A" }}>
+                    {ev.title}
+                  </span>
+                  <span style={{ fontSize: 11.5, fontWeight: 700, color: EVENT_KINDS[ev.kind].color, whiteSpace: "nowrap" }}>
+                    {EVENT_KINDS[ev.kind].label}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -447,7 +438,7 @@ function UpcomingEventsCarousel({
     width: 38,
     height: 38,
     borderRadius: "50%",
-    border: "1.5px solid #E2E8F0",
+    border: "1.5px solid #FBEBB0",
     background: "#FFFFFF",
     color: "#0F172A",
     cursor: "pointer",
@@ -460,7 +451,7 @@ function UpcomingEventsCarousel({
   return (
     <div>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 18, gap: 12 }}>
-        <h2
+        <h2 className="sd-heading"
           style={{
             margin: 0,
             fontFamily: '"Inter", sans-serif',
@@ -490,6 +481,7 @@ function UpcomingEventsCarousel({
       ) : (
         <div
           ref={scrollRef}
+          className="sd-carousel"
           style={{
             display: "flex",
             gap: 24,
@@ -518,8 +510,6 @@ function UpcomingEventsCarousel({
 
 // Single event card (used in Upcoming Events and in History)
 function EventCard({ ev, app: appProp, applications = [], width = 380, compact = false, onRegister, onViewDetails, onMyApplication, onCheckIn }) {
-  const [saved, setSaved] = useState(false);
-
   const findApplication = (e) => {
     const id = String(e.id || e._id || "");
     const title = (e.title || "").toLowerCase();
@@ -541,7 +531,7 @@ function EventCard({ ev, app: appProp, applications = [], width = 380, compact =
     if (a.status === "Rejected") return { label: "Rejected", bg: "#FEE2E2", border: "#FCA5A5", color: "#991B1B" };
     if (a.status === "Cancelled") return { label: "Cancelled", bg: "#F1F5F9", border: "#CBD5E1", color: "#475569" };
     if (a.status === "Approved") return { label: "Approved", bg: "#DBEAFE", border: "#93C5FD", color: "#1E40AF" };
-    return { label: "Pending", bg: "#FEF3C7", border: "#FCD34D", color: "#92400E" };
+    return { label: "Pending", bg: "#FFEDD5", border: "#FFEDD5", color: "#C2410C" };
   };
 
   const id = ev.id || ev._id;
@@ -556,11 +546,12 @@ function EventCard({ ev, app: appProp, applications = [], width = 380, compact =
   const total = Number(ev.totalSlots ?? ev.slots ?? ev.capacity ?? ev.maxVolunteers) || 0;
   const isFull = avail !== null && avail <= 0;
   const fillPct = isFull ? 100 : total > 0 && avail !== null ? Math.min(100, Math.round(((total - avail) / total) * 100)) : 100;
-  const barColor = isFull ? "#EF4444" : fillPct >= 80 ? "#F59E0B" : "#22C55E";
+  const barColor = isFull ? "#EF4444" : "#22C55E";
 
   return (
     <div
       key={id || ev.title}
+      className="sd-event-card"
       style={{
         flex: width ? `0 0 ${width}px` : undefined,
         scrollSnapAlign: "start",
@@ -573,176 +564,58 @@ function EventCard({ ev, app: appProp, applications = [], width = 380, compact =
         flexDirection: "column",
       }}
     >
-      {/* Image + overlays */}
-      <div style={{ position: "relative", height: compact ? 112 : 140, background: "#0F172A" }}>
-        <img
-          src={
-            ev.image ||
-            "https://images.unsplash.com/photo-1559027615-cd4628902d4a?auto=format&fit=crop&w=800&q=80"
-          }
-          alt={ev.title}
-          style={{ width: "100%", height: "100%", objectFit: "cover" }}
-        />
-
-        <span
-          style={{
-            position: "absolute",
-            top: 14,
-            left: 14,
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 7,
-            background: "#FFFFFF",
-            border: "1.5px solid #FDE68A",
-            borderRadius: 999,
-            padding: "3px 10px",
-            fontSize: 13,
-            fontWeight: 800,
-            color: "#0F172A",
-          }}
-        >
-          <span style={{ width: 9, height: 9, borderRadius: "50%", background: isOnline ? "#22C55E" : "#EAB308" }} />
-          {mode}
-        </span>
-
-        {status && (
-          <span
-            style={{
-              position: "absolute",
-              top: 14,
-              right: 14,
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 6,
-              background: status.bg,
-              border: `1.5px solid ${status.border}`,
-              color: status.color,
-              borderRadius: 999,
-              padding: "3px 10px",
-              fontSize: 13,
-              fontWeight: 800,
-            }}
-          >
-            <CheckCircle2 size={14} />
-            {status.label}
-          </span>
-        )}
-
-        <div style={{ position: "absolute", left: 14, bottom: 12, display: "flex", gap: 8 }}>
-          <span
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 4,
-              background: "#EAB308",
-              color: "#0F172A",
-              borderRadius: 999,
-              padding: "4px 10px",
-              fontSize: 12.5,
-              fontWeight: 800,
-            }}
-          >
-            <Zap size={12} /> +{points} pts
-          </span>
-          {hours ? (
+      {/* Body (no photo) */}
+      <div style={{ padding: "18px 18px 16px", display: "flex", flexDirection: "column", flex: 1 }}>
+        <div className="sd-card-top">
+          <h3 className="sd-card-title">{ev.title}</h3>
+          {status && (
             <span
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 4,
-                background: "#3B82F6",
-                color: "#FFFFFF",
-                borderRadius: 999,
-                padding: "4px 10px",
-                fontSize: 12.5,
-                fontWeight: 800,
-              }}
+              className="sd-card-status"
+              style={{ background: status.bg, borderColor: status.border, color: status.color }}
             >
-              <Clock size={12} /> {hours}h
+              {status.label === "Pending" ? <Clock size={14} /> : <CheckCircle2 size={14} />}
+              {status.label}
             </span>
-          ) : null}
+          )}
         </div>
 
-        <button
-          type="button"
-          aria-label={saved ? "Remove bookmark" : "Bookmark event"}
-          onClick={() => setSaved((v) => !v)}
-          style={{
-            position: "absolute",
-            right: 14,
-            bottom: 12,
-            width: 38,
-            height: 38,
-            borderRadius: "50%",
-            border: "1px solid rgba(255,255,255,0.7)",
-            background: "rgba(255,255,255,0.9)",
-            color: saved ? "#D97706" : "#475569",
-            cursor: "pointer",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-        >
-          <Bookmark size={17} fill={saved ? "#F59E0B" : "none"} />
-        </button>
-      </div>
-
-      {/* Body */}
-      <div style={{ padding: "12px 16px 14px", display: "flex", flexDirection: "column", flex: 1 }}>
-        {ev.category && (
-          <span
-            style={{
-              alignSelf: "flex-start",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 7,
-              background: "#FEF3C7",
-              border: "1.5px solid #FDE68A",
-              color: "#D97706",
-              borderRadius: 999,
-              padding: "3px 11px",
-              fontSize: 12,
-              fontWeight: 800,
-              marginBottom: 8,
-            }}
-          >
-            <BookOpen size={15} /> {ev.category}
+        <div className="sd-card-tags">
+          {ev.category && <span>{ev.category}</span>}
+          <span>{mode}</span>
+          <span>
+            <Zap size={12} /> +{points} pts
           </span>
-        )}
+        </div>
 
-        <h3 style={{ margin: "0 0 4px", fontSize: 16, fontWeight: 800, color: "#0F172A", lineHeight: 1.3 }}>
-          {ev.title}
-        </h3>
+        {!compact && ev.description && <p className="sd-card-desc">{ev.description}</p>}
 
-        {!compact && ev.description && (
-          <p
-            style={{
-              margin: "0 0 8px",
-              fontSize: 12.5,
-              color: "#64748B",
-              lineHeight: 1.55,
-              display: "-webkit-box",
-              WebkitLineClamp: 2,
-              WebkitBoxOrient: "vertical",
-              overflow: "hidden",
-            }}
-          >
-            {ev.description}
-          </p>
-        )}
-
-        <div style={{ display: "flex", flexDirection: "column", gap: 5, marginBottom: 10, fontSize: 12.5, color: "#475569" }}>
+        <div className="sd-card-meta">
           {ev.date && (
-            <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
-              <Calendar size={15} color="#6366F1" />
-              <span>{ev.date}</span>
+            <div>
+              <Calendar size={15} color="#4F46E5" />
+              <span>Event Date: <strong>{ev.date}</strong></span>
             </div>
           )}
           {ev.location && (
-            <div style={{ display: "flex", alignItems: "center", gap: 9, minWidth: 0 }}>
-              <MapPin size={15} color="#EF4444" style={{ flexShrink: 0 }} />
-              <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                {ev.location}
+            <div>
+              <MapPin size={15} color="#EF4444" />
+              <span>Venue: <strong>{ev.location}</strong></span>
+            </div>
+          )}
+          {hours ? (
+            <div>
+              <Clock size={15} color="#D97706" />
+              <span>Volunteering Credit: <strong>{hours} hrs</strong></span>
+            </div>
+          ) : null}
+          {app?.createdAt && (
+            <div>
+              <ShieldCheck size={15} color="#16A34A" />
+              <span>
+                Submitted on:{" "}
+                <strong>
+                  {new Date(app.createdAt).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}
+                </strong>
               </span>
             </div>
           )}
@@ -763,6 +636,7 @@ function EventCard({ ev, app: appProp, applications = [], width = 380, compact =
         )}
 
         <div
+          className="sd-card-actions"
           style={{
             display: "flex",
             gap: 10,
@@ -779,9 +653,9 @@ function EventCard({ ev, app: appProp, applications = [], width = 380, compact =
               alignItems: "center",
               justifyContent: "center",
               gap: 7,
-              background: "#FFD629",
-              color: "#0F172A",
-              border: "none",
+              background: "#FFFFFF",
+              color: "#1D4ED8",
+              border: "1.5px solid #2563EB",
               borderRadius: 14,
               padding: "8px 14px",
               fontSize: 14,
@@ -826,15 +700,15 @@ function EventCard({ ev, app: appProp, applications = [], width = 380, compact =
                   alignItems: "center",
                   justifyContent: "center",
                   gap: 7,
-                  background: "linear-gradient(135deg, #1E1B4B 0%, #3730A3 100%)",
-                  color: "#FFFFFF",
+                  background: "linear-gradient(135deg, #FFE566 0%, #FFC400 100%)",
+                  color: "#3B2A00",
                   border: "none",
                   borderRadius: 14,
                   padding: "8px 12px",
                   fontSize: 14,
                   fontWeight: 800,
                   cursor: "pointer",
-                  boxShadow: "0 6px 16px rgba(55,48,163,0.3)",
+                  boxShadow: "0 6px 16px rgba(234,179,8,0.38)",
                 }}
               >
                 My Application <ArrowRight size={15} />
@@ -851,15 +725,15 @@ function EventCard({ ev, app: appProp, applications = [], width = 380, compact =
                 alignItems: "center",
                 justifyContent: "center",
                 gap: 7,
-                background: isFull ? "#E2E8F0" : "linear-gradient(135deg, #1E1B4B 0%, #3730A3 100%)",
-                color: isFull ? "#94A3B8" : "#FFFFFF",
+                background: isFull ? "#E2E8F0" : "linear-gradient(135deg, #FFE566 0%, #FFC400 100%)",
+                color: isFull ? "#94A3B8" : "#3B2A00",
                 border: "none",
                 borderRadius: 14,
                 padding: "8px 12px",
                 fontSize: 14,
                 fontWeight: 800,
                 cursor: isFull ? "not-allowed" : "pointer",
-                boxShadow: isFull ? "none" : "0 6px 16px rgba(55,48,163,0.3)",
+                boxShadow: isFull ? "none" : "0 6px 16px rgba(234,179,8,0.38)",
               }}
             >
               {isFull ? "Full" : "Register"} {!isFull && <ArrowRight size={15} />}
@@ -943,7 +817,7 @@ function EventPreviewModal({ event, applications = [], onClose, onFullDetails, o
           boxShadow: "0 30px 80px rgba(0,0,0,0.35)",
         }}
       >
-        <div style={{ position: "relative", height: 200, background: "#0F172A" }}>
+        <div style={{ position: "relative", height: 200, background: "#FEF3C7" }}>
           <img
             src={event.image || "https://images.unsplash.com/photo-1559027615-cd4628902d4a?auto=format&fit=crop&w=1000&q=80"}
             alt={event.title}
@@ -973,7 +847,7 @@ function EventPreviewModal({ event, applications = [], onClose, onFullDetails, o
           </button>
           <div style={{ position: "absolute", left: 14, bottom: 12, display: "flex", gap: 8 }}>
             {chip("#EAB308", "#0F172A", `+${event.points || 50}pts`)}
-            {hours ? chip("#3B82F6", "#FFFFFF", `${hours}h`) : null}
+            {hours ? chip("#FFFFFF", "#854D0E", `${hours}h`) : null}
             {chip("#E5E7EB", "#0F172A", event.mode || "Offline")}
           </div>
         </div>
@@ -1001,7 +875,7 @@ function EventPreviewModal({ event, applications = [], onClose, onFullDetails, o
           )}
 
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12, marginBottom: 12 }}>
-            {infoTile(<Calendar size={15} color="#6366F1" />, "Date", event.date || "To be announced")}
+            {infoTile(<Calendar size={15} color="#D97706" />, "Date", event.date || "To be announced")}
             {infoTile(<Clock size={15} color="#F59E0B" />, "Time", time)}
             {infoTile(<ShieldCheck size={15} color="#16A34A" />, "Hours", hours ? `${hours}h verified` : "—")}
             {infoTile(<Users size={15} color="#EC4899" />, "Slots Left", avail !== null ? `${avail} slots` : "—")}
@@ -1035,7 +909,7 @@ function EventPreviewModal({ event, applications = [], onClose, onFullDetails, o
               flex: 1,
               padding: "14px 16px",
               borderRadius: 14,
-              border: "1.5px solid #E2E8F0",
+              border: "1.5px solid #FBEBB0",
               background: "#F8FAFC",
               color: "#0F172A",
               fontSize: 15,
@@ -1053,12 +927,12 @@ function EventPreviewModal({ event, applications = [], onClose, onFullDetails, o
               padding: "14px 16px",
               borderRadius: 14,
               border: "none",
-              background: "linear-gradient(135deg, #1E1B4B 0%, #3730A3 100%)",
-              color: "#FFFFFF",
+              background: "linear-gradient(135deg, #FFE566 0%, #FFC400 100%)",
+              color: "#3B2A00",
               fontSize: 15,
               fontWeight: 800,
               cursor: "pointer",
-              boxShadow: "0 8px 20px rgba(55,48,163,0.35)",
+              boxShadow: "0 8px 20px rgba(234,179,8,0.4)",
             }}
           >
             {app ? "My Application →" : "Register Now"}
@@ -1086,6 +960,20 @@ export default function StudentDashboard() {
 
   const navigate = useNavigate();
 
+  // One-click registration: no apply page, registers immediately
+  const quickRegister = async (event) => {
+    const eventId = event?.id || event?._id;
+    if (!eventId) return;
+    try {
+      await applyForOpportunity(eventId, {
+        motivation: "Eager to contribute and volunteer for this drive.",
+      });
+      showToast(`Registered for "${event.title}"! Application submitted.`);
+    } catch (err) {
+      showToast(err?.message || "Failed to submit application", "error");
+    }
+  };
+
   // Tab navigation state: overview | meetings | certificates | linkedin | points | history
   const [dashboardSection, setDashboardSection] = useState("overview");
 
@@ -1104,7 +992,7 @@ export default function StudentDashboard() {
   // Event preview popup
   const [previewEvent, setPreviewEvent] = useState(null);
 
-  // Peer comparison state
+  // Leaderboard (used for the Leadership Rank stat card)
   const [peerLeaderboard, setPeerLeaderboard] = useState([]);
 
   useEffect(() => {
@@ -1221,7 +1109,15 @@ export default function StudentDashboard() {
     return true;
   });
 
-  const upcomingOpportunities = activeOpportunities.slice(0, 2);
+  // Show only one drive: the soonest one from today onwards
+  const todayStart = parseEventDate(new Date());
+  const nextDrive = activeOpportunities
+    .map((opp) => ({ opp, when: parseEventDate(opp.date) }))
+    .filter((item) => item.when && item.when >= todayStart)
+    .sort((a, b) => a.when - b.when)[0];
+  const upcomingOpportunities = nextDrive
+    ? [nextDrive.opp]
+    : activeOpportunities.filter((opp) => !parseEventDate(opp.date)).slice(0, 1);
 
   const recommendedOpportunities = activeOpportunities.slice(2, 4);
 
@@ -1254,51 +1150,10 @@ export default function StudentDashboard() {
     ? nextTier.minPoints
     : currentTier.targetPoints;
 
-  const pointsNeeded = Math.max(0, targetPts - userPoints);
+  const tierProgress = Math.min(100, Math.round((userPoints / targetPts) * 100));
+  const pointsToGo = Math.max(0, targetPts - userPoints);
 
-  // Calculate progress percentage
-  const calculateTrackFill = (pts) => {
-    const p = Math.max(0, pts);
-    const segCount = TIERS_CONFIG.length;
-    const segW = 100 / segCount;
-
-    for (let i = 0; i < TIERS_CONFIG.length; i++) {
-      const min = TIERS_CONFIG[i].minPoints;
-      const max = TIERS_CONFIG[i].targetPoints;
-
-      if (p < max) {
-        const ratio = (p - min) / (max - min);
-
-        return Math.min(
-          100,
-          Math.max(3, i * segW + ratio * segW)
-        );
-      }
-    }
-
-    return 100;
-  };
-
-  const progressPercent = calculateTrackFill(userPoints);
-
-  // Peer Stats
-  const allPoints = peerLeaderboard.map(
-    (u) => Number(u.points) || 0
-  );
-
-  const avgPoints =
-    allPoints.length > 0
-      ? Math.round(
-        allPoints.reduce((a, b) => a + b, 0) /
-        allPoints.length
-      )
-      : 0;
-
-  const topScore =
-    allPoints.length > 0
-      ? Math.max(...allPoints)
-      : 0;
-
+  // My leaderboard rank (used by the Leadership Rank stat card)
   const myRankIndex = peerLeaderboard.findIndex(
     (u) =>
       (u.applicationId && u.applicationId === user?.applicationId) ||
@@ -1317,7 +1172,7 @@ export default function StudentDashboard() {
   );
 
   return (
-    <div className="dashboard-container" style={{ background: "#FFFFFF" }}>
+    <div className="dashboard-container sd-theme" style={{ background: "#FFFFFF" }}>
       {/* One font (Inter) for the whole page */}
       <style>{`
         .dashboard-container,
@@ -1328,258 +1183,63 @@ export default function StudentDashboard() {
 
       {/* SECTION A: WELCOME BANNER */}
 
-      <section
-        style={{
-          background:
-            "linear-gradient(135deg, #1E3A8A 0%, #1D4ED8 50%, #0284C7 100%)",
-          borderRadius: 20,
-          padding: "18px 26px",
-          color: "#fff",
-          marginBottom: 20,
-          boxShadow:
-            "0 8px 28px rgba(30, 58, 138, 0.22)",
-          position: "relative",
-          overflow: "hidden",
-        }}
-      >
-        <div
-          style={{
-            position: "relative",
-            zIndex: 1,
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: 14,
-          }}
-        >
-          {/* Left Side */}
+      <section className="sd-hero">
+        <div className="sd-hero-main">
+          <div className="sd-hero-date">📅 {currentDate}</div>
 
+          <h1 className="sd-hero-title">
+            Welcome Back,{" "}
+            <span className="sd-hero-name">
+              {user?.name || user?.fullName || "Student Volunteer"}
+            </span>{" "}
+            <span className="wave-hand">👋</span>
+          </h1>
+
+          <p className="sd-hero-sub">
+            Every drive you join adds to your impact. Pick your next one.
+          </p>
+
+          <div className="sd-hero-actions">
+            <Link to="/opportunities" className="sd-btn sd-btn-primary">
+              <Compass size={15} /> Explore Drives
+            </Link>
+            <Link to="/leaderboard" className="sd-btn sd-btn-ghost">
+              <Trophy size={15} /> Leaderboard
+            </Link>
+          </div>
+        </div>
+
+        {/* Level progress ring */}
+        <div className="sd-tier-card">
           <div
-            style={{
-              flex: "1 1 320px",
-              minWidth: 240,
-            }}
+            className="sd-ring"
+            style={{ "--progress": `${tierProgress}%` }}
+            role="progressbar"
+            aria-label="Points towards next milestone"
+            aria-valuemin={0}
+            aria-valuemax={targetPts}
+            aria-valuenow={Math.min(userPoints, targetPts)}
           >
-            <div
-              style={{
-                display: "inline-block",
-                background: "rgba(255,255,255,0.15)",
-                borderRadius: 20,
-                padding: "3px 10px",
-                fontSize: 11,
-                fontWeight: 700,
-                marginBottom: 6,
-                color: "#BFDBFE",
-              }}
-            >
-              📅 {currentDate}
-            </div>
-
-            <h1
-              style={{
-                margin: "0 0 12px",
-                fontSize: "clamp(20px, 2.5vw, 24px)",
-                fontWeight: 900,
-                lineHeight: 1.2,
-              }}
-            >
-              Welcome Back,{" "}
-              {user?.name ||
-                user?.fullName ||
-                "Student Volunteer"}{" "}
-              <span className="wave-hand">👋</span>
-            </h1>
-
-
-            <div
-              style={{
-                display: "flex",
-                gap: 8,
-                flexWrap: "wrap",
-              }}
-            >
-              <Link
-                to="/opportunities"
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 6,
-                  background: "#FFD629",
-                  color: "#0F172A",
-                  padding: "8px 16px",
-                  borderRadius: 10,
-                  fontWeight: 800,
-                  fontSize: 12.5,
-                  textDecoration: "none",
-                  boxShadow:
-                    "0 2px 8px rgba(0,0,0,0.15)",
-                }}
-              >
-                <Compass size={14} />
-                Explore Drives
-              </Link>
-
-              <Link
-                to="/leaderboard"
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 6,
-                  background: "rgba(255,255,255,0.18)",
-                  color: "#fff",
-                  padding: "8px 16px",
-                  borderRadius: 10,
-                  fontWeight: 700,
-                  fontSize: 12.5,
-                  textDecoration: "none",
-                  border:
-                    "1px solid rgba(255,255,255,0.25)",
-                }}
-              >
-                <Trophy size={14} />
-                Leaderboard
-              </Link>
+            <div className="sd-ring-inner">
+              <strong>{userPoints}</strong>
+              <span>of {targetPts} pts</span>
             </div>
           </div>
 
-          {/* Right Side: Quick Highlight Card */}
-
-          <div
-            style={{
-              background: "rgba(255,255,255,0.12)",
-              backdropFilter: "blur(10px)",
-              borderRadius: 14,
-              padding: "12px 18px",
-              border: "1px solid rgba(255,255,255,0.2)",
-              display: "flex",
-              alignItems: "center",
-              gap: 12,
-            }}
-          >
-            <div></div>
+          <div>
+            <span className="sd-tier-icon">
+              <Crown size={18} />
+            </span>
+            <div className="sd-tier-label">Current Level</div>
+            <div className="sd-tier-name">{currentTier.name}</div>
+            <div className="sd-tier-next">
+              {pointsToGo > 0
+                ? `${pointsToGo} pts to ${nextTier ? nextTier.tier : "goal"}`
+                : "Goal reached 🎉"}
+            </div>
           </div>
         </div>
       </section>
-
-      {/* VOLUNTEER RANKING & POINTS PROGRESS — prominent card between the welcome banner and stats */}
-      <div
-        style={{
-          background: "#FFFFFF",
-          padding: "14px 20px",
-          borderRadius: 16,
-          border: "1.5px solid #E2E8F0",
-          boxShadow: "none",
-          position: "relative",
-          overflow: "hidden",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: 10,
-            marginBottom: 10,
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <div
-              style={{
-                width: 38,
-                height: 38,
-                borderRadius: 11,
-                background: "linear-gradient(135deg, #FFD629 0%, #F59E0B 100%)",
-                color: "#0F172A",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                flexShrink: 0,
-                boxShadow: "none",
-              }}
-            >
-              <Trophy size={20} />
-            </div>
-
-            <div>
-              <h3 style={{ margin: 0, fontSize: 18, fontWeight: 900, color: "#0F172A", letterSpacing: "-0.02em" }}>
-                Volunteer Ranking: {currentTier.name}
-              </h3>
-              <span style={{ display: "block", marginTop: 2, fontSize: 13.5, fontWeight: 700, color: "#334155" }}>
-                {nextTier
-                  ? `${pointsNeeded} points needed to reach ${nextTier.name}`
-                  : "You have achieved the highest Green Gem Volunteer ranking!"}
-              </span>
-            </div>
-          </div>
-
-          <div style={{ textAlign: "right" }}>
-            <span style={{ fontSize: 28, fontWeight: 900, color: "#B45309", letterSpacing: "-0.03em", lineHeight: 1 }}>
-              {userPoints}
-            </span>
-            <span style={{ fontSize: 16, fontWeight: 800, color: "#334155" }}> / {targetPts} pts</span>
-          </div>
-        </div>
-
-        {/* Progress bar */}
-        <div
-          style={{
-            height: 10,
-            background: "#E2E8F0",
-            borderRadius: 12,
-            overflow: "hidden",
-            boxShadow: "inset 0 1px 3px rgba(15, 23, 42, 0.12)",
-          }}
-        >
-          <div
-            style={{
-              width: `${progressPercent}%`,
-              height: "100%",
-              background: "linear-gradient(90deg, #FFD629, #F59E0B)",
-              borderRadius: 12,
-              transition: "width 0.4s ease",
-            }}
-          />
-        </div>
-
-        {/* Six tier milestones */}
-        <div style={{ display: "flex", gap: 6, marginTop: 10, flexWrap: "wrap" }}>
-          {TIERS_CONFIG.map((t) => {
-            const reached = userPoints >= t.minPoints;
-            const isCurrent = t.tier === currentTier.tier;
-            return (
-              <div
-                key={t.tier}
-                style={{
-                  flex: "1 1 90px",
-                  textAlign: "center",
-                  padding: "5px 6px",
-                  borderRadius: 10,
-                  background: isCurrent ? "#FFF7D6" : "transparent",
-                  border: isCurrent ? "1.5px solid #FDE68A" : "1.5px solid transparent",
-                  opacity: 1,
-                }}
-              >
-                <span
-                  style={{
-                    display: "inline-block",
-                    width: 8,
-                    height: 8,
-                    borderRadius: "50%",
-                    background: reached || isCurrent ? t.color : "#94A3B8",
-                    marginBottom: 2,
-                  }}
-                />
-                <strong style={{ display: "block", fontSize: 13.5, fontWeight: 800, color: reached || isCurrent ? "#0F172A" : "#475569" }}>
-                  {t.name}
-                </strong>
-                <span style={{ fontSize: 12, color: "#475569", fontWeight: 700 }}>{t.milestoneLabel}</span>
-              </div>
-            );
-          })}
-        </div>
-      </div>
 
       {/* SECTION B: FOUR STATS CARDS */}
 
@@ -1596,8 +1256,8 @@ export default function StudentDashboard() {
             borderLeft: "4px solid #FFD629",
           }}
         >
-          <div className="stat-icon-wrap yellow">
-            <Award size={22} />
+          <div className="sd-stat-icon sd-icon-gold">
+            <Medal size={26} strokeWidth={2.2} />
           </div>
 
           <div className="stat-content">
@@ -1636,8 +1296,8 @@ export default function StudentDashboard() {
             borderLeft: "4px solid #FFD629",
           }}
         >
-          <div className="stat-icon-wrap blue">
-            <Trophy size={22} />
+          <div className="sd-stat-icon sd-icon-violet">
+            <Trophy size={26} strokeWidth={2.2} />
           </div>
 
           <div className="stat-content">
@@ -1658,7 +1318,7 @@ export default function StudentDashboard() {
             <span
               className="stat-period-tag"
               style={{
-                color: "#2563EB",
+                color: "#B45309",
                 fontWeight: 700,
               }}
             >
@@ -1678,8 +1338,8 @@ export default function StudentDashboard() {
             borderLeft: "4px solid #FFD629",
           }}
         >
-          <div className="stat-icon-wrap green">
-            <Calendar size={22} />
+          <div className="sd-stat-icon sd-icon-green">
+            <CalendarCheck size={26} strokeWidth={2.2} />
           </div>
 
           <div className="stat-content">
@@ -1714,8 +1374,8 @@ export default function StudentDashboard() {
             borderLeft: "4px solid #FFD629",
           }}
         >
-          <div className="stat-icon-wrap amber">
-            <Clock size={22} />
+          <div className="sd-stat-icon sd-icon-blue">
+            <Hourglass size={26} strokeWidth={2.2} />
           </div>
 
           <div className="stat-content">
@@ -1742,13 +1402,14 @@ export default function StudentDashboard() {
 
       {/* ─── DYNAMIC SECTION TABS BAR ────────────────────────────────────── */}
       <div
+        className="sd-tabs"
         style={{
           display: "flex",
           gap: 8,
           overflowX: "auto",
           padding: "6px 4px 16px",
           marginBottom: 16,
-          borderBottom: "1px solid #E2E8F0",
+          borderBottom: "1px solid #FBEBB0",
         }}
       >
         {[
@@ -1772,8 +1433,8 @@ export default function StudentDashboard() {
                 gap: 8,
                 padding: "10px 18px",
                 borderRadius: 12,
-                border: isActive ? "1px solid #EAB308" : "1px solid #E2E8F0",
-                background: isActive ? "#FFD629" : "#FFFFFF",
+                border: isActive ? "1px solid #EAB308" : "1px solid #FBEBB0",
+                background: isActive ? "linear-gradient(135deg, #FFE566 0%, #FFC400 100%)" : "#FFFFFF",
                 color: isActive ? "#0F172A" : "#334155",
                 fontWeight: isActive ? 700 : 600,
                 fontSize: 13.5,
@@ -1814,16 +1475,7 @@ export default function StudentDashboard() {
             <UpcomingEventsCarousel
               events={activeOpportunities}
               applications={applications}
-              onRegister={async (event) => {
-                try {
-                  await applyForOpportunity(event.id || event._id, {
-                    motivation: "Eager to contribute and volunteer for this drive.",
-                  });
-                  showToast(`Successfully registered for "${event.title}"! Application submitted for review.`);
-                } catch (err) {
-                  showToast(err.message || "Failed to submit application", "error");
-                }
-              }}
+              onRegister={quickRegister}
               onViewDetails={(event) => setPreviewEvent(event)}
               onMyApplication={() => navigate("/applications")}
               onCheckIn={(event) => openQRAttendance(event)}
@@ -1897,81 +1549,18 @@ export default function StudentDashboard() {
                       </p>
                     </div>
                   ) : (
-                    upcomingOpportunities.map((opp) => {
-                      const oppId = opp.id || opp._id;
-
-                      return (
-                        <div
-                          key={oppId}
-                          className="opp-item-card"
-                          style={{ flexDirection: "column", alignItems: "flex-start", gap: 14 }}
-                        >
-                          <img
-                            src={
-                              opp.image ||
-                              "https://images.unsplash.com/photo-1580582932707-520aed937b7b?auto=format&fit=crop&w=400&q=80"
-                            }
-                            alt={opp.title}
-                            className="opp-item-thumb"
-                            style={{ width: "100%", height: 150 }}
-                          />
-
-                          <div className="opp-item-info">
-                            <div className="opp-tags-row">
-                              <span className="category-pill">
-                                {opp.category}
-                              </span>
-
-                              <span
-                                className={`mode-pill ${(opp.mode || "offline").toLowerCase()}`}
-                              >
-                                {opp.mode || "Offline"}
-                              </span>
-                            </div>
-
-                            <h3 className="opp-item-title">
-                              <Link
-                                to={`/opportunities/${oppId}`}
-                              >
-                                {opp.title}
-                              </Link>
-                            </h3>
-
-                            <div className="opp-item-meta">
-                              <span>
-                                <Calendar size={13} />{" "}
-                                {opp.date}
-                              </span>
-
-                              <span>
-                                <Star
-                                  size={13}
-                                  color="#F59E0B"
-                                  fill="#F59E0B"
-                                />{" "}
-                                +{opp.points || 50} pts
-                              </span>
-
-                              <span>
-                                <Users size={13} />{" "}
-                                {opp.slotsAvailable ?? 10} slots
-                                left
-                              </span>
-                            </div>
-                          </div>
-
-                          <div className="opp-item-actions" style={{ width: "100%" }}>
-                            <Link
-                              to={`/opportunities/${oppId}/apply`}
-                              className="apply-btn-sm"
-                              style={{ width: "100%" }}
-                            >
-                              Register Now
-                            </Link>
-                          </div>
-                        </div>
-                      );
-                    })
+                    upcomingOpportunities.map((opp) => (
+                      <EventCard
+                        key={opp.id || opp._id}
+                        ev={opp}
+                        applications={applications}
+                        width={null}
+                        onRegister={quickRegister}
+                        onViewDetails={(e) => setPreviewEvent(e)}
+                        onMyApplication={() => navigate("/applications")}
+                        onCheckIn={(e) => openQRAttendance(e)}
+                      />
+                    ))
                   )}
                 </div>
               </div>
@@ -2051,6 +1640,7 @@ export default function StudentDashboard() {
                             }
                             return (
                               <span className="status-pill pending">
+                                <Clock size={14} />
                                 Pending Review
                               </span>
                             );
@@ -2096,186 +1686,6 @@ export default function StudentDashboard() {
             </div>
           </div>
 
-          {/* SECTION D: PEER LEADERSHIP COMPARISON */}
-
-          <div
-            style={{
-              background:
-                "linear-gradient(135deg, #F8FAFC 0%, #FFFFFF 100%)",
-              padding: "20px 28px",
-              borderRadius: 20,
-              border: "1.5px solid #E2E8F0",
-              boxShadow:
-                "0 2px 10px rgba(15, 23, 42, 0.03)",
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                marginBottom: 16,
-                flexWrap: "wrap",
-                gap: 12,
-              }}
-            >
-              <div>
-                <strong
-                  style={{
-                    fontSize: 15,
-                    color: "#0F172A",
-                    fontWeight: 800,
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 6,
-                  }}
-                >
-                  <Trophy size={16} color="#D97706" />
-                  Peer Leadership Comparison
-                </strong>
-              </div>
-
-              <Link
-                to="/leaderboard"
-                style={{
-                  fontSize: 13,
-                  fontWeight: 700,
-                  color: "#2563EB",
-                  textDecoration: "none",
-                }}
-              >
-                Full Leaderboard →
-              </Link>
-            </div>
-
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns:
-                  "repeat(auto-fit, minmax(180px, 1fr))",
-                gap: 16,
-              }}
-            >
-              {/* Your Points */}
-
-              <div
-                style={{
-                  background: "#FFFDF0",
-                  padding: "14px 18px",
-                  borderRadius: 14,
-                  border: "1px solid #FEF08A",
-                }}
-              >
-                <span
-                  style={{
-                    fontSize: 11.5,
-                    color: "#854D0E",
-                    fontWeight: 700,
-                    textTransform: "uppercase",
-                  }}
-                >
-                  Your Points
-                </span>
-
-                <div
-                  style={{
-                    fontSize: 22,
-                    fontWeight: 800,
-                    color: "#0F172A",
-                    marginTop: 2,
-                  }}
-                >
-                  {userPoints} pts
-                </div>
-
-                <span
-                  style={{
-                    fontSize: 11.5,
-                    color: "#B45309",
-                    fontWeight: 600,
-                  }}
-                >
-                  Rank #{myRank} in Tamil Nadu
-                </span>
-              </div>
-
-              {/* Batch Average */}
-
-              <div
-                style={{
-                  background: "#F8FAFC",
-                  padding: "14px 18px",
-                  borderRadius: 14,
-                  border: "1px solid #E2E8F0",
-                }}
-              >
-                <span
-                  style={{
-                    fontSize: 11.5,
-                    color: "#64748B",
-                    fontWeight: 700,
-                    textTransform: "uppercase",
-                  }}
-                >
-                  Batch Average
-                </span>
-
-                <div
-                  style={{
-                    fontSize: 22,
-                    fontWeight: 800,
-                    color: "#0F172A",
-                    marginTop: 2,
-                  }}
-                >
-                  {avgPoints} pts
-                </div>
-
-                <span
-                  style={{
-                    fontSize: 11.5,
-                    color: "#64748B",
-                  }}
-                >
-                  Across all students
-                </span>
-              </div>
-
-              {/* Top Contributor */}
-
-              <div
-                style={{
-                  background: "#F0FDF4",
-                  padding: "14px 18px",
-                  borderRadius: 14,
-                  border: "1px solid #BBF7D0",
-                }}
-              >
-                <span
-                  style={{
-                    fontSize: 11.5,
-                    color: "#166534",
-                    fontWeight: 700,
-                    textTransform: "uppercase",
-                  }}
-                >
-                  Top Contributor
-                </span>
-
-                <div
-                  style={{
-                    fontSize: 22,
-                    fontWeight: 800,
-                    color: "#16A34A",
-                    marginTop: 2,
-                  }}
-                >
-                  {topScore} pts
-                </div>
-              </div>
-            </div>
-          </div>
-
         </>
       )}
 
@@ -2295,7 +1705,7 @@ export default function StudentDashboard() {
         <div style={{ marginTop: 8 }}>
           {/* Quick Stats Grid */}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 14, marginBottom: 24 }}>
-            <div style={{ background: "#FFFFFF", borderRadius: 14, padding: "18px 20px", border: "1px solid #E2E8F0", display: "flex", alignItems: "center", gap: 14 }}>
+            <div style={{ background: "#FFFFFF", borderRadius: 14, padding: "18px 20px", border: "1px solid #FBEBB0", display: "flex", alignItems: "center", gap: 14 }}>
               <div style={{ width: 44, height: 44, borderRadius: 12, background: "#FEF3C7", color: "#D97706", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20 }}>
                 🏆
               </div>
@@ -2305,8 +1715,8 @@ export default function StudentDashboard() {
               </div>
             </div>
 
-            <div style={{ background: "#FFFFFF", borderRadius: 14, padding: "18px 20px", border: "1px solid #E2E8F0", display: "flex", alignItems: "center", gap: 14 }}>
-              <div style={{ width: 44, height: 44, borderRadius: 12, background: "#DCFCE7", color: "#16A34A", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20 }}>
+            <div style={{ background: "#FFFFFF", borderRadius: 14, padding: "18px 20px", border: "1px solid #FBEBB0", display: "flex", alignItems: "center", gap: 14 }}>
+              <div style={{ width: 44, height: 44, borderRadius: 12, background: "#FEF9C3", color: "#A16207", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20 }}>
                 🤝
               </div>
               <div>
@@ -2315,8 +1725,8 @@ export default function StudentDashboard() {
               </div>
             </div>
 
-            <div style={{ background: "#FFFFFF", borderRadius: 14, padding: "18px 20px", border: "1px solid #E2E8F0", display: "flex", alignItems: "center", gap: 14 }}>
-              <div style={{ width: 44, height: 44, borderRadius: 12, background: "#DBEAFE", color: "#2563EB", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20 }}>
+            <div style={{ background: "#FFFFFF", borderRadius: 14, padding: "18px 20px", border: "1px solid #FBEBB0", display: "flex", alignItems: "center", gap: 14 }}>
+              <div style={{ width: 44, height: 44, borderRadius: 12, background: "#FEF9C3", color: "#A16207", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 20 }}>
                 ⌛
               </div>
               <div>
@@ -2328,7 +1738,7 @@ export default function StudentDashboard() {
 
           {/* Certificates Grid */}
           {allCertificates.length === 0 ? (
-            <div style={{ background: "#FFFFFF", borderRadius: 16, border: "1px solid #E2E8F0", padding: "50px 20px", textAlign: "center", color: "#64748B" }}>
+            <div style={{ background: "#FFFFFF", borderRadius: 16, border: "1px solid #FBEBB0", padding: "50px 20px", textAlign: "center", color: "#64748B" }}>
               <Award size={48} color="#CBD5E1" style={{ marginBottom: 12 }} />
               <h3 style={{ margin: "0 0 6px", color: "#1E293B", fontSize: 18, fontWeight: 800 }}>No Certificates Yet</h3>
               <p style={{ margin: "0 0 18px", fontSize: 13.5, maxWidth: 440, marginLeft: "auto", marginRight: "auto" }}>
@@ -2528,10 +1938,10 @@ export default function StudentDashboard() {
                     </p>
 
                     <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: 10, padding: "6px 12px", fontSize: 13, fontWeight: 700, color: "#334155" }}>
-                        <Calendar size={14} color="#6366F1" /> {cert.eventDate || cert.issueDate}
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "#F8FAFC", border: "1px solid #FBEBB0", borderRadius: 10, padding: "6px 12px", fontSize: 13, fontWeight: 700, color: "#334155" }}>
+                        <Calendar size={14} color="#D97706" /> {cert.eventDate || cert.issueDate}
                       </span>
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: 10, padding: "6px 12px", fontSize: 13, fontWeight: 700, color: "#334155" }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "#F8FAFC", border: "1px solid #FBEBB0", borderRadius: 10, padding: "6px 12px", fontSize: 13, fontWeight: 700, color: "#334155" }}>
                         <Clock size={14} color="#F59E0B" /> {cert.verifiedHours} Hours
                       </span>
                       {cert.pointsAwarded ? (
@@ -2672,7 +2082,7 @@ export default function StudentDashboard() {
       {dashboardSection === "linkedin" && (
         <div style={{ marginTop: 8 }}>
           <div style={{ marginBottom: 20 }}>
-            <span style={{ color: "#0077B5", fontSize: 11, fontWeight: 800, letterSpacing: 1.5, textTransform: "uppercase" }}>
+            <span style={{ color: "#B45309", fontSize: 11, fontWeight: 800, letterSpacing: 1.5, textTransform: "uppercase" }}>
               SOCIAL LEADERSHIP
             </span>
             <h2 style={{ fontSize: 24, fontWeight: 900, margin: "4px 0", color: "#0F172A" }}>
@@ -2737,7 +2147,7 @@ export default function StudentDashboard() {
                     style={{
                       background: "#FFFFFF",
                       borderRadius: 22,
-                      border: "1.5px solid #E2E8F0",
+                      border: "1.5px solid #FBEBB0",
                       boxShadow: "0 8px 24px rgba(15, 23, 42, 0.06)",
                       overflow: "hidden",
                       display: "flex",
@@ -2753,18 +2163,18 @@ export default function StudentDashboard() {
                         alignItems: "center",
                         gap: 10,
                         padding: "14px 20px",
-                        background: "linear-gradient(135deg, #EFF6FF 0%, #FFFFFF 100%)",
-                        borderBottom: "1px solid #E2E8F0",
+                        background: "#FFFFFF",
+                        borderBottom: "1px solid #FDE68A",
                       }}
                     >
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 12.5, fontWeight: 800, color: "#0A66C2" }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 12.5, fontWeight: 800, color: "#854D0E" }}>
                         <span
                           style={{
                             width: 28,
                             height: 28,
                             borderRadius: 8,
-                            background: "#0A66C2",
-                            color: "#FFFFFF",
+                            background: "#FACC15",
+                            color: "#422006",
                             display: "inline-flex",
                             alignItems: "center",
                             justifyContent: "center",
@@ -2786,7 +2196,7 @@ export default function StudentDashboard() {
                       <div
                         style={{
                           background: "#F8FAFC",
-                          border: "1px solid #E2E8F0",
+                          border: "1px solid #FBEBB0",
                           borderRadius: 16,
                           padding: 16,
                           marginBottom: 16,
@@ -2895,11 +2305,13 @@ export default function StudentDashboard() {
         <div style={{ marginTop: 8 }}>
           {/* Header Card */}
           <div
+            className="sd-points-head"
             style={{
-              background: "linear-gradient(135deg, #0F172A 0%, #1E3A8A 100%)",
+              background: "linear-gradient(135deg, #FFFBEB 0%, #FEF08A 60%, #FDE047 100%)",
+              border: "1px solid #FDE68A",
               borderRadius: 18,
               padding: "24px 28px",
-              color: "#FFFFFF",
+              color: "#422006",
               marginBottom: 24,
               display: "flex",
               justifyContent: "space-between",
@@ -2909,25 +2321,25 @@ export default function StudentDashboard() {
             }}
           >
             <div>
-              <span style={{ fontSize: 11, fontWeight: 800, color: "#FFD629", letterSpacing: 1.5, textTransform: "uppercase" }}>
+              <span style={{ fontSize: 11, fontWeight: 800, color: "#A16207", letterSpacing: 1.5, textTransform: "uppercase" }}>
                 RECOGNITION METRIC
               </span>
               <h2 style={{ fontSize: 28, fontWeight: 900, margin: "4px 0" }}>
-                {userPoints} <span style={{ fontSize: 16, fontWeight: 600, color: "#BFDBFE" }}>Total Impact Points</span>
+                {userPoints} <span style={{ fontSize: 16, fontWeight: 600, color: "#854D0E" }}>Total Impact Points</span>
               </h2>
-              <p style={{ margin: 0, fontSize: 13.5, color: "#DBEAFE" }}>
+              <p style={{ margin: 0, fontSize: 13.5, color: "#713F12" }}>
                 Current Recognition Level: <strong>{currentTier.name}</strong> • Next Milestone: <strong>{targetPts} pts</strong>
               </p>
             </div>
 
-            <div style={{ background: "rgba(255,255,255,0.12)", backdropFilter: "blur(8px)", padding: "14px 22px", borderRadius: 14, textAlign: "center", border: "1px solid rgba(255,255,255,0.2)" }}>
-              <div style={{ fontSize: 11, color: "#BFDBFE", fontWeight: 700, textTransform: "uppercase" }}>Verified Hours</div>
-              <div style={{ fontSize: 24, fontWeight: 900, color: "#FFD629" }}>{verifiedHours} hrs</div>
+            <div style={{ background: "#FFFFFF", backdropFilter: "blur(8px)", padding: "14px 22px", borderRadius: 14, textAlign: "center", border: "1px solid #FDE68A" }}>
+              <div style={{ fontSize: 11, color: "#A16207", fontWeight: 700, textTransform: "uppercase" }}>Verified Hours</div>
+              <div style={{ fontSize: 24, fontWeight: 900, color: "#854D0E" }}>{verifiedHours} hrs</div>
             </div>
           </div>
 
           {/* Points Transactions Ledger */}
-          <div style={{ background: "#FFFFFF", borderRadius: 16, border: "1px solid #E2E8F0", overflow: "hidden" }}>
+          <div style={{ background: "#FFFFFF", borderRadius: 16, border: "1px solid #FBEBB0", overflow: "hidden" }}>
             <div style={{ padding: "18px 24px", borderBottom: "1px solid #F1F5F9", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: "#0F172A" }}>
                 Points Ledger &amp; Transaction History
@@ -2947,7 +2359,7 @@ export default function StudentDashboard() {
               <div style={{ overflowX: "auto" }}>
                 <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
                   <thead>
-                    <tr style={{ background: "#F8FAFC", borderBottom: "1px solid #E2E8F0", textAlign: "left" }}>
+                    <tr style={{ background: "#F8FAFC", borderBottom: "1px solid #FBEBB0", textAlign: "left" }}>
                       <th style={{ padding: "12px 18px", color: "#475569", fontWeight: 700, fontSize: 11, textTransform: "uppercase" }}>Date</th>
                       <th style={{ padding: "12px 18px", color: "#475569", fontWeight: 700, fontSize: 11, textTransform: "uppercase" }}>Type</th>
                       <th style={{ padding: "12px 18px", color: "#475569", fontWeight: 700, fontSize: 11, textTransform: "uppercase" }}>Points</th>
@@ -3017,7 +2429,7 @@ export default function StudentDashboard() {
             style={{
               background: "#FFFFFF",
               borderRadius: 16,
-              border: "1px solid #E2E8F0",
+              border: "1px solid #FBEBB0",
               padding: "14px 20px",
               marginBottom: 20,
               display: "flex",
@@ -3117,7 +2529,7 @@ export default function StudentDashboard() {
 
             if (filtered.length === 0) {
               return (
-                <div style={{ background: "#FFFFFF", borderRadius: 16, border: "1px solid #E2E8F0", padding: "48px 20px", textAlign: "center", color: "#64748B" }}>
+                <div style={{ background: "#FFFFFF", borderRadius: 16, border: "1px solid #FBEBB0", padding: "48px 20px", textAlign: "center", color: "#64748B" }}>
                   <History size={40} color="#CBD5E1" style={{ marginBottom: 12 }} />
                   <h4 style={{ margin: "0 0 6px", color: "#1E293B", fontSize: 16, fontWeight: 800 }}>No Participation Records Found</h4>
                   <p style={{ margin: 0, fontSize: 13.5 }}>
@@ -3137,7 +2549,7 @@ export default function StudentDashboard() {
                     applications={applications}
                     width={null}
                     compact
-                    onRegister={(e) => navigate(`/opportunities/${e.id || e._id}/apply`)}
+                    onRegister={quickRegister}
                     onViewDetails={(e) => setPreviewEvent(e)}
                     onMyApplication={() => navigate("/applications")}
                     onCheckIn={(e) => openQRAttendance(e)}
@@ -3159,9 +2571,9 @@ export default function StudentDashboard() {
             setPreviewEvent(null);
             navigate(`/opportunities/${ev.id || ev._id}`);
           }}
-          onRegister={(ev) => {
+          onRegister={async (ev) => {
             setPreviewEvent(null);
-            navigate(`/opportunities/${ev.id || ev._id}/apply`);
+            await quickRegister(ev);
           }}
           onMyApplication={() => {
             setPreviewEvent(null);

@@ -1,6 +1,6 @@
 /* frontend/src/components/common/MaatramChatbot.css */
 
-/* ── Floating Button ─────────────────────────────────────────────────────── */
+/* â”€â”€ Floating Button â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .mchat-fab {
   position: fixed;
   bottom: 28px;
@@ -8,36 +8,35 @@
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #f5a623 0%, #f0c040 100%);
+  background: #FACC15;
   border: none;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 20px rgba(245, 166, 35, 0.5);
+  box-shadow: 0 4px 20px rgba(250, 204, 21, 0.5);
   z-index: 9998;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
   animation: mchat-pulse 2.5s infinite;
 }
 .mchat-fab:hover {
   transform: scale(1.08);
-  box-shadow: 0 6px 28px rgba(245, 166, 35, 0.65);
+  box-shadow: 0 6px 28px rgba(250, 204, 21, 0.65);
 }
 .mchat-fab img {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
+  width: 56px;
+  height: 56px;
   object-fit: contain;
 }
 .mchat-fab-icon {
   font-size: 28px;
 }
 @keyframes mchat-pulse {
-  0%, 100% { box-shadow: 0 4px 20px rgba(245,166,35,0.5); }
-  50% { box-shadow: 0 4px 32px rgba(245,166,35,0.8); }
+  0%, 100% { box-shadow: 0 4px 20px rgba(250, 204, 21,0.5); }
+  50% { box-shadow: 0 4px 32px rgba(250, 204, 21,0.8); }
 }
 
-/* ── Chat Window ─────────────────────────────────────────────────────────── */
+/* â”€â”€ Chat Window â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .mchat-window {
   position: fixed;
   bottom: 104px;
@@ -59,9 +58,9 @@
   to   { transform: scale(1) translateY(0); opacity: 1; }
 }
 
-/* ── Header ──────────────────────────────────────────────────────────────── */
+/* â”€â”€ Header â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .mchat-header {
-  background: linear-gradient(135deg, #f5a623 0%, #f0c040 100%);
+  background: #FACC15;
   padding: 14px 16px;
   display: flex;
   align-items: center;
@@ -79,8 +78,8 @@
   font-size: 22px;
 }
 .mchat-header-logo img {
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   border-radius: 8px;
   object-fit: contain;
 }
@@ -138,7 +137,7 @@
   background: rgba(0,0,0,0.1);
 }
 
-/* ── Messages Area ───────────────────────────────────────────────────────── */
+/* â”€â”€ Messages Area â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .mchat-messages {
   flex: 1;
   overflow-y: auto;
@@ -147,12 +146,12 @@
   flex-direction: column;
   gap: 14px;
   scrollbar-width: thin;
-  scrollbar-color: #f5a62340 transparent;
+  scrollbar-color: #FACC1540 transparent;
 }
 .mchat-messages::-webkit-scrollbar { width: 4px; }
-.mchat-messages::-webkit-scrollbar-thumb { background: #f5a62360; border-radius: 4px; }
+.mchat-messages::-webkit-scrollbar-thumb { background: #FACC1560; border-radius: 4px; }
 
-/* ── Message Bubbles ─────────────────────────────────────────────────────── */
+/* â”€â”€ Message Bubbles â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .mchat-msg {
   display: flex;
   gap: 8px;
@@ -176,14 +175,14 @@
   align-items: center;
   justify-content: center;
   font-size: 16px;
-  background: #f5a62320;
-  border: 2px solid #f5a623;
+  background: #FACC1520;
+  border: 2px solid #FACC15;
   overflow: hidden;
 }
 .mchat-avatar img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 .mchat-avatar.user-av {
   background: #e0e0e0;
@@ -210,7 +209,7 @@
   border-bottom-left-radius: 4px;
 }
 .mchat-msg.user .mchat-bubble {
-  background: linear-gradient(135deg, #f5a623, #f0c040);
+  background: #FACC15;
   color: #1a1a2e;
   font-weight: 500;
   border-bottom-right-radius: 4px;
@@ -235,8 +234,8 @@
 .mchat-source-tag {
   font-size: 10px;
   background: #fff3e0;
-  color: #f5a623;
-  border: 1px solid #f5a62340;
+  color: #FACC15;
+  border: 1px solid #FACC1540;
   border-radius: 20px;
   padding: 2px 8px;
   display: flex;
@@ -259,7 +258,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #f5a623;
+  background: #FACC15;
   animation: mchat-typing-dot 1.2s infinite;
 }
 .mchat-typing span:nth-child(2) { animation-delay: 0.2s; }
@@ -269,7 +268,7 @@
   30% { transform: translateY(-6px); opacity: 1; }
 }
 
-/* ── Quick Actions ───────────────────────────────────────────────────────── */
+/* â”€â”€ Quick Actions â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .mchat-quick-actions {
   display: flex;
   flex-wrap: wrap;
@@ -294,12 +293,12 @@
   color: #333;
 }
 .mchat-chip:hover {
-  border-color: #f5a623;
-  color: #f5a623;
+  border-color: #FACC15;
+  color: #FACC15;
   background: #fff8ee;
 }
 
-/* ── Input Bar ───────────────────────────────────────────────────────────── */
+/* â”€â”€ Input Bar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .mchat-input-bar {
   display: flex;
   align-items: center;
@@ -324,13 +323,13 @@
   overflow-y: auto;
 }
 .mchat-input:focus {
-  border-color: #f5a623;
+  border-color: #FACC15;
 }
 .mchat-send-btn {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #f5a623, #f0c040);
+  background: #FACC15;
   border: none;
   cursor: pointer;
   display: flex;
@@ -349,7 +348,7 @@
   cursor: default;
 }
 
-/* ── Clear Button ────────────────────────────────────────────────────────── */
+/* â”€â”€ Clear Button â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .mchat-clear-btn {
   background: none;
   border: none;
@@ -360,14 +359,14 @@
   margin-left: auto;
   display: block;
 }
-.mchat-clear-btn:hover { color: #f5a623; }
+.mchat-clear-btn:hover { color: #FACC15; }
 
-/* ── MAA ID Prompt ───────────────────────────────────────────────────────── */
+/* â”€â”€ MAA ID Prompt â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 .mchat-id-prompt {
   margin: 8px 0;
   padding: 12px;
   background: #fff8ee;
-  border: 1.5px dashed #f5a623;
+  border: 1.5px dashed #FACC15;
   border-radius: 12px;
   font-size: 12.5px;
   color: #555;
@@ -376,7 +375,7 @@
   width: 100%;
   margin-top: 8px;
   padding: 7px 12px;
-  border: 1.5px solid #f5a623;
+  border: 1.5px solid #FACC15;
   border-radius: 8px;
   font-size: 13px;
   outline: none;
@@ -386,7 +385,7 @@
 .mchat-id-prompt button {
   margin-top: 7px;
   padding: 6px 16px;
-  background: #f5a623;
+  background: #FACC15;
   color: #fff;
   border: none;
   border-radius: 8px;
@@ -401,7 +400,7 @@
   margin-left: 8px;
 }
 
-/* ── Responsive ──────────────────────────────────────────────────────────── */
+/* â”€â”€ Responsive â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 @media (max-width: 480px) {
   .mchat-window {
     right: 0;

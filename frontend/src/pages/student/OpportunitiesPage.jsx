@@ -91,6 +91,16 @@ const PILL_ACTIVE_TEXT = "#1a1a1a";
 const darkText = (color) =>
   color === "#FFD629" || color === "#F59E0B" ? "#1a1a1a" : "#fff";
 
+// Which part of each banner photo to keep in view.
+// Add an `imagePosition` field to a category in mockData (e.g. "center 85%") to override.
+function getImagePosition(cat) {
+  if (cat.imagePosition) return cat.imagePosition;
+  const name = (cat.name || "").toLowerCase();
+  if (name.includes("special")) return "center 90%"; // crowd sits at the bottom of this photo
+  if (name.includes("sangamam")) return "center 35%"; // keeps the "SANGAMAM" title and the crowd
+  return "center 40%";
+}
+
 // ─── Category card component (All page) ──────────────────────────────────────
 function CategoryCard({ cat, count, className, style }) {
   return (
@@ -100,6 +110,7 @@ function CategoryCard({ cat, count, className, style }) {
       style={{
         minWidth: 0,
         ...style,
+        height: "100%", // equal height for every card in a row
         display: "flex",
         flexDirection: "column",
         background: "#fff",
@@ -122,24 +133,33 @@ function CategoryCard({ cat, count, className, style }) {
         e.currentTarget.style.borderColor = "#F1F5F9";
       }}
     >
-      {/* Banner image strip */}
-      <div style={{ position: "relative", height: 90, overflow: "hidden" }}>
-        <img
-          src={cat.bannerImage}
-          alt={cat.name}
-          style={{ width: "100%", height: "100%", objectFit: "cover" }}
-          loading="lazy"
-        />
+      {/* Banner image strip (taller so more of the photo shows) */}
+      <div
+        style={{
+          position: "relative",
+          height: 140,
+          flexShrink: 0,
+        }}
+      >
+        {/* Image layer: clipped on its own, so the icon badge below can overhang the edge */}
+        <div style={{ position: "absolute", inset: 0, overflow: "hidden", background: "#F1F5F9" }}>
+          <img
+            src={cat.bannerImage}
+            alt={cat.name}
+            style={{
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+              objectPosition: getImagePosition(cat),
+              display: "block",
+            }}
+            loading="lazy"
+          />
+        </div>
         <div
           style={{
             position: "absolute",
-            inset: 0,
-            background: `linear-gradient(135deg, ${cat.color}CC 0%, ${cat.color}66 100%)`,
-          }}
-        />
-        <div
-          style={{
-            position: "absolute",
+            zIndex: 2,
             bottom: -18,
             left: 20,
             width: 40,
@@ -175,7 +195,14 @@ function CategoryCard({ cat, count, className, style }) {
       </div>
 
       {/* Body */}
-      <div style={{ padding: "28px 20px 18px" }}>
+      <div
+        style={{
+          padding: "28px 20px 18px",
+          flex: 1,
+          display: "flex",
+          flexDirection: "column",
+        }}
+      >
         <h3 style={{ margin: "0 0 4px", fontSize: 15, fontWeight: 700, color: "#1E293B", lineHeight: 1.3 }}>
           {cat.name}
         </h3>
@@ -196,7 +223,14 @@ function CategoryCard({ cat, count, className, style }) {
         >
           {cat.description}
         </p>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            marginTop: "auto", // pins "Explore" to the bottom so all cards line up
+          }}
+        >
           <span style={{ fontSize: 12, fontWeight: 600, color: cat.color, display: "flex", alignItems: "center", gap: 4 }}>
             Explore <ChevronRight size={14} />
           </span>
@@ -244,550 +278,264 @@ function NoOpportunities({ compact = false, message, children }) {
   );
 }
 
-// ─── Opportunity card component ───────────────────────────────────────────────
+// ─── Opportunity card component (rounded, image-free) ─────────────────────────
+const CHIP_STYLE = {
+  background: "#F1F5F9",
+  color: "#1E293B",
+  borderRadius: 12,
+  padding: "5px 12px",
+  fontSize: 12.5,
+  fontWeight: 700,
+  display: "inline-flex",
+  alignItems: "center",
+  gap: 6,
+  whiteSpace: "nowrap",
+};
+
 function OppCard({ opp, applied, app, bookmarked, toggleBookmark, setPreviewOpp, openQRAttendance }) {
   const oppId = opp.id || opp._id;
-  const isApproved = app?.status === "Approved";
-  const isCompleted = app?.status === "Completed" || opp.status === "Completed";
-  const modeStyle = MODE_STYLES[opp.mode] || MODE_STYLES.Offline;
+  const status = app?.status;
+  const isApproved = status === "Approved";
+  const isCompleted = status === "Completed" || opp.status === "Completed";
 
   const needed = Number(opp.volunteersNeeded) || 10;
   const available = Number(opp.slotsAvailable) || 0;
   const filled = Math.max(0, needed - available);
   const fillRatio = Math.min(100, Math.round((filled / needed) * 100));
+  const slotColor = available <= 2 ? "#EF4444" : available <= 5 ? "#F59E0B" : "#22C55E";
 
   const catObj = CATEGORIES.find((c) => c.slug === resolveCategorySlug(opp));
   const catColor = catObj?.color || "#4F46E5";
-  const catBg = catObj?.bgColor || "#EEF2FF";
 
-  const skillsList = Array.isArray(opp.skills)
-    ? opp.skills
-    : typeof opp.skills === "string"
-      ? opp.skills.split(",").map((s) => s.trim()).filter(Boolean)
-      : [];
+  // Status badge (top-right)
+  const badge = isCompleted
+    ? { label: "Completed", bg: "#DCFCE7", fg: "#15803D", bd: "#86EFAC" }
+    : status === "Approved"
+      ? { label: "Approved", bg: "#DBEAFE", fg: "#1D4ED8", bd: "#93C5FD" }
+      : status === "Pending"
+        ? { label: "Pending", bg: "#FFEDD5", fg: "#C2410C", bd: "#FED7AA" }
+        : applied
+          ? { label: status, bg: "#F1F5F9", fg: "#475569", bd: "#CBD5E1" }
+          : null;
+
+  const rowStyle = { display: "flex", alignItems: "center", gap: 9, fontSize: 13.5, color: "#64748B" };
+  const rowValue = { color: "#1E293B", fontWeight: 700 };
 
   return (
     <div
       style={{
         background: "#fff",
-        borderRadius: 20,
-        overflow: "hidden",
-        boxShadow: "0 2px 12px rgba(0,0,0,0.07)",
-        border: applied ? `1.5px solid ${catColor}50` : "1.5px solid #F1F5F9",
+        borderRadius: 28, // curvy corners
+        border: "1.5px solid #FDE7A8",
+        height: "100%", // every card in a row is the same height
+        boxSizing: "border-box",
+        padding: "16px 20px 14px",
         display: "flex",
         flexDirection: "column",
-        transition: "all 0.22s cubic-bezier(.4,0,.2,1)",
-        position: "relative",
+        gap: 10,
+        boxShadow: "0 2px 12px rgba(0,0,0,0.05)",
+        transition: "transform .2s, box-shadow .2s",
       }}
       onMouseEnter={(e) => {
         e.currentTarget.style.transform = "translateY(-3px)";
-        e.currentTarget.style.boxShadow = "0 10px 28px rgba(0,0,0,0.11)";
+        e.currentTarget.style.boxShadow = "0 12px 28px rgba(245,158,11,0.18)";
       }}
       onMouseLeave={(e) => {
         e.currentTarget.style.transform = "translateY(0)";
-        e.currentTarget.style.boxShadow = "0 2px 12px rgba(0,0,0,0.07)";
+        e.currentTarget.style.boxShadow = "0 2px 12px rgba(0,0,0,0.05)";
       }}
     >
-      {/* Featured ribbon */}
-      {opp.featured && (
-        <div
-          style={{
-            position: "absolute",
-            top: 14,
-            left: -8,
-            background: "linear-gradient(90deg, #F59E0B, #EF4444)",
-            color: "#fff",
-            fontSize: 10,
-            fontWeight: 700,
-            padding: "3px 12px 3px 14px",
-            borderRadius: "0 6px 6px 0",
-            letterSpacing: "0.06em",
-            zIndex: 3,
-            boxShadow: "2px 2px 6px rgba(0,0,0,0.15)",
-          }}
-        >
-          ★ FEATURED
-        </div>
-      )}
-
-      {/* Image */}
-      <div style={{ position: "relative", height: 150, flexShrink: 0 }}>
-        <img
-          src={opp.image}
-          alt={opp.title}
-          loading="lazy"
-          style={{ width: "100%", height: "100%", objectFit: "cover" }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            background: "linear-gradient(to top, rgba(0,0,0,0.55) 0%, transparent 60%)",
-          }}
-        />
-
-        {/* Mode badge (top-left) */}
-        <div
-          style={{
-            position: "absolute",
-            top: opp.featured ? 42 : 12,
-            left: 12,
-            background: "rgba(255,255,255,0.96)",
-            color: modeStyle.color,
-            border: `1.5px solid ${modeStyle.dot}`,
-            borderRadius: 20,
-            padding: "4px 11px",
-            fontSize: 11.5,
-            fontWeight: 800,
-            display: "flex",
-            alignItems: "center",
-            gap: 6,
-            boxShadow: "0 3px 10px rgba(0,0,0,0.22)",
-            zIndex: 2,
-          }}
-        >
-          <span
-            style={{
-              width: 7,
-              height: 7,
-              borderRadius: "50%",
-              background: modeStyle.dot,
-              display: "inline-block",
-              boxShadow: `0 0 0 3px ${modeStyle.dot}33`,
-            }}
-          />
-          {opp.mode || "Offline"}
-        </div>
-
-        {/* Completed badge (top-right): light green pill */}
-        {isCompleted && (
-          <div
-            title="Completed"
-            aria-label="Completed"
-            style={{
-              position: "absolute",
-              top: 12,
-              right: 12,
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 5,
-              padding: "5px 12px",
-              borderRadius: 20,
-              fontSize: 12,
-              fontWeight: 700,
-              background: "#DCFCE7",
-              color: "#15803D",
-              border: "1px solid #86EFAC",
-              boxShadow: "0 3px 10px rgba(0,0,0,0.18)",
-              zIndex: 2,
-            }}
-          >
-            ✅ Completed
-          </div>
-        )}
-
-        {/* Application status badge (top-right) */}
-        {applied && (() => {
-          const st = app?.status;
-          if (st === "Completed") return null; // shown by the Completed badge below
-          const isGreen = st === "Approved";
-          const isYellow = st === "Pending";
-          const bg = isGreen ? "#ECFDF5" : isYellow ? "#FEF9C3" : "#F1F5F9";
-          const fg = isGreen ? "#22A06B" : isYellow ? "#713F12" : "#475569";
-          const bd = isGreen ? "#A7F3D0" : isYellow ? "#FDE047" : "#CBD5E1";
-          return (
-            <div
-              style={{
-                position: "absolute",
-                top: 12,
-                right: 12,
-                background: bg,
-                color: fg,
-                border: `1.5px solid ${bd}`,
-                borderRadius: 20,
-                padding: "4px 11px",
-                fontSize: 11.5,
-                fontWeight: 800,
-                display: "flex",
-                alignItems: "center",
-                gap: 5,
-                boxShadow: "0 3px 10px rgba(0,0,0,0.18)",
-                zIndex: 2,
-              }}
-            >
-              <CheckCircle2 size={12} /> {st}
-            </div>
-          );
-        })()}
-
-        {/* Bookmark */}
-        <button
-          onClick={() => toggleBookmark(oppId)}
-          aria-label={bookmarked ? "Remove bookmark" : "Save"}
-          style={{
-            position: "absolute",
-            bottom: 12,
-            right: 12,
-            width: 32,
-            height: 32,
-            borderRadius: "50%",
-            border: "none",
-            background: bookmarked ? "#FFD629" : "rgba(255,255,255,0.9)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            cursor: "pointer",
-            transition: "all 0.18s",
-            boxShadow: "0 2px 8px rgba(0,0,0,0.2)",
-          }}
-        >
-          <Bookmark
-            size={14}
-            fill={bookmarked ? "#1E293B" : "none"}
-            color={bookmarked ? "#1E293B" : "#475569"}
-          />
-        </button>
-
-        {/* Points & Hours overlaid at bottom */}
-        <div
-          style={{
-            position: "absolute",
-            bottom: 10,
-            left: 12,
-            display: "flex",
-            gap: 6,
-          }}
-        >
-          <span
-            style={{
-              background: "rgba(234,179,8,0.95)",
-              color: "#1a1a1a",
-              borderRadius: 10,
-              padding: "3px 9px",
-              fontSize: 11,
-              fontWeight: 700,
-              display: "flex",
-              alignItems: "center",
-              gap: 3,
-            }}
-          >
-            <Zap size={10} />+{opp.points || 50} pts
-          </span>
-          <span
-            style={{
-              background: "rgba(59,130,246,0.92)",
-              color: "#fff",
-              borderRadius: 10,
-              padding: "3px 9px",
-              fontSize: 11,
-              fontWeight: 700,
-              display: "flex",
-              alignItems: "center",
-              gap: 3,
-            }}
-          >
-            <Clock size={10} />{opp.durationHours || 4}h
-          </span>
-        </div>
-      </div>
-
-      {/* Body */}
-      <div style={{ padding: "14px 16px 0", flex: 1, display: "flex", flexDirection: "column" }}>
-        {/* Category badge */}
-        <div style={{ marginBottom: 8, display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-          <span
-            style={{
-              background: catBg,
-              color: catColor,
-              border: `1.5px solid ${catColor}40`,
-              borderRadius: 20,
-              padding: "5px 13px",
-              fontSize: 12.5,
-              fontWeight: 800,
-              letterSpacing: "0.02em",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 6,
-            }}
-          >
-            {catObj?.icon && <CategoryIcon name={catObj.icon} size={13} color={catColor} />}
-            {opp.category || catObj?.name}
-          </span>
-        </div>
-
-        {/* Title */}
-        <h3
-          style={{
-            margin: "0 0 6px",
-            fontSize: 14.5,
-            fontWeight: 700,
-            color: "#1E293B",
-            lineHeight: 1.35,
-          }}
-        >
-          <Link
-            to={`/opportunities/${oppId}`}
-            style={{ color: "inherit", textDecoration: "none" }}
-            onMouseEnter={(e) => (e.target.style.color = catColor)}
-            onMouseLeave={(e) => (e.target.style.color = "#1E293B")}
-          >
+      {/* Title + status badge */}
+      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10, minHeight: 34 }}>
+        <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: "#1E293B", lineHeight: 1.25 }}>
+          <Link to={`/opportunities/${oppId}`} style={{ color: "inherit", textDecoration: "none" }}>
             {opp.title}
           </Link>
         </h3>
-
-        {/* Description */}
-        <p
-          style={{
-            margin: "0 0 10px",
-            fontSize: 12,
-            color: "#64748B",
-            lineHeight: 1.5,
-            display: "-webkit-box",
-            WebkitLineClamp: 2,
-            WebkitBoxOrient: "vertical",
-            overflow: "hidden",
-          }}
-        >
-          {opp.description}
-        </p>
-
-        {/* Teams list (if present) */}
-        {opp.teams && opp.teams.length > 0 && (
-          <div style={{ marginBottom: 10 }}>
-            <p style={{ margin: "0 0 5px", fontSize: 11, fontWeight: 600, color: "#94A3B8", letterSpacing: "0.05em" }}>
-              TEAMS
-            </p>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
-              {opp.teams.slice(0, 4).map((team, i) => (
-                <span
-                  key={i}
-                  style={{
-                    background: "#F8FAFC",
-                    border: "1px solid #E2E8F0",
-                    color: "#475569",
-                    borderRadius: 6,
-                    padding: "2px 7px",
-                    fontSize: 10.5,
-                    fontWeight: 600,
-                  }}
-                >
-                  {team}
-                </span>
-              ))}
-              {opp.teams.length > 4 && (
-                <span
-                  style={{
-                    background: "#F8FAFC",
-                    border: "1px solid #E2E8F0",
-                    color: "#94A3B8",
-                    borderRadius: 6,
-                    padding: "2px 7px",
-                    fontSize: 10.5,
-                    fontWeight: 600,
-                  }}
-                >
-                  +{opp.teams.length - 4} more
-                </span>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Info row */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 5, marginBottom: 10 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "#475569" }}>
-            <Calendar size={12} color="#4F46E5" />
-            <span>{opp.date}</span>
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "#475569" }}>
-            <MapPin size={12} color="#EF4444" />
-            <span
-              style={{
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-                maxWidth: "90%",
-              }}
-            >
-              {opp.location}
-            </span>
-          </div>
-        </div>
-
-        {/* Slots progress */}
-        <div style={{ marginBottom: 10 }}>
-          <div
+        {badge && (
+          <span
             style={{
-              display: "flex",
-              justifyContent: "space-between",
-              fontSize: 11,
-              color: "#64748B",
-              marginBottom: 4,
+              background: badge.bg,
+              color: badge.fg,
+              border: `1.5px solid ${badge.bd}`,
+              borderRadius: 999,
+              padding: "5px 12px",
+              fontSize: 12,
+              fontWeight: 800,
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+              whiteSpace: "nowrap",
+              flexShrink: 0,
             }}
           >
-            <span>Availability</span>
-            <strong
-              style={{
-                color: available <= 2 ? "#EF4444" : available <= 5 ? "#F59E0B" : "#10B981",
-              }}
-            >
-              {available > 0 ? `${available} slots left` : "Full"}
-            </strong>
-          </div>
-          <div style={{ height: 5, background: "#F1F5F9", borderRadius: 99, overflow: "hidden" }}>
-            <div
-              style={{
-                height: "100%",
-                width: `${fillRatio}%`,
-                borderRadius: 99,
-                background: available <= 2 ? "#EF4444" : available <= 5 ? "#F59E0B" : "#10B981",
-                transition: "width 0.4s",
-              }}
-            />
-          </div>
-        </div>
-
-        {/* Skills pills */}
-        {skillsList.length > 0 && (
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginBottom: 12 }}>
-            {skillsList.slice(0, 3).map((sk, i) => (
-              <span
-                key={i}
-                style={{
-                  background: "#F0F4FF",
-                  color: "#4338CA",
-                  borderRadius: 6,
-                  padding: "2px 8px",
-                  fontSize: 10.5,
-                  fontWeight: 600,
-                }}
-              >
-                {sk}
-              </span>
-            ))}
-            {skillsList.length > 3 && (
-              <span
-                style={{
-                  background: "#F8FAFC",
-                  color: "#94A3B8",
-                  borderRadius: 6,
-                  padding: "2px 8px",
-                  fontSize: 10.5,
-                  fontWeight: 600,
-                }}
-              >
-                +{skillsList.length - 3}
-              </span>
-            )}
-          </div>
+            <CheckCircle2 size={14} /> {badge.label}
+          </span>
         )}
       </div>
 
-      {/* Footer */}
-      <div
+      {/* Chips: category, mode, points */}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+        <span style={CHIP_STYLE}>{opp.category || catObj?.name}</span>
+        <span style={CHIP_STYLE}>{opp.mode || "Offline"}</span>
+        <span style={CHIP_STYLE}>
+          <Zap size={13} /> +{opp.points || 50} pts
+        </span>
+        {opp.featured && (
+          <span style={{ ...CHIP_STYLE, background: "#FEF3C7", color: "#B45309" }}>
+            <Star size={13} fill="#F59E0B" color="#F59E0B" /> Featured
+          </span>
+        )}
+      </div>
+
+      {/* Description */}
+      <p
         style={{
-          borderTop: "1px solid #F1F5F9",
-          padding: "10px 16px",
-          display: "flex",
-          gap: 8,
-          alignItems: "center",
-          justifyContent: "space-between",
+          margin: 0,
+          fontSize: 13.5,
+          color: "#64748B",
+          lineHeight: "20px",
+          height: 20, // one line of space so cards stay aligned
+          display: "-webkit-box",
+          WebkitLineClamp: 1,
+          WebkitBoxOrient: "vertical",
+          overflow: "hidden",
         }}
       >
-        <div style={{ display: "flex", gap: 6 }}>
-          {/* Preview: yellow */}
+        {opp.description || ""}
+      </p>
+
+      {/* Info rows */}
+      <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
+        <div style={rowStyle}>
+          <Calendar size={15} color="#6366F1" />
+          <span>
+            Event Date: <span style={rowValue}>{opp.date}</span>
+          </span>
+        </div>
+        <div style={rowStyle}>
+          <MapPin size={15} color="#EF4444" />
+          <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            Venue: <span style={rowValue}>{opp.location}</span>
+          </span>
+        </div>
+        <div style={rowStyle}>
+          <Clock size={15} color="#D97706" />
+          <span>
+            Volunteering Credit: <span style={rowValue}>{opp.durationHours || 4} hrs</span>
+          </span>
+        </div>
+      </div>
+
+      {/* Availability */}
+      <div>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13.5, color: "#64748B", marginBottom: 5 }}>
+          <span>Availability</span>
+          <strong style={{ color: slotColor }}>{available > 0 ? `${available} left` : "Full"}</strong>
+        </div>
+        <div style={{ height: 6, background: "#F1F5F9", borderRadius: 99, overflow: "hidden" }}>
+          <div style={{ height: "100%", width: `${fillRatio}%`, background: slotColor, borderRadius: 99 }} />
+        </div>
+      </div>
+
+      {/* Footer actions */}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: "auto", paddingTop: 2, height: 34 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <button
             onClick={() => setPreviewOpp(opp)}
             style={{
               background: "#FFD629",
               border: "none",
-              borderRadius: 8,
-              padding: "7px 12px",
-              fontSize: 11.5,
+              borderRadius: 12,
+              height: 34, boxSizing: "border-box", padding: "0 14px",
+              fontSize: 12.5,
               fontWeight: 700,
               color: "#1a1a1a",
               cursor: "pointer",
               display: "flex",
               alignItems: "center",
-              gap: 4,
-              transition: "all 0.15s",
+              gap: 5,
             }}
-            onMouseEnter={(e) => { e.currentTarget.style.background = "#FCC531"; }}
-            onMouseLeave={(e) => { e.currentTarget.style.background = "#FFD629"; }}
           >
-            <Eye size={13} /> Preview
+            <Eye size={14} /> Preview
           </button>
-          {/* Details: green */}
           <Link
             to={`/opportunities/${oppId}`}
             style={{
               background: "linear-gradient(135deg, #1E1B4B, #4338CA)",
-              border: "none",
-              borderRadius: 8,
-              padding: "7px 12px",
-              fontSize: 11.5,
+              borderRadius: 12,
+              height: 34, boxSizing: "border-box", padding: "0 14px",
+              fontSize: 12.5,
               fontWeight: 700,
               color: "#fff",
               textDecoration: "none",
               display: "flex",
               alignItems: "center",
-              gap: 4,
-              boxShadow: "0 3px 10px rgba(67,56,202,0.35)",
-              transition: "all 0.15s",
             }}
-            onMouseEnter={(e) => { e.currentTarget.style.filter = "brightness(1.15)"; }}
-            onMouseLeave={(e) => { e.currentTarget.style.filter = "none"; }}
           >
             Details
           </Link>
+          <button
+            onClick={() => toggleBookmark(oppId)}
+            aria-label={bookmarked ? "Remove bookmark" : "Save"}
+            style={{
+              width: 34,
+              height: 34,
+              borderRadius: "50%",
+              border: "1.5px solid #E2E8F0",
+              background: bookmarked ? "#FFD629" : "#fff",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              cursor: "pointer",
+            }}
+          >
+            <Bookmark size={15} fill={bookmarked ? "#1E293B" : "none"} color={bookmarked ? "#1E293B" : "#475569"} />
+          </button>
         </div>
 
-        <div>
-          {applied ? (
-            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              {isApproved && (
-                <button
-                  onClick={() => openQRAttendance(opp)}
-                  style={{
-                    background: "#4F46E5",
-                    color: "#fff",
-                    border: "none",
-                    borderRadius: 8,
-                    padding: "6px 10px",
-                    fontSize: 11.5,
-                    fontWeight: 700,
-                    cursor: "pointer",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 4,
-                  }}
-                >
-                  <QrCode size={12} /> QR Check-in
-                </button>
-              )}
-            </div>
-          ) : (
-            <Link
-              to={`/opportunities/${oppId}/apply`}
+        {applied ? (
+          isApproved && (
+            <button
+              onClick={() => openQRAttendance(opp)}
               style={{
-                background: `linear-gradient(135deg, ${catColor}, ${catColor}CC)`,
-                color: darkText(catColor),
-                borderRadius: 8,
-                padding: "7px 14px",
-                fontSize: 12,
+                background: "#4F46E5",
+                color: "#fff",
+                border: "none",
+                borderRadius: 12,
+                height: 34, boxSizing: "border-box", padding: "0 12px",
+                fontSize: 12.5,
                 fontWeight: 700,
-                textDecoration: "none",
+                cursor: "pointer",
                 display: "flex",
                 alignItems: "center",
                 gap: 5,
                 whiteSpace: "nowrap",
-                boxShadow: `0 3px 10px ${catColor}40`,
               }}
             >
-              Apply <ArrowRight size={12} />
-            </Link>
-          )}
-        </div>
+              <QrCode size={13} /> QR Check-in
+            </button>
+          )
+        ) : (
+          <Link
+            to={`/opportunities/${oppId}/apply`}
+            style={{
+              background: `linear-gradient(135deg, ${catColor}, ${catColor}CC)`,
+              color: darkText(catColor),
+              borderRadius: 12,
+              height: 34, boxSizing: "border-box", padding: "0 16px",
+              fontSize: 13,
+              fontWeight: 700,
+              textDecoration: "none",
+              display: "flex",
+              alignItems: "center",
+              gap: 5,
+              whiteSpace: "nowrap",
+            }}
+          >
+            Apply <ArrowRight size={13} />
+          </Link>
+        )}
       </div>
     </div>
   );
@@ -1014,8 +762,9 @@ export default function OpportunitiesPage() {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))",
+          gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))",
           gap: 20,
+          alignItems: "stretch",
         }}
       >
         {list.map((opp) => {
@@ -1075,7 +824,9 @@ export default function OpportunitiesPage() {
           background: "linear-gradient(135deg, #FFD629 0%, #FCC531 60%, #F9B72A 100%)",
           position: "relative",
           overflow: "hidden",
-          borderRadius: 0,
+          borderRadius: 28,
+          margin: "20px 36px 0",
+          boxSizing: "border-box",
         }}
       >
         <div
@@ -1084,7 +835,7 @@ export default function OpportunitiesPage() {
             zIndex: 1,
             width: "100%",
             boxSizing: "border-box",
-            padding: "26px 36px",
+            padding: "22px 32px",
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
@@ -1359,7 +1110,7 @@ export default function OpportunitiesPage() {
               <span style={{ fontSize: 13, color: "#94A3B8" }}>{CATEGORIES.length} categories</span>
             </div>
             <style>{`
-              .cat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+              .cat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; align-items: stretch; }
               .cat-grid > .cat-item { grid-column: auto; }
               @media (max-width: 1000px) { .cat-grid { grid-template-columns: repeat(2, 1fr); } }
               @media (max-width: 560px)  { .cat-grid { grid-template-columns: 1fr; } }
@@ -1545,7 +1296,7 @@ export default function OpportunitiesPage() {
             onClick={(e) => e.stopPropagation()}
             style={{
               background: "#fff",
-              borderRadius: 24,
+              borderRadius: 28,
               width: "100%",
               maxWidth: 520,
               maxHeight: "88vh",
@@ -1728,7 +1479,7 @@ export default function OpportunitiesPage() {
                   background: "#F8FAFC",
                   color: "#1E293B",
                   border: "1.5px solid #E2E8F0",
-                  borderRadius: 10,
+                  borderRadius: 12,
                   padding: "11px",
                   fontSize: 13.5,
                   fontWeight: 700,
@@ -1746,7 +1497,7 @@ export default function OpportunitiesPage() {
                   background: "linear-gradient(135deg, #1E1B4B, #4338CA)",
                   color: "#fff",
                   border: "none",
-                  borderRadius: 10,
+                  borderRadius: 12,
                   padding: "11px",
                   fontSize: 13.5,
                   fontWeight: 700,

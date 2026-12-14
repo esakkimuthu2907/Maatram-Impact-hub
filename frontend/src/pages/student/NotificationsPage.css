@@ -1,0 +1,179 @@
+/* frontend/src/pages/student/NotificationsPage.css */
+
+/* ── Filter pills: yellow active state ── */
+.notif-page .format-pill-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* hover: soft yellow (no blue) */
+.notif-page .format-pill-btn:hover {
+    background: #FEF9C3 !important;
+    border-color: #FACC15 !important;
+    color: #0F172A !important;
+}
+
+/* active: solid yellow */
+.notif-page .format-pill-btn.active,
+.notif-page .format-pill-btn.active:hover {
+    background: #FACC15 !important;
+    background-image: none !important;
+    border-color: #FACC15 !important;
+    color: #0F172A !important;
+    box-shadow: 0 6px 14px rgba(250, 204, 21, 0.45) !important;
+}
+
+.notif-pill-count {
+    min-width: 22px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: #F1F5F9;
+    color: #475569;
+    font-size: 11.5px;
+    font-weight: 800;
+    text-align: center;
+    line-height: 1.5;
+}
+
+.notif-page .format-pill-btn.active .notif-pill-count {
+    background: rgba(15, 23, 42, 0.12);
+    color: #0F172A;
+}
+
+/* ── Lists & grouped sections ── */
+.notif-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.notif-groups {
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+}
+
+.notif-group-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.notif-group-ico {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.notif-group-head h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 800;
+    color: #0F172A;
+}
+
+.notif-group-count {
+    padding: 1px 9px;
+    border-radius: 999px;
+    background: #FEF9C3;
+    color: #0F172A;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.notif-group-line {
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, #E2E8F0, transparent);
+}
+
+/* ── Card footer: view link + mark as read ── */
+.notif-card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 8px;
+}
+
+.notif-view-link {
+    font-size: 12px;
+    font-weight: 600;
+    color: #0066CC;
+}
+
+.notif-read-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-left: auto;
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1.5px solid #FACC15;
+    background: #FFFBEB;
+    color: #0F172A;
+    font-size: 12px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+
+.notif-read-btn:hover {
+    background: #FACC15;
+}
+
+.notif-read-done {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+    font-size: 12px;
+    font-weight: 600;
+    color: #94A3B8;
+}
+
+/* ── Heading: a bit bigger and aligned to the left edge of the tabs ── */
+.notif-page .section-header-row {
+    padding-left: 0 !important;
+    margin-left: 0 !important;
+}
+
+.notif-page .section-header-row>div {
+    margin-left: 0 !important;
+    padding-left: 0 !important;
+}
+
+.notif-page .page-heading {
+    font-size: 30px !important;
+    line-height: 1.2;
+    margin-left: 0 !important;
+    padding-left: 14px !important;
+}
+
+/* ── Empty state: centered ── */
+.notif-page .opp-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 64px 20px;
+    margin: 24px auto 0;
+    max-width: 560px;
+}
+
+.notif-page .opp-empty-state h3 {
+    margin: 14px 0 6px;
+}
+
+.notif-page .opp-empty-state p {
+    margin: 0;
+}

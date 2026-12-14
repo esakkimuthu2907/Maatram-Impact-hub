@@ -13,8 +13,8 @@ const QUICK_ACTIONS = [
 ];
 
 const BOT_AVATAR = (
-  <div className="mchat-avatar">
-    <span style={{ fontSize: 18 }}>🌱</span>
+  <div className="mchat-avatar" style={{ background: "#FACC15", padding: 4 }}>
+    <img src="/images/maatram-hands-icon.png" alt="Maatram" />
   </div>
 );
 
@@ -179,7 +179,7 @@ export default function MaatramChatbot() {
         title="Maatram AI Assistant"
         aria-label="Open Maatram AI Assistant"
       >
-        <span className="mchat-fab-icon">🌱</span>
+        <img src="/images/maatram-hands-icon.png" alt="Maatram" />
       </button>
 
       {/* Chat Window */}
@@ -188,7 +188,7 @@ export default function MaatramChatbot() {
           {/* Header */}
           <div className="mchat-header">
             <div className="mchat-header-logo">
-              <span style={{ fontSize: 22 }}>🌱</span>
+              <img src="/images/maatram-hands-icon.png" alt="Maatram" />
             </div>
             <div className="mchat-header-divider" />
             <div className="mchat-header-info">

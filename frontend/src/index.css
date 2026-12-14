@@ -506,7 +506,7 @@ ol {
   padding: 9px 14px 9px 38px;
   border-radius: var(--radius-full);
   border: 1.5px solid var(--slate-200);
-  background: var(--slate-50);
+  background: var(--white);
   font-size: 13.5px;
   color: var(--slate-800);
   outline: none;
@@ -549,7 +549,7 @@ ol {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  color: var(--slate-500);
+  color: var(--slate-600);
   transition: all 0.16s ease;
   position: relative;
   text-decoration: none;

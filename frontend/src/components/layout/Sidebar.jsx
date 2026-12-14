@@ -44,7 +44,6 @@ export default function Sidebar({ collapsed, onToggleCollapse, isMobile, onClose
       title: "Dashboard Overview",
       path: "/admin/dashboard",
       icon: LayoutDashboard,
-      badge: "Admin",
     },
     {
       title: "Events & Applications",
@@ -70,19 +69,16 @@ export default function Sidebar({ collapsed, onToggleCollapse, isMobile, onClose
       title: "Meetings & Availability",
       path: "/admin/meetings",
       icon: Calendar,
-      badge: "LIVE",
     },
     {
       title: "AI Learning Hub",
       path: "/admin/learning",
       icon: Sparkles,
-      badge: "AI RAG",
     },
     {
       title: "AI Chatbot Manager",
       path: "/admin/chatbot",
       icon: Sparkles,
-      badge: "NEW",
     },
     {
       title: "Volunteer Leaderboard",
@@ -118,7 +114,6 @@ export default function Sidebar({ collapsed, onToggleCollapse, isMobile, onClose
       title: "Meetings & Availability",
       path: "/meetings",
       icon: Calendar,
-      badge: "NEW",
     },
     {
       title: "Leaderboard",
@@ -150,12 +145,6 @@ export default function Sidebar({ collapsed, onToggleCollapse, isMobile, onClose
       icon: LayoutDashboard,
     },
     {
-      title: "AI Learning Hub",
-      path: "/learning",
-      icon: Sparkles,
-      badge: "AI RAG",
-    },
-    {
       title: "Opportunities",
       path: "/opportunities",
       icon: Compass,
@@ -165,7 +154,11 @@ export default function Sidebar({ collapsed, onToggleCollapse, isMobile, onClose
       path: "/applications",
       icon: FileText,
     },
-
+    {
+      title: "Leaderboard",
+      path: "/leaderboard",
+      icon: Trophy,
+    },
     {
       title: "Maatram Connect",
       path: "/connect",
@@ -175,12 +168,11 @@ export default function Sidebar({ collapsed, onToggleCollapse, isMobile, onClose
       title: "Meetings & Availability",
       path: "/meetings",
       icon: Calendar,
-      badge: "NEW",
     },
     {
-      title: "Leaderboard",
-      path: "/leaderboard",
-      icon: Trophy,
+      title: "AI Learning Hub",
+      path: "/learning",
+      icon: Sparkles,
     },
     {
       title: "My Contributions",
@@ -188,11 +180,6 @@ export default function Sidebar({ collapsed, onToggleCollapse, isMobile, onClose
       icon: HeartHandshake,
     },
 
-    {
-      title: "Settings",
-      path: "/settings",
-      icon: Settings,
-    },
   ];
 
   const navLinks = isAdmin

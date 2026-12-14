@@ -1,64 +1,71 @@
-// frontend/src/pages/NotificationsPage.jsx
+// frontend/src/pages/student/NotificationsPage.jsx
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import {
   Bell,
   CheckCircle2,
-  HeartHandshake,
-  Sparkles,
-  Share2,
-  Clock,
   Check,
-  Trash2,
-  ArrowRight,
   Inbox,
   Award,
   Users,
-  AlertCircle,
   XCircle,
   Radio,
 } from "lucide-react";
 
 import { useApp } from "../../context/AppContext";
 import "./StudentDashboard.css";
+import "./NotificationsPage.css";
+
+/* Which tab / section a notification belongs to.
+   1) an explicit type wins; 2) otherwise the title, message and link are checked,
+   so an approval message always lands in Approvals, a connection message in Connect, etc. */
+const groupOf = (n) => {
+  const type = String(n?.type || "").toLowerCase();
+  if (type === "approval" || type === "rejection") return "Approvals";
+  if (type === "points") return "Points";
+  if (type === "connect") return "Connect";
+
+  const text = `${n?.title || ""} ${n?.message || ""} ${n?.link || ""}`.toLowerCase();
+  if (/connect|connection|friend request|messag/.test(text)) return "Connect";
+  if (/approv|reject|declin|application|applied|registration/.test(text)) return "Approvals";
+  if (/\bpoints?\b|certificate|badge|leaderboard|hours credited/.test(text)) return "Points";
+  return "Announcements";
+};
+
+const GROUPS = [
+  { key: "Approvals", icon: CheckCircle2, color: "#16A34A" },
+  { key: "Points", icon: Award, color: "#EAB308" },
+  { key: "Connect", icon: Users, color: "#0066CC" },
+  { key: "Announcements", icon: Radio, color: "#8B5CF6" },
+];
+
+const TABS = ["All", ...GROUPS.map((g) => g.key)];
 
 export default function NotificationsPage() {
-  const {
-    notifications,
-    unreadCount,
-    markAsRead,
-    markAllAsRead,
-    pushSupported,
-    pushPermission,
-    requestPushPermission,
-  } = useApp();
+  const { notifications, unreadCount, markAsRead, markAllAsRead } = useApp();
   const navigate = useNavigate();
 
   const [activeTab, setActiveTab] = useState("All"); // All | Approvals | Points | Connect | Announcements
 
-  const filteredNotifs = (notifications || []).filter((n) => {
-    if (activeTab === "All") return true;
-    if (activeTab === "Approvals") return n.type === "approval" || n.type === "rejection";
-    if (activeTab === "Points") return n.type === "points";
-    if (activeTab === "Connect") return n.type === "connect";
-    if (activeTab === "Announcements") return n.type === "announcement" || n.type === "general";
-    return true;
-  });
+  const allNotifs = notifications || [];
 
-  const getIcon = (type) => {
-    switch (type) {
-      case "approval":
+  // Count per tab (shown on the pills)
+  const countFor = (tab) =>
+    tab === "All" ? allNotifs.length : allNotifs.filter((n) => groupOf(n) === tab).length;
+
+  const filteredNotifs = allNotifs.filter((n) => activeTab === "All" || groupOf(n) === activeTab);
+
+  const getIcon = (notif) => {
+    if (String(notif.type).toLowerCase() === "rejection") return <XCircle size={19} color="#DC2626" />;
+    switch (groupOf(notif)) {
+      case "Approvals":
         return <CheckCircle2 size={19} color="#16A34A" />;
-      case "rejection":
-        return <XCircle size={19} color="#DC2626" />;
-      case "points":
+      case "Points":
         return <Award size={19} color="#EAB308" />;
-      case "connect":
+      case "Connect":
         return <Users size={19} color="#0066CC" />;
-      case "announcement":
-        return <Radio size={19} color="#8B5CF6" />;
       default:
-        return <Bell size={19} color="#0066CC" />;
+        return <Radio size={19} color="#8B5CF6" />;
     }
   };
 
@@ -69,15 +76,80 @@ export default function NotificationsPage() {
     }
   };
 
+  const renderCard = (notif) => (
+    <div
+      key={notif._id || notif.id}
+      className={`notification-item-card ${!notif.isRead ? "unread" : ""}`}
+      onClick={() => handleCardClick(notif)}
+      style={{
+        display: "flex",
+        alignItems: "flex-start",
+        gap: 14,
+        padding: "16px 20px",
+        background: !notif.isRead ? "#F0F7FF" : "#FFFFFF",
+        borderRadius: 14,
+        border: !notif.isRead ? "1.5px solid #93C5FD" : "1px solid #E2E8F0",
+        cursor: "pointer",
+        transition: "all 0.15s ease",
+      }}
+    >
+      <div
+        style={{
+          width: 38,
+          height: 38,
+          borderRadius: "50%",
+          background: !notif.isRead ? "#DBEAFE" : "#F1F5F9",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          flexShrink: 0,
+        }}
+      >
+        {getIcon(notif)}
+      </div>
+
+      <div style={{ flex: 1 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <strong style={{ fontSize: 14.5, color: "#0F172A" }}>{notif.title}</strong>
+          <span style={{ fontSize: 11.5, color: "#94A3B8" }}>
+            {new Date(notif.createdAt).toLocaleDateString([], {
+              month: "short",
+              day: "numeric",
+            })}
+          </span>
+        </div>
+        <p style={{ margin: "4px 0 0", fontSize: 13.5, color: "#475569", lineHeight: 1.5 }}>
+          {notif.message}
+        </p>
+        <div className="notif-card-foot">
+          {notif.link && <span className="notif-view-link">View details →</span>}
+          {!notif.isRead ? (
+            <button
+              type="button"
+              className="notif-read-btn"
+              onClick={(e) => {
+                e.stopPropagation();
+                markAsRead(notif._id || notif.id);
+              }}
+            >
+              <Check size={13} /> Mark as read
+            </button>
+          ) : (
+            <span className="notif-read-done">
+              <Check size={13} /> Read
+            </span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+
   return (
-    <div className="dashboard-container">
+    <div className="dashboard-container notif-page">
       {/* HEADER WITH ACTION */}
       <div className="section-header-row">
         <div>
           <h1 className="page-heading">Live Notifications & Activity Feed</h1>
-          <p className="page-subheading">
-            Instant updates on application approvals, volunteer points allocations, connection requests, and drive announcements.
-          </p>
         </div>
 
         {unreadCount > 0 && (
@@ -87,66 +159,17 @@ export default function NotificationsPage() {
         )}
       </div>
 
-      {/* PUSH NOTIFICATION / FCM PERMISSION BANNER */}
-      {pushSupported && pushPermission !== "granted" && (
-        <div
-          style={{
-            background: "#EFF6FF",
-            border: "1.5px solid #BFDBFE",
-            padding: "16px 20px",
-            borderRadius: 14,
-            marginBottom: 20,
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: 12,
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <div
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: "50%",
-                background: "#DBEAFE",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <Bell size={20} color="#1E40AF" />
-            </div>
-            <div>
-              <strong style={{ fontSize: 14, color: "#1E3A8A", display: "block" }}>
-                Enable Real-time Push Notifications (FCM Supported)
-              </strong>
-              <span style={{ fontSize: 12.5, color: "#3B82F6" }}>
-                Receive instant mobile and desktop alerts when your application is approved or points are credited.
-              </span>
-            </div>
-          </div>
-
-          <button
-            className="dash-btn dash-btn-primary"
-            onClick={requestPushPermission}
-            style={{ padding: "8px 16px", fontSize: 13 }}
-          >
-            Allow Push Notifications
-          </button>
-        </div>
-      )}
-
       {/* FILTER TABS */}
       <div className="filter-search-toolbar">
         <div className="format-pills-row">
-          {["All", "Approvals", "Points", "Connect", "Announcements"].map((tab) => (
+          {TABS.map((tab) => (
             <button
               key={tab}
               className={`format-pill-btn ${activeTab === tab ? "active" : ""}`}
               onClick={() => setActiveTab(tab)}
             >
               {tab}
+              <span className="notif-pill-count">{countFor(tab)}</span>
             </button>
           ))}
         </div>
@@ -159,62 +182,29 @@ export default function NotificationsPage() {
           <h3>No notifications in this category</h3>
           <p>You're all caught up with your updates and event reminders.</p>
         </div>
-      ) : (
-        <div className="notifications-list" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-          {filteredNotifs.map((notif) => (
-            <div
-              key={notif._id || notif.id}
-              className={`notification-item-card ${!notif.isRead ? "unread" : ""}`}
-              onClick={() => handleCardClick(notif)}
-              style={{
-                display: "flex",
-                alignItems: "flex-start",
-                gap: 14,
-                padding: "16px 20px",
-                background: !notif.isRead ? "#F0F7FF" : "#FFFFFF",
-                borderRadius: 14,
-                border: !notif.isRead ? "1.5px solid #93C5FD" : "1px solid #E2E8F0",
-                cursor: "pointer",
-                transition: "all 0.15s ease",
-              }}
-            >
-              <div
-                style={{
-                  width: 38,
-                  height: 38,
-                  borderRadius: "50%",
-                  background: !notif.isRead ? "#DBEAFE" : "#F1F5F9",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  flexShrink: 0,
-                }}
-              >
-                {getIcon(notif.type)}
-              </div>
-
-              <div style={{ flex: 1 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <strong style={{ fontSize: 14.5, color: "#0F172A" }}>{notif.title}</strong>
-                  <span style={{ fontSize: 11.5, color: "#94A3B8" }}>
-                    {new Date(notif.createdAt).toLocaleDateString([], {
-                      month: "short",
-                      day: "numeric",
-                    })}
+      ) : activeTab === "All" ? (
+        /* ALL: separated into Approvals / Points / Connect / Announcements */
+        <div className="notif-groups">
+          {GROUPS.map(({ key, icon: Icon, color }) => {
+            const items = filteredNotifs.filter((n) => groupOf(n) === key);
+            if (items.length === 0) return null;
+            return (
+              <section key={key} className="notif-group">
+                <div className="notif-group-head">
+                  <span className="notif-group-ico" style={{ color }}>
+                    <Icon size={16} />
                   </span>
+                  <h3>{key}</h3>
+                  <span className="notif-group-count">{items.length}</span>
+                  <span className="notif-group-line" />
                 </div>
-                <p style={{ margin: "4px 0 0", fontSize: 13.5, color: "#475569", lineHeight: 1.5 }}>
-                  {notif.message}
-                </p>
-                {notif.link && (
-                  <span style={{ fontSize: 12, color: "#0066CC", fontWeight: 600, marginTop: 6, display: "inline-block" }}>
-                    View details →
-                  </span>
-                )}
-              </div>
-            </div>
-          ))}
+                <div className="notif-list">{items.map(renderCard)}</div>
+              </section>
+            );
+          })}
         </div>
+      ) : (
+        <div className="notif-list">{filteredNotifs.map(renderCard)}</div>
       )}
     </div>
   );

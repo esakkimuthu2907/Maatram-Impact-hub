@@ -16,6 +16,7 @@ import {
   Award,
   Star,
   QrCode,
+  MapPin,
 } from "lucide-react";
 
 import { useApp } from "../../context/AppContext";
@@ -37,6 +38,7 @@ const FILTERS = ["All", "Pending", "Approved", "Completed", "Rejected"];
 export default function MyApplicationsPage() {
   const {
     applications = [],
+    opportunities = [],
     certificates = [],
     cancelApplication,
     openLinkedInShare,
@@ -61,9 +63,8 @@ export default function MyApplicationsPage() {
     else matchFilter = (app.status || "").toLowerCase() === filter.toLowerCase();
 
     const title = (app.opportunityTitle || "").toLowerCase();
-    const ref = (app.referenceId || "").toLowerCase();
     const q = search.toLowerCase().trim();
-    const matchSearch = !q || title.includes(q) || ref.includes(q);
+    const matchSearch = !q || title.includes(q);
     return matchFilter && matchSearch;
   });
 
@@ -107,7 +108,7 @@ export default function MyApplicationsPage() {
         }
       `}</style>
       {/* SECTION HEADER */}
-      <div className="section-header-row" style={{ marginBottom: 12, padding: 0, gap: 12 }}>
+      <div className="section-header-row" style={{ marginBottom: 28, padding: 0, gap: 12 }}>
         <div>
           <h1
             className="page-heading"
@@ -115,7 +116,7 @@ export default function MyApplicationsPage() {
               fontSize: "clamp(22px, 2.4vw, 28px)",
               fontWeight: 800,
               color: "#151515",
-              margin: "0 0 4px",
+              margin: "0 0 12px", // space between the title and the subtitle
               letterSpacing: "-0.01em",
             }}
           >
@@ -194,7 +195,7 @@ export default function MyApplicationsPage() {
           <input
             type="text"
             className="my-apps-search-input"
-            placeholder="Search by event title or Reference ID..."
+            placeholder="Search by event title..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             onFocus={() => setSearchFocused(true)}
@@ -346,6 +347,13 @@ export default function MyApplicationsPage() {
             const isRejected = app.status === "Rejected";
             const appId = app.id || app._id;
 
+            // Venue: from the application itself, or from the linked event
+            const linkedOpp = opportunities.find(
+              (o) => String(o.id || o._id) === String(app.opportunityId?._id || app.opportunityId)
+            );
+            const venue =
+              app.venue || app.location || app.eventLocation || linkedOpp?.location || "";
+
             // Border color based on status
             const borderColor = isCompleted
               ? "#86EFAC"
@@ -413,32 +421,30 @@ export default function MyApplicationsPage() {
                 )}
 
                 <div>
-                  {/* TOP ROW: Reference ID & Status Badge */}
+                  {/* TOP ROW: Event name (left) + Status Badge (right) */}
                   <div
                     style={{
                       display: "flex",
-                      alignItems: "center",
+                      alignItems: "flex-start",
                       justifyContent: "space-between",
+                      gap: 12,
                       marginBottom: 10,
                     }}
                   >
-                    <div>
-                      <span
-                        style={{
-                          fontSize: 11,
-                          color: "#94A3B8",
-                          textTransform: "uppercase",
-                          letterSpacing: "0.05em",
-                          display: "block",
-                          fontWeight: 600,
-                        }}
-                      >
-                        Application Ref
-                      </span>
-                      <strong style={{ fontSize: 13, color: "#1E293B", fontFamily: "monospace" }}>
-                        {app.referenceId}
-                      </strong>
-                    </div>
+                    <h3
+                      style={{
+                        fontSize: 16,
+                        fontWeight: 700,
+                        color: "#151515",
+                        margin: 0,
+                        lineHeight: 1.35,
+                        flex: 1,
+                        minWidth: 0,
+                        paddingTop: 4,
+                      }}
+                    >
+                      {app.opportunityTitle}
+                    </h3>
 
                     <span
                       style={{
@@ -451,6 +457,8 @@ export default function MyApplicationsPage() {
                         fontWeight: 700,
                         background: badgeBg,
                         color: badgeColor,
+                        flexShrink: 0,
+                        whiteSpace: "nowrap",
                       }}
                     >
                       {isApproved && <CheckCircle2 size={13} color="#1D4ED8" />}
@@ -500,18 +508,6 @@ export default function MyApplicationsPage() {
                         {app.category}
                       </span>
                     )}
-                    <h3
-                      style={{
-                        fontSize: 16,
-                        fontWeight: 700,
-                        color: "#151515",
-                        margin: "0 0 8px",
-                        lineHeight: 1.35,
-                      }}
-                    >
-                      {app.opportunityTitle}
-                    </h3>
-
                     <div
                       style={{
                         display: "flex",
@@ -522,22 +518,34 @@ export default function MyApplicationsPage() {
                       }}
                     >
                       <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                        <Calendar size={13} color="#94A3B8" />
+                        <Calendar size={13} color="#4F46E5" />
                         <span>
                           Event Date:{" "}
                           <strong style={{ color: "#334155" }}>{app.eventDate}</strong>
                         </span>
                       </div>
                       <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                        <Clock size={13} color="#94A3B8" />
+                        <MapPin size={13} color="#EF4444" style={{ flexShrink: 0 }} />
+                        <span>
+                          Venue:{" "}
+                          <strong style={{ color: "#334155" }}>
+                            {venue || "To be announced"}
+                          </strong>
+                        </span>
+                      </div>
+                      <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                        <Clock size={13} color="#D97706" />
                         <span>
                           Volunteering Credit:{" "}
                           <strong style={{ color: "#334155" }}>{app.hours || 4} hrs</strong>
                         </span>
                       </div>
                       <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                        <ShieldCheck size={13} color="#94A3B8" />
-                        <span>Submitted on: {app.appliedDate || "Recently"}</span>
+                        <ShieldCheck size={13} color="#16A34A" />
+                        <span>
+                          Submitted on:{" "}
+                          <strong style={{ color: "#334155" }}>{app.appliedDate || "Recently"}</strong>
+                        </span>
                       </div>
                     </div>
 

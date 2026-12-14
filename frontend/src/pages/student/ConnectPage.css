@@ -229,12 +229,14 @@
   position: relative;
 }
 
+/* Hover: soft blue */
 .mc2-section-btn:hover {
   border-color: #2563EB;
   color: #2563EB;
   background: #EFF6FF;
 }
 
+/* Active tab: blue */
 .mc2-section-btn.active {
   background: #1D4ED8;
   color: #fff;
@@ -254,6 +256,7 @@
 
 .mc2-section-btn.active .mc2-nav-badge {
   background: rgba(255, 255, 255, 0.3);
+  color: #fff;
 }
 
 .mc2-type-pills {

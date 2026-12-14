@@ -156,265 +156,233 @@ export default function LoginPage() {
               <ArrowRight size={15} aria-hidden="true" />
             </Link>
 
-            <div className="login-content">
-              <div className="login-brand-header">
-                <MaatramLogo size="md" showTagline={true} />
-              </div>
-
-              <header className="login-heading">
-                <h1>
-                  Welcome to <span>Maatram</span>
-                </h1>
-                <p>Sign in to continue your journey of student social impact.</p>
-              </header>
-
-              {/* ROLE SELECTION */}
-              <div className="role-switch" aria-label="Select account type">
-                <button
-                  type="button"
-                  className={`role-btn ${role === "student" ? "active" : ""}`}
-                  onClick={() => switchRole("student")}
-                  aria-pressed={role === "student"}
-                >
-                  <GraduationCap size={18} />
-                  Student
-                </button>
-
-                <button
-                  type="button"
-                  className={`role-btn ${role === "alumni" ? "active" : ""}`}
-                  onClick={() => switchRole("alumni")}
-                  aria-pressed={role === "alumni"}
-                >
-                  <UserRound size={18} />
-                  Alumni
-                </button>
-
-                <button
-                  type="button"
-                  className={`role-btn ${role === "admin" ? "active" : ""}`}
-                  onClick={() => switchRole("admin")}
-                  aria-pressed={role === "admin"}
-                >
-                  <ShieldCheck size={18} />
-                  Admin
-                </button>
-              </div>
-
-              {/* LOGIN FORM */}
-              <form onSubmit={handleLogin}>
-                {/* LOGIN METHOD */}
-                <div className="login-methods">
-                  <label>
-                    <input
-                      type="radio"
-                      name="loginMethod"
-                      value="id"
-                      checked={loginMethod === "id"}
-                      onChange={() => {
-                        setLoginMethod("id");
-                        setIdentifier("");
-                        clearMessages();
-                      }}
-                    />
-                    {role === "admin"
-                      ? "Admin ID (ADMIN001)"
-                      : "Application ID (MAA001)"}
-                  </label>
-
-                  <label>
-                    <input
-                      type="radio"
-                      name="loginMethod"
-                      value="email"
-                      checked={loginMethod === "email"}
-                      onChange={() => {
-                        setLoginMethod("email");
-                        setIdentifier("");
-                        clearMessages();
-                      }}
-                    />
-                    Email address
-                  </label>
+            {/* Only this wrapper scrolls; the left image stays fixed */}
+            <div className="login-scroll">
+              <div className="login-content">
+                <div className="login-brand-header">
+                  <MaatramLogo size="md" showTagline={true} />
                 </div>
 
-                {/* EMAIL / APPLICATION ID */}
-                <div>
-                  <label className="field-title" htmlFor="login-identifier">
-                    {loginMethod === "email"
-                      ? "Email Address"
-                      : role === "admin"
-                        ? "Admin ID"
-                        : "Application ID"}
-                  </label>
+                <header className="login-heading">
+                  <h1>
+                    Welcome to <span>Maatram</span>
+                  </h1>
+                  <p>Sign in to continue your journey of student social impact.</p>
+                </header>
 
-                  <div className="input-box">
-                    {loginMethod === "email" ? (
-                      <Mail size={18} aria-hidden="true" />
-                    ) : (
-                      <UserRound size={18} aria-hidden="true" />
-                    )}
+                {/* ROLE SELECTION */}
+                <div className="role-switch" aria-label="Select account type">
+                  <button
+                    type="button"
+                    className={`role-btn ${role === "student" ? "active" : ""}`}
+                    onClick={() => switchRole("student")}
+                    aria-pressed={role === "student"}
+                  >
+                    <GraduationCap size={18} />
+                    Student
+                  </button>
 
-                    <input
-                      id="login-identifier"
-                      type={loginMethod === "email" ? "email" : "text"}
-                      placeholder={
-                        loginMethod === "email"
-                          ? role === "admin"
-                            ? "admin@gmail.com"
-                            : "student@email.com"
-                          : role === "admin"
-                            ? "ADMIN001"
-                            : "e.g. MAA001"
-                      }
-                      value={identifier}
-                      onChange={(event) => {
-                        setIdentifier(event.target.value);
-                        clearMessages();
-                      }}
-                      autoComplete="username"
-                      required
-                    />
+                  <button
+                    type="button"
+                    className={`role-btn ${role === "alumni" ? "active" : ""}`}
+                    onClick={() => switchRole("alumni")}
+                    aria-pressed={role === "alumni"}
+                  >
+                    <UserRound size={18} />
+                    Alumni
+                  </button>
+
+                  <button
+                    type="button"
+                    className={`role-btn ${role === "admin" ? "active" : ""}`}
+                    onClick={() => switchRole("admin")}
+                    aria-pressed={role === "admin"}
+                  >
+                    <ShieldCheck size={18} />
+                    Admin
+                  </button>
+                </div>
+
+                {/* LOGIN FORM */}
+                <form onSubmit={handleLogin}>
+                  {/* LOGIN METHOD */}
+                  <div className="login-methods">
+                    <label>
+                      <input
+                        type="radio"
+                        name="loginMethod"
+                        value="id"
+                        checked={loginMethod === "id"}
+                        onChange={() => {
+                          setLoginMethod("id");
+                          setIdentifier("");
+                          clearMessages();
+                        }}
+                      />
+                      {role === "admin"
+                        ? "Admin ID (ADMIN001)"
+                        : "Application ID (MAA001)"}
+                    </label>
+
+                    <label>
+                      <input
+                        type="radio"
+                        name="loginMethod"
+                        value="email"
+                        checked={loginMethod === "email"}
+                        onChange={() => {
+                          setLoginMethod("email");
+                          setIdentifier("");
+                          clearMessages();
+                        }}
+                      />
+                      Email address
+                    </label>
                   </div>
-                </div>
 
-                {/* PASSWORD */}
-                <div>
-                  <label className="field-title" htmlFor="login-password">
-                    Password
-                  </label>
+                  {/* EMAIL / APPLICATION ID */}
+                  <div>
+                    <label className="field-title" htmlFor="login-identifier">
+                      {loginMethod === "email"
+                        ? "Email Address"
+                        : role === "admin"
+                          ? "Admin ID"
+                          : "Application ID"}
+                    </label>
 
-                  <div className="input-box">
-                    <LockKeyhole size={18} aria-hidden="true" />
+                    <div className="input-box">
+                      {loginMethod === "email" ? (
+                        <Mail size={18} aria-hidden="true" />
+                      ) : (
+                        <UserRound size={18} aria-hidden="true" />
+                      )}
 
-                    <input
-                      id="login-password"
-                      type={showPassword ? "text" : "password"}
-                      placeholder="Enter your password"
-                      value={password}
-                      onChange={(event) => {
-                        setPassword(event.target.value);
-                        clearMessages();
-                      }}
-                      autoComplete="current-password"
-                      required
-                    />
+                      <input
+                        id="login-identifier"
+                        type={loginMethod === "email" ? "email" : "text"}
+                        placeholder={
+                          loginMethod === "email"
+                            ? role === "admin"
+                              ? "admin@gmail.com"
+                              : "student@email.com"
+                            : role === "admin"
+                              ? "ADMIN001"
+                              : "e.g. MAA001"
+                        }
+                        value={identifier}
+                        onChange={(event) => {
+                          setIdentifier(event.target.value);
+                          clearMessages();
+                        }}
+                        autoComplete="username"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  {/* PASSWORD */}
+                  <div>
+                    <label className="field-title" htmlFor="login-password">
+                      Password
+                    </label>
+
+                    <div className="input-box">
+                      <LockKeyhole size={18} aria-hidden="true" />
+
+                      <input
+                        id="login-password"
+                        type={showPassword ? "text" : "password"}
+                        placeholder="Enter your password"
+                        value={password}
+                        onChange={(event) => {
+                          setPassword(event.target.value);
+                          clearMessages();
+                        }}
+                        autoComplete="current-password"
+                        required
+                      />
+
+                      <button
+                        className="eye-btn"
+                        type="button"
+                        onClick={() => setShowPassword((current) => !current)}
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                      >
+                        {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* REMEMBER ME / FORGOT PASSWORD */}
+                  <div className="login-options-row">
+                    <label className="remember-checkbox">
+                      <input
+                        type="checkbox"
+                        checked={rememberMe}
+                        onChange={(event) => setRememberMe(event.target.checked)}
+                      />
+                      <span>Remember me</span>
+                    </label>
 
                     <button
-                      className="eye-btn"
+                      className="forgot-link"
                       type="button"
-                      onClick={() => setShowPassword((current) => !current)}
-                      aria-label={showPassword ? "Hide password" : "Show password"}
+                      onClick={() => setForgotModal(true)}
                     >
-                      {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                      Forgot password?
                     </button>
                   </div>
-                </div>
 
-                {/* REMEMBER ME / FORGOT PASSWORD */}
-                <div className="login-options-row">
-                  <label className="remember-checkbox">
-                    <input
-                      type="checkbox"
-                      checked={rememberMe}
-                      onChange={(event) => setRememberMe(event.target.checked)}
-                    />
-                    <span>Remember me</span>
-                  </label>
-
-                  <button
-                    className="forgot-link"
-                    type="button"
-                    onClick={() => setForgotModal(true)}
-                  >
-                    Forgot password?
-                  </button>
-                </div>
-
-                {error && (
-                  <div className="error-message" role="alert">
-                    {error}
-                  </div>
-                )}
-
-                {success && (
-                  <div className="success-message" role="status">
-                    <CheckCircle2
-                      size={18}
-                      style={{ flexShrink: 0, marginTop: 1 }}
-                    />
-                    <span>{success}</span>
-                  </div>
-                )}
-
-                <button className="login-submit" type="submit" disabled={loading}>
-                  {loading ? (
-                    <>
-                      <LoaderCircle className="login-spinner" size={18} />
-                      Signing in...
-                    </>
-                  ) : (
-                    <>
-                      Sign in to Impact Hub
-                      <ArrowRight size={18} />
-                    </>
+                  {error && (
+                    <div className="error-message" role="alert">
+                      {error}
+                    </div>
                   )}
-                </button>
-              </form>
 
-              {/* Quick 1-Click Access for Demo */}
-              <div className="login-quick-access">
-                <span className="login-quick-title">⚡Fast Fill Credentials</span>
+                  {success && (
+                    <div className="success-message" role="status">
+                      <CheckCircle2
+                        size={18}
+                        style={{ flexShrink: 0, marginTop: 1 }}
+                      />
+                      <span>{success}</span>
+                    </div>
+                  )}
 
-                <div className="login-quick-buttons">
-                  <button
-                    type="button"
-                    className="quick-demo-btn admin-demo"
-                    onClick={() => {
-                      setRole("admin");
-                      setLoginMethod("email");
-                      setIdentifier("admin@maatram.org");
-                      setPassword("admin123");
-                    }}
-                    title="Fill Admin Credentials"
-                  >
-                    <ShieldCheck size={14} /> Admin
+                  <button className="login-submit" type="submit" disabled={loading}>
+                    {loading ? (
+                      <>
+                        <LoaderCircle className="login-spinner" size={18} />
+                        Signing in...
+                      </>
+                    ) : (
+                      <>
+                        Sign in to Impact Hub
+                        <ArrowRight size={18} />
+                      </>
+                    )}
                   </button>
+                </form>
 
-                  <button
-                    type="button"
-                    className="quick-demo-btn"
-                    onClick={() => {
-                      setRole("student");
-                      setLoginMethod("email");
-                      setIdentifier("");
-                      setPassword("");
+                {/* REGISTER LINK (flip transition) */}
+                <p className="signup-text">
+                  New to Maatram?{" "}
+                  <Link
+                    to="/register"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      flipTo("/register", "forward");
                     }}
-                    title="Student Mode"
                   >
-                    <GraduationCap size={14} /> Student
-                  </button>
-                </div>
+                    Create student account
+                  </Link>
+                </p>
+
+                <p className="copyright">
+                  © {new Date().getFullYear()} Maatram Foundation. All rights
+                  reserved.
+                </p>
               </div>
-
-              {/* REGISTER LINK (flip transition) */}
-              <p className="signup-text">
-                New to Maatram?{" "}
-                <Link
-                  to="/register"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    flipTo("/register", "forward");
-                  }}
-                >
-                  Create student account
-                </Link>
-              </p>
-
-              <p className="copyright">
-                © {new Date().getFullYear()} Maatram Foundation. All rights
-                reserved.
-              </p>
             </div>
           </section>
         </section>

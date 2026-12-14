@@ -30,7 +30,6 @@ import ContributionsPage from "./pages/student/ContributionsPage";
 import NotificationsPage from "./pages/student/NotificationsPage";
 import SettingsPage from "./pages/student/SettingsPage";
 import ConnectPage from "./pages/student/ConnectPage";
-import AlumniPage from "./pages/student/AlumniPage";
 import AlumniDashboard from "./pages/student/AlumniDashboard";
 // Games Pages
 import GamesDashboard from "./pages/games/GamesDashboard";

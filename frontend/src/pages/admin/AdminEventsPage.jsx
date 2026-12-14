@@ -107,7 +107,7 @@ export const getEventTheme = (opp) => {
   return "indigo";
 };
 
-// ── Standard agenda builder ─────────────────────────────────
+// â”€â”€ Standard agenda builder â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const parseClock = (txt) => {
   const m = String(txt || "").trim().match(/(\d{1,2})(?::(\d{2}))?\s*(AM|PM)/i);
   if (!m) return null;
@@ -126,7 +126,7 @@ const formatClock = (mins) => {
 };
 
 export const buildStandardAgenda = (timeText, title = "the drive") => {
-  const parts = String(timeText || "").split(/\s*(?:-|–|—|to)\s*/i);
+  const parts = String(timeText || "").split(/\s*(?:-|â€“|â€”|to)\s*/i);
   let start = parseClock(parts[0]);
   let end = parseClock(parts[1]);
   if (start === null) start = 9 * 60;
@@ -299,18 +299,18 @@ export default function AdminEventsPage() {
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [selectedMode, setSelectedMode] = useState("All");
 
-  // ── Dedicated Event Management & Participants View State ──────────────────
+  // â”€â”€ Dedicated Event Management & Participants View State â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const [managingEvent, setManagingEvent] = useState(null);
   const [eventLocalApps, setEventLocalApps] = useState({});
   const [eventLocalAttendance, setEventLocalAttendance] = useState({});
   const [extraEventApps, setExtraEventApps] = useState([]);
 
-  // ── Points Award Modal state ──────────────────────────────────────────────
+  // â”€â”€ Points Award Modal state â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const [awardModal, setAwardModal] = useState(null); // { opp, points, reason }
   const [awardingPoints, setAwardingPoints] = useState(false);
   const [awardResult, setAwardResult] = useState(null); // { awarded, total, message }
 
-  // ── Manual Points Adjustment Modal state (matching Image 4) ─────────────
+  // â”€â”€ Manual Points Adjustment Modal state (matching Image 4) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const [manualPointsModal, setManualPointsModal] = useState(null); // { volunteer: { id, name, appId } }
   const [adjustmentAction, setAdjustmentAction] = useState("CREDIT"); // 'CREDIT' | 'DEBIT'
   const [adjustmentPoints, setAdjustmentPoints] = useState(25);
@@ -427,7 +427,7 @@ export default function AdminEventsPage() {
       category: opp.category || "School Visits",
       mode: opp.mode || "Offline",
       date: opp.date || "",
-      time: opp.time || "9:30 AM – 1:30 PM",
+      time: opp.time || "9:30 AM â€“ 1:30 PM",
       durationHours: opp.durationHours || 4,
       points: opp.points || 50,
       location: opp.location || "Chennai, Tamil Nadu",
@@ -457,7 +457,7 @@ export default function AdminEventsPage() {
     setShowEventModal(true);
   };
 
-  // Agenda row helpers (Event Agenda — Start to End)
+  // Agenda row helpers (Event Agenda â€” Start to End)
   const updateAgendaRow = (idx, key, value) =>
     setFormData((prev) => ({
       ...prev,
@@ -557,7 +557,7 @@ export default function AdminEventsPage() {
     }
   };
 
-  // ── Dedicated Event Inside Management: Approve / Reject / Complete & Award
+  // â”€â”€ Dedicated Event Inside Management: Approve / Reject / Complete & Award
   const handleApproveEventVolunteer = async (app) => {
     try {
       if (updateApplicationStatus && app.id && !app.id.startsWith("seed_")) {
@@ -573,14 +573,14 @@ export default function AdminEventsPage() {
         if (evId) {
           const emailRes = await eventsAPI.confirmSelection(evId, { applicationId: app.id || app._id });
           if (emailRes && emailRes.sentCount > 0) {
-            showToast(`✅ ${app.applicantDetails?.name || "Volunteer"} approved & selection email dispatched!`);
+            showToast(`âœ… ${app.applicantDetails?.name || "Volunteer"} approved & selection email dispatched!`);
             return;
           }
         }
       } catch (e) {
         console.warn("Selection email trigger notice:", e.message);
       }
-      showToast(`✅ ${app.applicantDetails?.name || "Volunteer"} has been approved to participate in this event!`);
+      showToast(`âœ… ${app.applicantDetails?.name || "Volunteer"} has been approved to participate in this event!`);
     } catch (err) {
       showToast(err.message || "Failed to approve volunteer", "error");
     }
@@ -650,7 +650,7 @@ export default function AdminEventsPage() {
         });
         return next;
       });
-      showToast("✅ Attendance verified for all approved volunteers!");
+      showToast("âœ… Attendance verified for all approved volunteers!");
     } catch (err) {
       showToast(err.message || "Failed to verify attendance", "error");
     }
@@ -714,7 +714,7 @@ export default function AdminEventsPage() {
     }
   };
 
-  // ── Award Points: Mark event completed & bulk-award to all approved volunteers
+  // â”€â”€ Award Points: Mark event completed & bulk-award to all approved volunteers
   const handleAwardEventPoints = async () => {
     if (!awardModal) return;
     setAwardingPoints(true);
@@ -753,7 +753,7 @@ export default function AdminEventsPage() {
     }
   };
 
-  // ── Manual Points Adjustment (Credit / Debit) matching Image 4
+  // â”€â”€ Manual Points Adjustment (Credit / Debit) matching Image 4
   const handleManualPointsSubmit = async (e) => {
     e?.preventDefault();
     if (!manualPointsModal || !adjustmentReason.trim()) {
@@ -774,13 +774,13 @@ export default function AdminEventsPage() {
           reason: adjustmentReason,
           adminRemarks: "Adjusted via event applications management",
         });
-        showToast(`✅ Successfully added +${adjustmentPoints} points to ${manualPointsModal.volunteer.name}!`);
+        showToast(`âœ… Successfully added +${adjustmentPoints} points to ${manualPointsModal.volunteer.name}!`);
       } else {
         await adminAPI.deductPoints(volId, {
           points: Number(adjustmentPoints),
           reason: adjustmentReason,
         });
-        showToast(`⚠️ Successfully deducted -${adjustmentPoints} points from ${manualPointsModal.volunteer.name}!`);
+        showToast(`âš ï¸ Successfully deducted -${adjustmentPoints} points from ${manualPointsModal.volunteer.name}!`);
       }
       setManualPointsModal(null);
       setAdjustmentReason("");
@@ -823,7 +823,7 @@ export default function AdminEventsPage() {
 
   return (
     <div className="admin-page-container">
-      {/* ─── HERO HEADER SECTION MATCHING USER REFERENCE IMAGE ─────────────────── */}
+      {/* â”€â”€â”€ HERO HEADER SECTION MATCHING USER REFERENCE IMAGE â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       <div className="adm-hero-banner">
         <div className="adm-hero-left">
           <h1 className="adm-hero-title">
@@ -858,7 +858,7 @@ export default function AdminEventsPage() {
         </div>
       </div>
 
-      {/* ─── 5-COLUMN METRIC TILES & ACTION BUTTON (ACCURATE REAL-TIME DATA) ─── */}
+      {/* â”€â”€â”€ 5-COLUMN METRIC TILES & ACTION BUTTON (ACCURATE REAL-TIME DATA) â”€â”€â”€ */}
       <section className="adm-quick-stats-row">
         <div className="adm-quick-card">
           <div className="adm-quick-icon-circle">
@@ -910,7 +910,7 @@ export default function AdminEventsPage() {
         </button>
       </section>
 
-      {/* ─── TABS NAVIGATION ─────────────────────────────────────────────── */}
+      {/* â”€â”€â”€ TABS NAVIGATION â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       <div className="admin-tabs-nav">
         <button
           className={`admin-tab-btn ${activeTab === "events" ? "active" : ""}`}
@@ -962,9 +962,9 @@ export default function AdminEventsPage() {
       {/* ============================================================== */}
       {activeTab === "events" && (
         <section className="admin-content-section">
-          {/* ───────────────────────────────────────────────────────────── */}
+          {/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
           {/* PHASE 3D: EVENT STATUS SUMMARY (6 Attractive Metric Cards)   */}
-          {/* ───────────────────────────────────────────────────────────── */}
+          {/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
           <div className="adm-event-summary-grid">
             <div className="adm-sum-card total">
               <span className="adm-sum-label">Total Events</span>
@@ -1003,9 +1003,9 @@ export default function AdminEventsPage() {
             </div>
           </div>
 
-          {/* ───────────────────────────────────────────────────────────── */}
+          {/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
           {/* PHASE 2B: ADMIN CALENDAR TOGGLE & VIEW                        */}
-          {/* ───────────────────────────────────────────────────────────── */}
+          {/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
           <div style={{ marginBottom: 20 }}>
             <div
               style={{
@@ -1172,7 +1172,7 @@ export default function AdminEventsPage() {
                             <div className="adm-slots">
                               <div className="adm-slots-top">
                                 <span>Volunteer slots filled</span>
-                                <strong>{filledCount}/{needed} · {pct}%</strong>
+                                <strong>{filledCount}/{needed} Â· {pct}%</strong>
                               </div>
                               <div className="adm-slots-bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
                                 <div style={{ width: `${pct}%` }} />
@@ -1904,9 +1904,9 @@ export default function AdminEventsPage() {
           {/* Fullpage Content Body with Natural Page Scroll */}
           <div className="adm-event-fullpage-content">
             <form onSubmit={handleFormSubmit} className="admin-event-form">
-              {/* ══════════════════════════════════════════════════════════════
+              {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
                   SECTION 1: NECESSARY DETAILS (EXPAND / COLLAPSE)
-              ══════════════════════════════════════════════════════════════ */}
+              â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
               <div className="form-accordion-section">
                 <button
                   type="button"
@@ -1914,7 +1914,7 @@ export default function AdminEventsPage() {
                   onClick={() => setSectionsOpen((prev) => ({ ...prev, necessary: !prev.necessary }))}
                 >
                   <div className="form-accordion-title">
-                    <span className="form-accordion-icon amber">📋</span>
+                    <span className="form-accordion-icon amber">ðŸ“‹</span>
                     <div>
                       <h4 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: "#0F172A" }}>
                         Necessary Details
@@ -1962,10 +1962,10 @@ export default function AdminEventsPage() {
                         </select>
                         <small style={{ color: "#2563EB", fontSize: 11.5, marginTop: 4, display: "block" }}>
                           {formData.targetAudience === "Students"
-                            ? "🔒 Only student volunteers will see and apply for this event."
+                            ? "ðŸ”’ Only student volunteers will see and apply for this event."
                             : formData.targetAudience === "Alumni"
-                            ? "🎓 Only verified alumni will see and apply for this event."
-                            : "🌐 Open to all registered students and alumni."}
+                            ? "ðŸŽ“ Only verified alumni will see and apply for this event."
+                            : "ðŸŒ Open to all registered students and alumni."}
                         </small>
                       </div>
 
@@ -1984,8 +1984,8 @@ export default function AdminEventsPage() {
                         </select>
                         <small style={{ color: "#059669", fontSize: 11.5, marginTop: 4, display: "block" }}>
                           {formData.zone === "All Zones"
-                            ? "🌍 Universal: All students can view this event regardless of zone."
-                            : `📍 Restricted: Only ${formData.zone} students will see this event.`}
+                            ? "ðŸŒ Universal: All students can view this event regardless of zone."
+                            : `ðŸ“ Restricted: Only ${formData.zone} students will see this event.`}
                         </small>
                       </div>
                     </div>
@@ -2048,7 +2048,7 @@ export default function AdminEventsPage() {
                         <label>Timing Schedule</label>
                         <input
                           type="text"
-                          placeholder="e.g. 9:30 AM – 1:30 PM (4 hrs)"
+                          placeholder="e.g. 9:30 AM â€“ 1:30 PM (4 hrs)"
                           value={formData.time}
                           onChange={(e) => setFormData({ ...formData, time: e.target.value })}
                         />
@@ -2225,9 +2225,9 @@ export default function AdminEventsPage() {
                 )}
               </div>
 
-              {/* ══════════════════════════════════════════════════════════════
+              {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
                   SECTION 2: ADDITIONAL DETAILS (EXPAND / COLLAPSE)
-              ══════════════════════════════════════════════════════════════ */}
+              â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
               <div className="form-accordion-section">
                 <button
                   type="button"
@@ -2235,7 +2235,7 @@ export default function AdminEventsPage() {
                   onClick={() => setSectionsOpen((prev) => ({ ...prev, additional: !prev.additional }))}
                 >
                   <div className="form-accordion-title">
-                    <span className="form-accordion-icon purple">✨</span>
+                    <span className="form-accordion-icon purple">âœ¨</span>
                     <div>
                       <h4 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: "#0F172A" }}>
                         Additional Details
@@ -2308,7 +2308,7 @@ export default function AdminEventsPage() {
                     </div>
 
                     {/* Event Agenda */}
-                    <div className="form-section-title">Event Agenda — Start to End</div>
+                    <div className="form-section-title">Event Agenda â€” Start to End</div>
                     <div className="agenda-editor">
                       {(formData.agenda || []).map((row, idx) => (
                         <div className="agenda-row" key={idx}>
@@ -2441,9 +2441,9 @@ export default function AdminEventsPage() {
         </div>
       )}
 
-      {/* ══════════════════════════════════════════════════════════════════
+      {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
           AWARD EVENT POINTS MODAL
-      ══════════════════════════════════════════════════════════════════ */}
+      â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
       {awardModal && !awardResult && (
         <div className="modal-overlay" style={{ zIndex: 1100 }}>
           <div className="modal-box" style={{ maxWidth: 480 }}>
@@ -2519,15 +2519,15 @@ export default function AdminEventsPage() {
         </div>
       )}
 
-      {/* Award Result Modal — Full Event Completion Summary */}
+      {/* Award Result Modal â€” Full Event Completion Summary */}
       {awardResult && (
         <div className="modal-overlay" style={{ zIndex: 1300 }}>
           <div className="modal-box" style={{ maxWidth: 580, borderRadius: 20, padding: 0, overflow: "hidden" }}>
             {/* Green Header */}
             <div style={{ background: "linear-gradient(135deg, #15803D 0%, #166534 100%)", padding: "28px 28px 20px", textAlign: "center", color: "#fff" }}>
-              <div style={{ fontSize: 48, marginBottom: 8 }}>🎉</div>
+              <div style={{ fontSize: 48, marginBottom: 8 }}>ðŸŽ‰</div>
               <h3 style={{ fontSize: 22, fontWeight: 800, margin: "0 0 6px" }}>Event Completed Successfully!</h3>
-              <p style={{ margin: 0, fontSize: 13.5, opacity: 0.9 }}>"{awardResult?.eventTitle || "Event"}" — All actions dispatched</p>
+              <p style={{ margin: 0, fontSize: 13.5, opacity: 0.9 }}>"{awardResult?.eventTitle || "Event"}" â€” All actions dispatched</p>
             </div>
 
             <div style={{ padding: "20px 24px" }}>
@@ -2548,24 +2548,24 @@ export default function AdminEventsPage() {
 
               {/* Completed Actions */}
               <div style={{ background: "#F0FDF4", border: "1.5px solid #86EFAC", borderRadius: 10, padding: "12px 16px", marginBottom: 16, fontSize: 13, color: "#166534" }}>
-                <div style={{ fontWeight: 700, marginBottom: 6 }}>✅ Automation Actions Completed:</div>
-                <div>✓ Points credited to each volunteer's profile</div>
-                <div>✓ Official certificates generated & stored</div>
-                <div>✓ Thank-you & hours confirmation emails dispatched</div>
-                <div>✓ In-app notifications sent to all volunteers</div>
-                <div>✓ Event marked as Completed in the database</div>
+                <div style={{ fontWeight: 700, marginBottom: 6 }}>âœ… Automation Actions Completed:</div>
+                <div>âœ“ Points credited to each volunteer's profile</div>
+                <div>âœ“ Official certificates generated & stored</div>
+                <div>âœ“ Thank-you & hours confirmation emails dispatched</div>
+                <div>âœ“ In-app notifications sent to all volunteers</div>
+                <div>âœ“ Event marked as Completed in the database</div>
               </div>
 
               {/* LinkedIn Post */}
               {(awardResult?.linkedInPost || awardResult?.data?.linkedInPost) && (
                 <div style={{ background: "#EFF6FF", border: "1.5px solid #BFDBFE", borderRadius: 10, padding: "14px 16px", marginBottom: 16 }}>
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
-                    <span style={{ fontSize: 12.5, fontWeight: 700, color: "#1E40AF" }}>🔗 Ready-to-Share LinkedIn Post:</span>
+                    <span style={{ fontSize: 12.5, fontWeight: 700, color: "#1E40AF" }}>ðŸ”— Ready-to-Share LinkedIn Post:</span>
                     <button
                       type="button"
                       onClick={() => {
                         const text = awardResult?.linkedInPost || awardResult?.data?.linkedInPost || "";
-                        navigator.clipboard?.writeText(text).then(() => showToast("LinkedIn post copied to clipboard! 📋")).catch(() => showToast("Select the text below and copy manually"));
+                        navigator.clipboard?.writeText(text).then(() => showToast("LinkedIn post copied to clipboard! ðŸ“‹")).catch(() => showToast("Select the text below and copy manually"));
                       }}
                       style={{ fontSize: 11, background: "#2563EB", color: "#fff", border: "none", borderRadius: 6, padding: "3px 10px", cursor: "pointer", fontWeight: 700 }}
                     >
@@ -2599,9 +2599,9 @@ export default function AdminEventsPage() {
         </div>
       )}
 
-      {/* ══════════════════════════════════════════════════════════════════
+      {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
           MANUAL POINTS ADJUSTMENT MODAL (MATCHING IMAGE 4 EXACTLY)
-      ══════════════════════════════════════════════════════════════════ */}
+      â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
       {manualPointsModal && (
         <div className="modal-overlay" style={{ zIndex: 1100 }}>
           <div className="modal-box" style={{ maxWidth: 480, borderRadius: 20, overflow: "hidden" }}>
@@ -2760,7 +2760,7 @@ export default function AdminEventsPage() {
                     ? "Updating..."
                     : adjustmentAction === "CREDIT"
                       ? `+ Add ${adjustmentPoints} Points`
-                      : `− Deduct ${adjustmentPoints} Points`}
+                      : `âˆ’ Deduct ${adjustmentPoints} Points`}
                 </button>
               </div>
             </form>

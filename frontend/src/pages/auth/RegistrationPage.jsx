@@ -1,17 +1,6 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import { Link } from "react-router-dom";
-
-import {
-  ArrowRight,
-  CheckCircle2,
-  Copy,
-  Check,
-  Eye,
-  EyeOff,
-  Sparkles,
-  GraduationCap,
-  Zap,
-} from "lucide-react";
+import { ArrowRight, CheckCircle2, Copy, Check, Eye, EyeOff, Sparkles, GraduationCap, Zap, ChevronDown } from "lucide-react";
 
 import authService from "../../services/authService";
 import transformationTree from "../../assets/transformation_tree_white.png";
@@ -19,278 +8,333 @@ import MaatramLogo from "../../components/common/MaatramLogo";
 import useFlipNavigate from "../../components/common/useFlipNavigate";
 import "./RegistrationPage.css";
 
-const districts = [
-  "Ariyalur", "Chengalpattu", "Chennai", "Coimbatore", "Cuddalore",
-  "Dharmapuri", "Dindigul", "Erode", "Kallakurichi", "Kancheepuram",
-  "Kanniyakumari", "Karur", "Krishnagiri", "Madurai", "Mayiladuthurai",
-  "Nagapattinam", "Namakkal", "Nilgiris", "Perambalur", "Pudukkottai",
-  "Ramanathapuram", "Ranipet", "Salem", "Sivaganga", "Tenkasi",
-  "Thanjavur", "Theni", "Thoothukudi", "Tiruchirappalli", "Tirunelveli",
-  "Tirupathur", "Tiruppur", "Tiruvallur", "Tiruvannamalai", "Tiruvarur",
-  "Vellore", "Viluppuram", "Virudhunagar",
+const colleges = [
+  "AVS Engineering College",
+  "Chennai Institute of Technology",
+  "Dr. MGR Janaki College of Arts and Science for Women",
+  "Dr. G. R. Damodaran College of Science",
+  "Hindusthan Institute of Technology",
+  "J.J. College of Engineering and Technology",
+  "J.N.N Institute of Engineering",
+  "Jeppiaar Arts and Science College",
+  "Jeppiaar Engineering College",
+  "Jeppiaar Institute of Technology",
+  "Jeppiaar University",
+  "K.S.R. College of Arts and Science for Women",
+  "K.S.Rangasamy College of Technology",
+  "Kalasalingam Academy of Research and Education",
+  "Karpagam Arts and Science College",
+  "Karpagam College of Engineering",
+  "Karpagam Institute of Technology",
+  "KCG College of Technology",
+  "Knowledge Institute of Technology",
+  "Kumaraguru College of Liberal Arts and Science",
+  "Kumaraguru College of Technology",
+  "M.A.M College of Engineering and Technology",
+  "Madras School of Social Work",
+  "Muthayammal College of Arts & Science",
+  "Nandha College of Arts and Science",
+  "Nandha Engineering College",
+  "Omandurar Government Medical College",
+  "Peri Institute of Technology",
+  "Prince Shri Venkateshwara Padmavathy Engineering College",
+  "PSNA College of Engineering and Technology",
+  "Rajalakshmi Engineering College",
+  "Rajalakshmi Institute of Technology",
+  "Rathinam College of Arts and Science",
+  "Rathinam Engineering College",
+  "Sathyabama Institute of Science and Technology",
+  "Sona College of Technology",
+  "Sri Krishna Arts and Science College",
+  "Sri Krishna College of Engineering and Technology",
+  "Sri Krishna College of Technology",
+  "Sri Sairam Engineering College",
+  "Sri Sairam Institute of Technology",
+  "Sri Venkateswaraa College of Technology",
+  "SRM Arts and Science",
+  "SRM Easwari Engineering College",
+  "SRM TRP Engineering College",
+  "SRM Valliammai Engineering College",
+  "St Joseph's College of Engineering",
+  "St Joseph's Institute of Technology",
+  "Stanley Medical College",
+  "Thanjavur Medical College",
+  "Velammal Engineering College",
+  "Velammal Institute of Technology",
+  "Vels University",
 ];
 
+const districts = [
+  "Ariyalur", "Chengalpattu", "Chennai", "Coimbatore", "Cuddalore", "Dharmapuri", "Dindigul", "Erode",
+  "Kallakurichi", "Kancheepuram", "Kanniyakumari", "Karur", "Krishnagiri", "Madurai", "Mayiladuthurai",
+  "Nagapattinam", "Namakkal", "Nilgiris", "Perambalur", "Pudukkottai", "Ramanathapuram", "Ranipet",
+  "Salem", "Sivaganga", "Tenkasi", "Thanjavur", "Theni", "Thoothukudi", "Tiruchirappalli", "Tirunelveli",
+  "Tirupathur", "Tiruppur", "Tiruvallur", "Tiruvannamalai", "Tiruvarur", "Vellore", "Viluppuram", "Virudhunagar",
+];
 const bloodGroups = ["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"];
+const zones = ["Zone 1", "Zone 2", "Zone 3"];
+const batches = ["2020-2024", "2021-2025", "2022-2026", "2023-2027", "2024-2028", "2025-2029", "2026-2030"];
+const years = [["1", "1st Year"], ["2", "2nd Year"], ["3", "3rd Year"], ["4", "4th Year"], ["5", "Alumni"], ["Postgraduate", "Postgraduate"]];
 
 const initialForm = {
-  role: "student",
-  fullName: "",
-  email: "",
-  phone: "",
-  dob: "",
-  gender: "",
-  bloodGroup: "",
-  pincode: "",
-  college: "",
-  residence: "Day Scholar", // "Day Scholar" or "Hostel"
-  zone: "Zone 1",
-  batch: "2022-2026",
-  customBatch: "",
-  district: "Chennai",
-  department: "",
-  year: "3",
-  regNumber: "",
-  graduationYear: "2024",
-  organization: "",
-  designation: "",
-  studentPassword: "",
-  confirmPassword: "",
-  agreeTerms: false,
+  role: "student", fullName: "", email: "", phone: "", dob: "", gender: "", bloodGroup: "", pincode: "",
+  college: "", customCollege: "", residence: "Day Scholar", zone: "Zone 1", batch: "2022-2026",
+  customBatch: "", district: "Chennai", department: "", year: "3", regNumber: "", graduationYear: "2024",
+  organization: "", designation: "", studentPassword: "", confirmPassword: "", agreeTerms: false,
 };
 
-// ⚡ FAST FILL DATA - click the "Fast Fill" button to fill the form with this
-// NOTE: Maatram ID was not given, so type it yourself (or put it below).
+// Test data for the "Fill Details" button. Remove before publishing.
 const fastFillData = {
-  role: "student",
-  fullName: "Esakkimuthu S",
-  email: "esakkimuthu2907@gmail.com",
-  phone: "7904577032",
-  dob: "2005-07-29", // date input needs YYYY-MM-DD
-  gender: "Male",
-  bloodGroup: "B+",
-  pincode: "600066",
-  college: "Velammal Engineering College, Chennai",
-  residence: "Hostel",
-  zone: "Zone 1",
-  district: "Tiruvallur",
-  department: "Mechanical Engineering",
-  regNumber: "", // <- add your Maatram ID here if you want it auto-filled
-  studentPassword: "Esakki@123",
-  confirmPassword: "Esakki@123",
-  agreeTerms: true,
+  role: "student", fullName: "Esakkimuthu S", email: "esakkimuthu2907@gmail.com", phone: "7904577032",
+  dob: "2005-07-29", gender: "Male", bloodGroup: "B+", pincode: "600066",
+  college: "Velammal Engineering College", residence: "Hostel", zone: "Zone 1", district: "Tiruvallur",
+  department: "Mechanical Engineering", regNumber: "", studentPassword: "Esakki@123",
+  confirmPassword: "Esakki@123", agreeTerms: true,
 };
+
+const getPasswordStrength = (pwd) => {
+  const score = [pwd.length >= 8, /[A-Z]/.test(pwd), /[0-9]/.test(pwd), /[^A-Za-z0-9]/.test(pwd)].filter(Boolean).length;
+  if (score <= 1) return { score: 1, label: "Weak", color: "#EF4444" };
+  if (score <= 3) return { score: 2, label: "Medium", color: "#F59E0B" };
+  return { score: 3, label: "Strong", color: "#20A464" };
+};
+
+const pickerCss = `
+.college-picker{position:relative}
+.register-page .college-trigger{width:100%;min-height:50px;display:flex;align-items:center;gap:10px;padding:8px 14px;border:1.5px solid #e2e8f0;border-radius:12px;background:#fff;color:#0f172a;font-size:14px;font-weight:600;text-align:left}
+.register-page .college-trigger:hover,.register-page .college-trigger[aria-expanded="true"]{border-color:#FFD83D;box-shadow:0 0 0 3px rgba(255,216,61,.35)}
+.register-page .college-trigger[data-invalid="true"]{border-color:#dc2626}
+.college-trigger .grow{flex:1;min-width:0}
+.college-trigger svg{flex-shrink:0;color:#d7193f}
+.college-menu{position:absolute;z-index:30;top:calc(100% + 8px);left:0;right:0;padding:10px;background:#fff;border:1px solid #e2e8f0;border-radius:14px;box-shadow:0 18px 40px rgba(15,23,42,.16)}
+.register-field .college-search[type="text"]{margin-bottom:8px;height:42px}
+.college-list{max-height:280px;overflow-y:auto;scrollbar-width:thin}
+.register-page .college-item{width:100%;display:flex;align-items:center;gap:10px;padding:8px;border:0;border-radius:10px;background:transparent;color:#1e293b;font-size:13.5px;font-weight:500;text-align:left}
+.register-page .college-item.active{background:#FFF5C2}
+.register-page .college-item[aria-selected="true"]{background:#FFE054;font-weight:700}
+.college-empty{margin:4px 8px 8px;color:#64748b;font-size:13px}
+`;
+
+function CollegePicker({ value, onSelect, invalid }) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [active, setActive] = useState(0);
+
+  const clean = (t) => t.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const matches = [...colleges.filter((c) => clean(c).includes(clean(query))), "Other"];
+
+  const toggle = () => {
+    setOpen(!open);
+    setQuery("");
+    setActive(0);
+  };
+
+  const pick = (name) => {
+    onSelect(name);
+    setOpen(false);
+    document.getElementById("college")?.focus();
+  };
+
+  const move = (index) => {
+    setActive(index);
+    document.getElementById(`college-option-${index}`)?.scrollIntoView({ block: "nearest" });
+  };
+
+  const onKeyDown = (e) => {
+    if (e.key === "ArrowDown") { e.preventDefault(); move(Math.min(active + 1, matches.length - 1)); }
+    if (e.key === "ArrowUp") { e.preventDefault(); move(Math.max(active - 1, 0)); }
+    if (e.key === "Enter") { e.preventDefault(); pick(matches[active]); }
+    if (e.key === "Escape") { e.preventDefault(); setOpen(false); document.getElementById("college")?.focus(); }
+  };
+
+  return (
+    <div className="college-picker" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
+      <style>{pickerCss}</style>
+      <button type="button" id="college" className="college-trigger" aria-expanded={open} data-invalid={invalid} onClick={toggle}>
+        <span className="grow">{value || "Select your college"}</span>
+        <ChevronDown size={18} />
+      </button>
+
+      {open && (
+        <div className="college-menu" tabIndex={-1}>
+          <input
+            type="text"
+            className="college-search"
+            placeholder="Search your college..."
+            aria-label="Search your college"
+            autoFocus
+            value={query}
+            onChange={(e) => { setQuery(e.target.value); setActive(0); }}
+            onKeyDown={onKeyDown}
+          />
+          {matches.length === 1 && <p className="college-empty">No match found. Choose "Other" and type the name.</p>}
+          <div className="college-list" role="listbox">
+            {matches.map((name, i) => (
+              <button
+                key={name}
+                id={`college-option-${i}`}
+                type="button"
+                role="option"
+                aria-selected={value === name}
+                className={`college-item ${i === active ? "active" : ""}`}
+                onMouseDown={(e) => e.preventDefault()}
+                onMouseEnter={() => setActive(i)}
+                onClick={() => pick(name)}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const conduct = [
+  ["Respect and Equality", "Treat all students, alumni, volunteers, coordinators and community members with respect. Discrimination, harassment and bullying are strictly prohibited."],
+  ["Honest Information", "Provide accurate and genuine personal, educational, professional and registration details while using the platform."],
+  ["Responsible Participation", "Take part honestly in volunteering activities, submit genuine contributions and follow the guidelines provided by Maatram Foundation."],
+  ["Information Collection", "The platform may collect necessary information such as your name, email address, contact details, date of birth, gender, blood group, pincode, educational and professional details, and volunteering records."],
+  ["Purpose of Data Usage", "Collected information is used for student and alumni verification, volunteer management, activity coordination, contribution tracking and community development."],
+  ["Data Privacy and Security", "Maatram Foundation takes reasonable measures to protect your personal information from unauthorised access, misuse or disclosure."],
+  ["Information Sharing", "Your personal information will not be sold for commercial purposes. It may be shared when required for authorised activities or legal obligations."],
+  ["User Rights and Accountability", "You may request correction or deletion of your personal information, subject to applicable requirements. Report any misuse, misconduct or security concern to the administration."],
+  ["Policy Updates and Agreement", "Maatram Foundation may update these guidelines when necessary. By using the platform, you agree to follow them and to respect the privacy of others."],
+];
+
+const conductCss = `
+.register-page .register-consent-wrap{text-align:center}
+.register-page .register-consent-wrap .register-checkbox-label{justify-content:center}
+.register-page .register-consent-wrap .register-checkbox-label span{flex:0 1 auto}
+.register-page .conduct-link{display:inline;padding:0;border:0;background:none;color:#d7193f;font:inherit;font-weight:700;text-decoration:underline}
+.conduct-dialog{position:fixed;inset:0;margin:auto;width:min(620px,92vw);height:fit-content;max-height:85vh;padding:0;border:0;border-radius:18px;color:#0f172a;box-shadow:0 24px 60px rgba(15,23,42,.25)}
+.conduct-dialog::backdrop{background:rgba(15,23,42,.55)}
+.conduct-body{padding:24px}
+.conduct-body h3{margin:0 0 6px;font-size:19px;line-height:1.35}
+.conduct-body li{margin-bottom:12px;line-height:1.6}
+.conduct-body ol{margin:18px 0 0;padding-left:22px;list-style:decimal}
+.conduct-actions{position:sticky;bottom:0;display:flex;gap:10px;padding:14px 24px;background:#fff;border-top:1px solid #e2e8f0}
+.register-page .conduct-actions button{flex:1;margin:0;min-height:46px;border-radius:12px;font-weight:700}
+.register-page .conduct-close{border:1px solid #cbd5e1;background:#fff}
+`;
 
 export default function RegistrationPage() {
   const { flipTo, flipClass } = useFlipNavigate();
-
   const [formData, setFormData] = useState(initialForm);
   const [errors, setErrors] = useState({});
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [visible, setVisible] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [apiError, setApiError] = useState("");
   const [registeredData, setRegisteredData] = useState(null);
   const [copied, setCopied] = useState(false);
 
-  // Flip back to the login page
+  const isAlumni = formData.role === "alumni";
+  const strength = getPasswordStrength(formData.studentPassword);
+
+  const conductRef = useRef(null);
+
+  const openConduct = (event) => {
+    event.preventDefault();
+    conductRef.current.showModal();
+  };
+
+  const acceptConduct = () => {
+    setFormData((p) => ({ ...p, agreeTerms: true }));
+    setErrors((p) => ({ ...p, agreeTerms: "" }));
+    conductRef.current.close();
+  };
+
   const goToLogin = (event) => {
     event.preventDefault();
     flipTo("/login", "back");
   };
 
-  // FAST FILL
   const handleFastFill = () => {
-    setFormData((previous) => ({ ...previous, ...fastFillData }));
+    setFormData((p) => ({ ...p, ...fastFillData }));
     setErrors({});
     setApiError("");
   };
 
-  // PASSWORD STRENGTH
-  const getPasswordStrength = (pwd) => {
-    if (!pwd) {
-      return { score: 0, label: "None", color: "#E2E8F0" };
-    }
-
-    let score = 0;
-    if (pwd.length >= 8) score++;
-    if (/[A-Z]/.test(pwd)) score++;
-    if (/[0-9]/.test(pwd)) score++;
-    if (/[^A-Za-z0-9]/.test(pwd)) score++;
-
-    if (score <= 1) return { score: 1, label: "Weak", color: "#EF4444" };
-    if (score <= 3) return { score: 2, label: "Medium", color: "#F59E0B" };
-    return { score: 3, label: "Strong", color: "#20A464" };
-  };
-
-  const strength = getPasswordStrength(formData.studentPassword);
-
-  // HANDLE INPUT CHANGES
   const handleChange = (event) => {
     const { name, value, type, checked } = event.target;
-
-    let nextValue = value;
-    if (type === "checkbox") {
-      nextValue = checked;
-    } else if (name === "phone") {
-      nextValue = value.replace(/\D/g, "").slice(0, 10);
-    } else if (name === "pincode") {
-      nextValue = value.replace(/\D/g, "").slice(0, 6);
-    }
-
-    setFormData((previous) => ({
-      ...previous,
-      [name]: nextValue,
-    }));
-
-    setErrors((previous) => ({ ...previous, [name]: "" }));
+    let next = type === "checkbox" ? checked : value;
+    if (name === "phone") next = value.replace(/\D/g, "").slice(0, 10);
+    if (name === "pincode") next = value.replace(/\D/g, "").slice(0, 6);
+    setFormData((p) => ({ ...p, [name]: next }));
+    setErrors((p) => ({ ...p, [name]: "" }));
     setApiError("");
   };
 
-  // FORM VALIDATION
   const validateForm = () => {
-    const nextErrors = {};
+    const f = formData;
+    const e = {};
+    const need = (key, message) => { if (!f[key].trim()) e[key] = message; };
 
-    if (!formData.fullName.trim()) {
-      nextErrors.fullName = "Please enter your full name.";
-    }
+    need("fullName", "Please enter your full name.");
+    if (!f.email.trim()) e.email = "Please enter your college email address.";
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email)) e.email = "Please enter a valid email address.";
+    if (!/^\d{10}$/.test(f.phone)) e.phone = "Enter a valid 10-digit mobile number.";
+    if (!f.dob) e.dob = "Please select your date of birth.";
+    else if (new Date(f.dob) > new Date()) e.dob = "Date of birth cannot be in the future.";
+    need("gender", "Please select your gender.");
+    need("bloodGroup", "Please select your blood group.");
+    if (!/^\d{6}$/.test(f.pincode)) e.pincode = "Enter a valid 6-digit pincode.";
+    need("college", "Please select your college.");
+    if (f.college === "Other") need("customCollege", "Please type your college name.");
+    need("residence", "Please select Hostel or Day Scholar.");
 
-    if (!formData.email.trim()) {
-      nextErrors.email = "Please enter your college email address.";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-      nextErrors.email = "Please enter a valid email address.";
-    }
-
-    if (!/^\d{10}$/.test(formData.phone)) {
-      nextErrors.phone = "Enter a valid 10-digit mobile number.";
-    }
-
-    if (!formData.dob) {
-      nextErrors.dob = "Please select your date of birth.";
-    } else if (new Date(formData.dob) > new Date()) {
-      nextErrors.dob = "Date of birth cannot be in the future.";
-    }
-
-    if (!formData.gender) {
-      nextErrors.gender = "Please select your gender.";
-    }
-
-    if (!formData.bloodGroup) {
-      nextErrors.bloodGroup = "Please select your blood group.";
-    }
-
-    if (!/^\d{6}$/.test(formData.pincode)) {
-      nextErrors.pincode = "Enter a valid 6-digit pincode.";
-    }
-
-    if (!formData.college.trim()) {
-      nextErrors.college = "Please enter your college name.";
-    }
-
-    if (!formData.residence) {
-      nextErrors.residence = "Please select Hostel or Day Scholar.";
-    }
-
-    if (formData.role === "student") {
-      if (!formData.department.trim()) {
-        nextErrors.department = "Please enter your department.";
-      }
-      if (!formData.regNumber.trim()) {
-        nextErrors.regNumber = "Enter your Maatram ID No.";
-      }
+    if (isAlumni) {
+      need("organization", "Please enter your current company or organization.");
+      need("designation", "Please enter your designation / job role.");
     } else {
-      if (!formData.organization.trim()) {
-        nextErrors.organization =
-          "Please enter your current company or organization.";
-      }
-      if (!formData.designation.trim()) {
-        nextErrors.designation = "Please enter your designation / job role.";
-      }
+      need("department", "Please enter your department.");
+      need("regNumber", "Enter your Maatram ID No.");
     }
 
-    if (!formData.studentPassword) {
-      nextErrors.studentPassword = "Please create a password.";
-    } else if (formData.studentPassword.length < 8) {
-      nextErrors.studentPassword = "Password must contain at least 8 characters.";
-    }
+    if (!f.studentPassword) e.studentPassword = "Please create a password.";
+    else if (f.studentPassword.length < 8) e.studentPassword = "Password must contain at least 8 characters.";
+    if (!f.confirmPassword) e.confirmPassword = "Please confirm your password.";
+    else if (f.studentPassword !== f.confirmPassword) e.confirmPassword = "Passwords do not match.";
+    if (!f.agreeTerms) e.agreeTerms = "You must agree to the Code of Conduct.";
 
-    if (!formData.confirmPassword) {
-      nextErrors.confirmPassword = "Please confirm your password.";
-    } else if (formData.studentPassword !== formData.confirmPassword) {
-      nextErrors.confirmPassword = "Passwords do not match.";
-    }
-
-    if (!formData.agreeTerms) {
-      nextErrors.agreeTerms = "You must agree to the Terms and Privacy Policy.";
-    }
-
-    setErrors(nextErrors);
-    return Object.keys(nextErrors).length === 0;
+    setErrors(e);
+    return Object.keys(e).length === 0;
   };
 
-  // SUBMIT REGISTRATION
   const handleSubmit = async (event) => {
     event.preventDefault();
     setApiError("");
-
     if (!validateForm()) return;
-
     setIsSubmitting(true);
 
     try {
-      const finalBatch =
-        formData.batch === "Other" && formData.customBatch.trim()
-          ? formData.customBatch.trim()
-          : formData.batch;
-
+      const { studentPassword, confirmPassword, agreeTerms, customBatch, customCollege, ...details } = formData;
       const result = await authService.register({
-        fullName: formData.fullName,
-        email: formData.email,
-        phone: formData.phone,
-        dob: formData.dob,
-        gender: formData.gender,
-        bloodGroup: formData.bloodGroup,
-        pincode: formData.pincode,
-        college: formData.college,
-        residence: formData.residence,
-        zone: formData.zone,
-        batch: finalBatch,
-        district: formData.district,
-        department: formData.department,
-        year: formData.year,
-        regNumber: formData.regNumber,
-        role: formData.role,
-        graduationYear: formData.graduationYear,
-        organization: formData.organization,
-        designation: formData.designation,
-        password: formData.studentPassword,
+        ...details,
+        college: details.college === "Other" ? customCollege.trim() : details.college,
+        batch: details.batch === "Other" && customBatch.trim() ? customBatch.trim() : details.batch,
+        password: studentPassword,
       });
 
       if (!result || !result.success) {
         throw new Error(result?.message || "Registration failed. Please try again.");
       }
 
-      const generatedId = result.applicationId || result.studentId;
-
       setRegisteredData({
-        applicationId: generatedId,
+        applicationId: result.applicationId || result.studentId,
         fullName: formData.fullName,
-        email: formData.email,
         role: formData.role,
-        requiresApproval: true,
       });
     } catch (error) {
-      setApiError(
-        error.message || "Unable to complete registration. Please try again."
-      );
+      setApiError(error.message || "Unable to complete registration. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  // COPY APPLICATION ID
   const handleCopyId = async () => {
     if (!registeredData?.applicationId) return;
-
     try {
       await navigator.clipboard.writeText(registeredData.applicationId);
       setCopied(true);
@@ -300,732 +344,283 @@ export default function RegistrationPage() {
     }
   };
 
+  const errorText = (name) =>
+    errors[name] && <small className="register-field-error">{errors[name]}</small>;
+
+  const inputProps = (name) => ({
+    id: name,
+    name,
+    value: formData[name],
+    onChange: handleChange,
+    "aria-invalid": Boolean(errors[name]),
+  });
+
+  const input = (name, label, props = {}) => (
+    <div className="register-field">
+      <label htmlFor={name}>{label}</label>
+      <input type="text" {...inputProps(name)} {...props} />
+      {errorText(name)}
+    </div>
+  );
+
+  // options: strings, or [value, text] pairs
+  const select = (name, label, options, placeholder) => (
+    <div className="register-field">
+      <label htmlFor={name}>{label}</label>
+      <select {...inputProps(name)}>
+        {placeholder && <option value="">{placeholder}</option>}
+        {options.map((o) => {
+          const [value, text] = Array.isArray(o) ? o : [o, o];
+          return <option key={value} value={value}>{text}</option>;
+        })}
+      </select>
+      {errorText(name)}
+    </div>
+  );
+
+  const radios = (name, label, options, extraClass = "") => (
+    <div className="register-field">
+      <span className="register-field-label" id={`${name}-label`}>{label}</span>
+      <div className={`residence-options ${extraClass}`} role="radiogroup" aria-labelledby={`${name}-label`}>
+        {options.map((o) => (
+          <label key={o} className={`residence-option ${formData[name] === o ? "selected" : ""}`}>
+            <input type="radio" name={name} value={o} checked={formData[name] === o} onChange={handleChange} />
+            <span>{o}</span>
+          </label>
+        ))}
+      </div>
+      {errorText(name)}
+    </div>
+  );
+
+  const password = (name, label, placeholder, showStrength) => (
+    <div className="register-field">
+      <label htmlFor={name}>{label}</label>
+      <div className="register-password-wrap">
+        <input {...inputProps(name)} type={visible[name] ? "text" : "password"} placeholder={placeholder} />
+        <button
+          type="button"
+          className="register-password-toggle"
+          onClick={() => setVisible((v) => ({ ...v, [name]: !v[name] }))}
+          aria-label={visible[name] ? "Hide password" : "Show password"}
+        >
+          {visible[name] ? <EyeOff size={19} /> : <Eye size={19} />}
+        </button>
+      </div>
+      {showStrength && formData[name] && (
+        <div className="password-strength-bar">
+          <div className="strength-indicators">
+            {[1, 2, 3].map((n) => (
+              <span key={n} className={`bar ${strength.score >= n ? `active-${n}` : ""}`} />
+            ))}
+          </div>
+          <span className="strength-label" style={{ color: strength.color }}>{strength.label} password</span>
+        </div>
+      )}
+      {errorText(name)}
+    </div>
+  );
+
+  const sectionTitle = (number, title, spaced) => (
+    <div className={`register-section-title ${spaced ? "register-section-spaced" : ""}`}>
+      <span>{number}</span>
+      <h3>{title}</h3>
+    </div>
+  );
+
+  const successCard = registeredData && (
+    <div className="register-success-card" role="status">
+      <div className="success-icon-badge"><CheckCircle2 size={42} /></div>
+      <h2>Registration Submitted! 🎉</h2>
+      <p className="success-subtext">
+        Thank you, <strong>{registeredData.fullName}</strong>! Your{" "}
+        {registeredData.role === "alumni" ? "alumni" : "student volunteer"} account has been created.
+      </p>
+      <div className="app-id-box" style={{ background: "#FFF7ED", border: "1.5px solid #FED7AA" }}>
+        <span className="app-id-title" style={{ color: "#C2410C" }}>⏳ Pending Admin Approval</span>
+        <p style={{ fontSize: 13.5, color: "#7C2D12", marginTop: 6, lineHeight: 1.6 }}>
+          Your account is now awaiting review by the Maatram admin team. Once approved, you can log in
+          using your <strong>email</strong> and password on the sign-in page.
+        </p>
+      </div>
+      {registeredData.applicationId && (
+        <div className="app-id-box">
+          <span className="app-id-title">Your Application ID</span>
+          <div className="app-id-display">
+            <span className="app-id-number">{registeredData.applicationId}</span>
+            <button type="button" className="app-id-copy-btn" onClick={handleCopyId} aria-label="Copy Application ID">
+              {copied ? <><Check size={16} /> Copied!</> : <><Copy size={16} /> Copy ID</>}
+            </button>
+          </div>
+        </div>
+      )}
+      <div className="app-id-instruction">
+        <Sparkles size={18} className="instruction-icon" />
+        <span>
+          You will receive access after the admin verifies your profile. Then sign in at the{" "}
+          <strong>Login page</strong> using your email and password.
+        </span>
+      </div>
+      <Link
+        to="/login"
+        onClick={goToLogin}
+        className="register-submit proceed-btn"
+        style={{ display: "inline-flex", alignItems: "center", gap: 8, textDecoration: "none" }}
+      >
+        Go to Sign In Page <ArrowRight size={19} />
+      </Link>
+    </div>
+  );
+
   return (
     <div className="flip-scene">
       <main className={`register-page ${flipClass}`}>
         <div className="register-shell">
-          {/* LEFT PANEL (stays fixed while the form scrolls) */}
-          <aside
-            className="register-sidebar"
-            aria-label="Transformation through education"
-          >
+          <aside className="register-sidebar" aria-label="Transformation through education">
             <div className="register-sidebar-image-wrap">
-              <img
-                src={transformationTree}
-                alt="Transformation through education"
-                className="register-sidebar-image"
-              />
+              <img src={transformationTree} alt="Transformation through education" className="register-sidebar-image" />
             </div>
-
             <div className="register-sidebar-logo" aria-label="Maatram Foundation">
               <MaatramLogo size="L" showTagline={false} />
             </div>
           </aside>
 
-          {/* RIGHT REGISTRATION PANEL */}
           <section className="register-form-panel">
             <div className="register-form-inner">
-              {/* MOBILE BRAND */}
               <div className="register-mobile-brand">
                 <MaatramLogo size="sm" showTagline={true} />
               </div>
 
-              {/* SUCCESS / PENDING APPROVAL CARD */}
-              {registeredData ? (
-                <div className="register-success-card" role="status">
-                  <div className="success-icon-badge">
-                    <CheckCircle2 size={42} />
-                  </div>
-
-                  <h2>Registration Submitted! 🎉</h2>
-
-                  <p className="success-subtext">
-                    Thank you, <strong>{registeredData.fullName}</strong>! Your{" "}
-                    {registeredData.role === "alumni"
-                      ? "alumni"
-                      : "student volunteer"}{" "}
-                    account has been created.
-                  </p>
-
-                  <div
-                    className="app-id-box"
-                    style={{ background: "#FFF7ED", border: "1.5px solid #FED7AA" }}
-                  >
-                    <span className="app-id-title" style={{ color: "#C2410C" }}>
-                      ⏳ Pending Admin Approval
-                    </span>
-
-                    <p
-                      style={{
-                        fontSize: 13.5,
-                        color: "#7C2D12",
-                        marginTop: 6,
-                        lineHeight: 1.6,
-                      }}
-                    >
-                      Your account is now awaiting review by the Maatram admin
-                      team. Once approved, you can log in using your{" "}
-                      <strong>email</strong> and password on the sign-in page.
-                    </p>
-                  </div>
-
-                  {registeredData.applicationId && (
-                    <div className="app-id-box">
-                      <span className="app-id-title">Your Application ID</span>
-
-                      <div className="app-id-display">
-                        <span className="app-id-number">
-                          {registeredData.applicationId}
-                        </span>
-
-                        <button
-                          type="button"
-                          className="app-id-copy-btn"
-                          onClick={handleCopyId}
-                          aria-label="Copy Application ID"
-                        >
-                          {copied ? (
-                            <>
-                              <Check size={16} /> Copied!
-                            </>
-                          ) : (
-                            <>
-                              <Copy size={16} /> Copy ID
-                            </>
-                          )}
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="app-id-instruction">
-                    <Sparkles size={18} className="instruction-icon" />
-                    <span>
-                      You will receive access after the admin verifies your
-                      profile. Then sign in at the <strong>Login page</strong>{" "}
-                      using your email and password.
-                    </span>
-                  </div>
-
-                  <Link
-                    to="/login"
-                    onClick={goToLogin}
-                    className="register-submit proceed-btn"
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 8,
-                      textDecoration: "none",
-                    }}
-                  >
-                    Go to Sign In Page
-                    <ArrowRight size={19} />
-                  </Link>
-                </div>
-              ) : (
+              {registeredData ? successCard : (
                 <>
-                  {/* FORM HEADING */}
                   <div className="register-form-heading">
-                    <h2>
-                      {formData.role === "alumni" ? "Alumni" : "Student Volunteer"}{" "}
-                      Registration
-                    </h2>
-                    <p className="register-subtitle">
-                      Empowering students. Building brighter futures together.
-                    </p>
+                    <h2>{isAlumni ? "Alumni" : "Student Volunteer"} Registration</h2>
                   </div>
 
-                  {/* ROLE SWITCH */}
                   <div className="role-switch" style={{ marginBottom: 20 }}>
-                    <button
-                      type="button"
-                      className={`role-btn ${formData.role === "student" ? "active" : ""}`}
-                      onClick={() => setFormData((p) => ({ ...p, role: "student" }))}
-                    >
-                      <GraduationCap size={16} /> Student
-                    </button>
-
-                    <button
-                      type="button"
-                      className={`role-btn ${formData.role === "alumni" ? "active" : ""}`}
-                      onClick={() => setFormData((p) => ({ ...p, role: "alumni" }))}
-                    >
-                      🎓 Alumni
-                    </button>
+                    {["student", "alumni"].map((role) => (
+                      <button
+                        key={role}
+                        type="button"
+                        className={`role-btn ${formData.role === role ? "active" : ""}`}
+                        onClick={() => setFormData((p) => ({ ...p, role }))}
+                      >
+                        {role === "student" ? <><GraduationCap size={16} /> Student</> : "🎓 Alumni"}
+                      </button>
+                    ))}
                   </div>
 
-                  {/* FILL DETAILS */}
                   <div className="register-quick-fill">
-                    <button
-                      type="button"
-                      className="register-quick-fill-btn"
-                      onClick={handleFastFill}
-                    >
+                    <button type="button" className="register-quick-fill-btn" onClick={handleFastFill}>
                       <Zap size={14} /> Fill Details
                     </button>
                   </div>
 
-                  {/* API ERROR */}
-                  {apiError && (
-                    <div className="register-alert register-alert-error" role="alert">
-                      {apiError}
-                    </div>
-                  )}
+                  {apiError && <div className="register-alert register-alert-error" role="alert">{apiError}</div>}
 
                   <form className="register-form" onSubmit={handleSubmit} noValidate>
-                    {/* SECTION 01: PERSONAL INFORMATION */}
-                    <div className="register-section-title">
-                      <span>01</span>
-                      <h3>Personal Information</h3>
-                    </div>
-
-                    <div className="register-field">
-                      <label htmlFor="fullName">Full Name</label>
-                      <input
-                        id="fullName"
-                        name="fullName"
-                        type="text"
-                        placeholder="e.g. Your Name"
-                        value={formData.fullName}
-                        onChange={handleChange}
-                        aria-invalid={Boolean(errors.fullName)}
-                      />
-                      {errors.fullName && (
-                        <small className="register-field-error">{errors.fullName}</small>
-                      )}
-                    </div>
-
+                    {sectionTitle("01", "Personal Information")}
+                    {input("fullName", "Full Name", { placeholder: "e.g. Your Name" })}
                     <div className="register-field-grid">
-                      <div className="register-field">
-                        <label htmlFor="email">Email Address</label>
-                        <input
-                          id="email"
-                          name="email"
-                          type="email"
-                          placeholder="Email Id"
-                          value={formData.email}
-                          onChange={handleChange}
-                          aria-invalid={Boolean(errors.email)}
-                        />
-                        {errors.email && (
-                          <small className="register-field-error">{errors.email}</small>
-                        )}
-                      </div>
-
-                      <div className="register-field">
-                        <label htmlFor="phone">Mobile Number</label>
-                        <input
-                          id="phone"
-                          name="phone"
-                          type="tel"
-                          placeholder="10-digit number"
-                          maxLength={10}
-                          value={formData.phone}
-                          onChange={handleChange}
-                          aria-invalid={Boolean(errors.phone)}
-                        />
-                        {errors.phone && (
-                          <small className="register-field-error">{errors.phone}</small>
-                        )}
-                      </div>
+                      {input("email", "Email Address", { type: "email", placeholder: "Email Id" })}
+                      {input("phone", "Mobile Number", { type: "tel", placeholder: "10-digit number", maxLength: 10 })}
                     </div>
-
-                    {/* DATE OF BIRTH */}
-                    <div className="register-field">
-                      <label htmlFor="dob">Date of Birth</label>
-                      <input
-                        id="dob"
-                        name="dob"
-                        type="date"
-                        value={formData.dob}
-                        max={new Date().toISOString().split("T")[0]}
-                        onChange={handleChange}
-                        aria-invalid={Boolean(errors.dob)}
-                      />
-                      {errors.dob && (
-                        <small className="register-field-error">{errors.dob}</small>
-                      )}
-                    </div>
-
-                    {/* GENDER */}
-                    <div className="register-field">
-                      <span className="register-field-label" id="gender-label">
-                        Gender
-                      </span>
-
-                      <div
-                        className="residence-options gender-options"
-                        role="radiogroup"
-                        aria-labelledby="gender-label"
-                      >
-                        {["Male", "Female", "Other"].map((option) => (
-                          <label
-                            key={option}
-                            className={`residence-option ${formData.gender === option ? "selected" : ""
-                              }`}
-                          >
-                            <input
-                              type="radio"
-                              name="gender"
-                              value={option}
-                              checked={formData.gender === option}
-                              onChange={handleChange}
-                            />
-                            <span>{option}</span>
-                          </label>
-                        ))}
-                      </div>
-
-                      {errors.gender && (
-                        <small className="register-field-error">{errors.gender}</small>
-                      )}
-                    </div>
-
-                    {/* BLOOD GROUP & PINCODE */}
+                    {input("dob", "Date of Birth", { type: "date", max: new Date().toISOString().split("T")[0] })}
+                    {radios("gender", "Gender", ["Male", "Female", "Other"], "gender-options")}
                     <div className="register-field-grid">
-                      <div className="register-field">
-                        <label htmlFor="bloodGroup">Blood Group</label>
-                        <select
-                          id="bloodGroup"
-                          name="bloodGroup"
-                          value={formData.bloodGroup}
-                          onChange={handleChange}
-                          aria-invalid={Boolean(errors.bloodGroup)}
-                        >
-                          <option value="">Select blood group</option>
-                          {bloodGroups.map((group) => (
-                            <option key={group} value={group}>
-                              {group}
-                            </option>
-                          ))}
-                        </select>
-                        {errors.bloodGroup && (
-                          <small className="register-field-error">
-                            {errors.bloodGroup}
-                          </small>
-                        )}
-                      </div>
-
-                      <div className="register-field">
-                        <label htmlFor="pincode">Pincode</label>
-                        <input
-                          id="pincode"
-                          name="pincode"
-                          type="text"
-                          inputMode="numeric"
-                          placeholder="6-digit pincode"
-                          maxLength={6}
-                          value={formData.pincode}
-                          onChange={handleChange}
-                          aria-invalid={Boolean(errors.pincode)}
-                        />
-                        {errors.pincode && (
-                          <small className="register-field-error">{errors.pincode}</small>
-                        )}
-                      </div>
+                      {select("bloodGroup", "Blood Group", bloodGroups, "Select blood group")}
+                      {input("pincode", "Pincode", { inputMode: "numeric", placeholder: "6-digit pincode", maxLength: 6 })}
                     </div>
 
-                    {/* SECTION 02: ACADEMIC / PROFESSIONAL */}
-                    <div className="register-section-title register-section-spaced">
-                      <span>02</span>
-                      <h3>
-                        College &amp;{" "}
-                        {formData.role === "alumni" ? "Professional" : "Academic"}{" "}
-                        Details
-                      </h3>
-                    </div>
-
+                    {sectionTitle("02", `College & ${isAlumni ? "Professional" : "Academic"} Details`, true)}
                     <div className="register-field">
                       <label htmlFor="college">College / Institution</label>
-                      <input
-                        id="college"
-                        name="college"
-                        type="text"
-                        placeholder="e.g. Velammal Engineering College, Chennai"
+                      <CollegePicker
                         value={formData.college}
-                        onChange={handleChange}
-                        aria-invalid={Boolean(errors.college)}
+                        invalid={Boolean(errors.college)}
+                        onSelect={(value) => handleChange({ target: { name: "college", value } })}
                       />
-                      {errors.college && (
-                        <small className="register-field-error">{errors.college}</small>
-                      )}
+                      {errorText("college")}
                     </div>
-
-                    {/* HOSTEL / DAY SCHOLAR */}
-                    <div className="register-field">
-                      <span className="register-field-label" id="residence-label">
-                        Stay Type
-                      </span>
-
-                      <div
-                        className="residence-options"
-                        role="radiogroup"
-                        aria-labelledby="residence-label"
-                      >
-                        {["Day Scholar", "Hostel"].map((option) => (
-                          <label
-                            key={option}
-                            className={`residence-option ${formData.residence === option ? "selected" : ""
-                              }`}
-                          >
-                            <input
-                              type="radio"
-                              name="residence"
-                              value={option}
-                              checked={formData.residence === option}
-                              onChange={handleChange}
-                            />
-                            <span>{option}</span>
-                          </label>
-                        ))}
-                      </div>
-
-                      {errors.residence && (
-                        <small className="register-field-error">{errors.residence}</small>
-                      )}
-                    </div>
-
-                    {/* ZONE & BATCH */}
+                    {formData.college === "Other" &&
+                      input("customCollege", "Type your college name", { placeholder: "College name" })}
+                    {radios("residence", "Stay Type", ["Day Scholar", "Hostel"])}
                     <div className="register-field-grid">
-                      <div className="register-field">
-                        <label htmlFor="zone">Operating Zone</label>
-                        <select
-                          id="zone"
-                          name="zone"
-                          value={formData.zone}
-                          onChange={handleChange}
-                        >
-                          <option value="Zone 1">Zone 1 </option>
-                          <option value="Zone 2">Zone 2 </option>
-                          <option value="Zone 3">Zone 3 </option>
-                        </select>
-                      </div>
-
-                      <div className="register-field">
-                        <label htmlFor="batch">Academic Batch</label>
-                        <select
-                          id="batch"
-                          name="batch"
-                          value={formData.batch}
-                          onChange={handleChange}
-                        >
-                          <option value="2020-2024">2020 - 2024</option>
-                          <option value="2021-2025">2021 - 2025</option>
-                          <option value="2022-2026">2022 - 2026</option>
-                          <option value="2023-2027">2023 - 2027</option>
-                          <option value="2024-2028">2024 - 2028</option>
-                          <option value="2025-2029">2025 - 2029</option>
-                          <option value="2026-2030">2026 - 2030</option>
-                          <option value="Other">Other (Type Custom Batch)</option>
-                        </select>
-                      </div>
+                      {select("zone", "Operating Zone", zones)}
+                      {select("batch", "Academic Batch", [
+                        ...batches.map((b) => [b, b.replace("-", " - ")]),
+                        ["Other", "Other (Type Custom Batch)"],
+                      ])}
                     </div>
+                    {formData.batch === "Other" &&
+                      input("customBatch", "Type Your Custom Batch *", { placeholder: "e.g. 2019-2023 or 2018-2022" })}
 
-                    {formData.batch === "Other" && (
-                      <div className="register-field">
-                        <label htmlFor="customBatch">Type Your Custom Batch *</label>
-                        <input
-                          id="customBatch"
-                          name="customBatch"
-                          type="text"
-                          placeholder="e.g. 2019-2023 or 2018-2022"
-                          value={formData.customBatch}
-                          onChange={handleChange}
-                          required
-                        />
-                      </div>
-                    )}
-
-                    {/* ALUMNI / STUDENT DETAILS */}
-                    {formData.role === "alumni" ? (
+                    {isAlumni ? (
                       <>
                         <div className="register-field-grid">
-                          <div className="register-field">
-                            <label htmlFor="graduationYear">Graduation Year</label>
-                            <input
-                              id="graduationYear"
-                              name="graduationYear"
-                              type="text"
-                              placeholder="e.g. 2027"
-                              value={formData.graduationYear}
-                              onChange={handleChange}
-                            />
-                          </div>
-
-                          <div className="register-field">
-                            <label htmlFor="district">District</label>
-                            <select
-                              id="district"
-                              name="district"
-                              value={formData.district}
-                              onChange={handleChange}
-                            >
-                              {districts.map((d) => (
-                                <option key={d} value={d}>
-                                  {d}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
+                          {input("graduationYear", "Graduation Year", { placeholder: "e.g. 2027" })}
+                          {select("district", "District", districts)}
                         </div>
-
-                        <div className="register-field">
-                          <label htmlFor="organization">
-                            Current Company / Organization
-                          </label>
-                          <input
-                            id="organization"
-                            name="organization"
-                            type="text"
-                            placeholder="e.g. Infosys, Ashok Leyland"
-                            value={formData.organization}
-                            onChange={handleChange}
-                            aria-invalid={Boolean(errors.organization)}
-                          />
-                          {errors.organization && (
-                            <small className="register-field-error">
-                              {errors.organization}
-                            </small>
-                          )}
-                        </div>
-
-                        <div className="register-field">
-                          <label htmlFor="designation">Designation / Job Role</label>
-                          <input
-                            id="designation"
-                            name="designation"
-                            type="text"
-                            placeholder="e.g. Software Engineer, Project Manager"
-                            value={formData.designation}
-                            onChange={handleChange}
-                            aria-invalid={Boolean(errors.designation)}
-                          />
-                          {errors.designation && (
-                            <small className="register-field-error">
-                              {errors.designation}
-                            </small>
-                          )}
-                        </div>
+                        {input("organization", "Current Company / Organization", { placeholder: "e.g. Infosys, Ashok Leyland" })}
+                        {input("designation", "Designation / Job Role", { placeholder: "e.g. Software Engineer, Project Manager" })}
                       </>
                     ) : (
                       <>
                         <div className="register-field-grid">
-                          <div className="register-field">
-                            <label htmlFor="department">Department</label>
-                            <input
-                              id="department"
-                              name="department"
-                              type="text"
-                              placeholder="e.g. Mechanical Engineering"
-                              value={formData.department}
-                              onChange={handleChange}
-                              aria-invalid={Boolean(errors.department)}
-                            />
-                            {errors.department && (
-                              <small className="register-field-error">
-                                {errors.department}
-                              </small>
-                            )}
-                          </div>
-
-                          <div className="register-field">
-                            <label htmlFor="regNumber">Maatram ID No</label>
-                            <input
-                              id="regNumber"
-                              name="regNumber"
-                              type="text"
-                              placeholder="e.g. MAA001"
-                              value={formData.regNumber}
-                              onChange={handleChange}
-                              aria-invalid={Boolean(errors.regNumber)}
-                            />
-                            {errors.regNumber && (
-                              <small className="register-field-error">
-                                {errors.regNumber}
-                              </small>
-                            )}
-                          </div>
+                          {input("department", "Department", { placeholder: "e.g. Mechanical Engineering" })}
+                          {input("regNumber", "Maatram ID No", { placeholder: "e.g. MAA001" })}
                         </div>
-
                         <div className="register-field-grid">
-                          <div className="register-field">
-                            <label htmlFor="year">Academic Year</label>
-                            <select
-                              id="year"
-                              name="year"
-                              value={formData.year}
-                              onChange={handleChange}
-                            >
-                              <option value="1">1st Year</option>
-                              <option value="2">2nd Year</option>
-                              <option value="3">3rd Year</option>
-                              <option value="4">4th Year</option>
-                              <option value="5">Alumni</option>
-                              <option value="Postgraduate">Postgraduate</option>
-                            </select>
-                          </div>
-
-                          <div className="register-field">
-                            <label htmlFor="district">District</label>
-                            <select
-                              id="district"
-                              name="district"
-                              value={formData.district}
-                              onChange={handleChange}
-                            >
-                              {districts.map((d) => (
-                                <option key={d} value={d}>
-                                  {d}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
+                          {select("year", "Academic Year", years)}
+                          {select("district", "District", districts)}
                         </div>
                       </>
                     )}
 
-                    {/* SECTION 03: ACCOUNT SECURITY */}
-                    <div className="register-section-title register-section-spaced">
-                      <span>03</span>
-                      <h3>Account Security</h3>
-                    </div>
+                    {sectionTitle("03", "Account Security", true)}
+                    {password("studentPassword", "Create Password", "At least 8 characters", true)}
+                    {password("confirmPassword", "Confirm Password", "Re-Enter password")}
 
-                    {/* CREATE PASSWORD */}
-                    <div className="register-field">
-                      <label htmlFor="studentPassword">Create Password</label>
-
-                      <div className="register-password-wrap">
-                        <input
-                          id="studentPassword"
-                          name="studentPassword"
-                          type={showPassword ? "text" : "password"}
-                          placeholder="At least 8 characters"
-                          value={formData.studentPassword}
-                          onChange={handleChange}
-                          aria-invalid={Boolean(errors.studentPassword)}
-                        />
-
-                        <button
-                          type="button"
-                          className="register-password-toggle"
-                          onClick={() => setShowPassword((v) => !v)}
-                          aria-label={showPassword ? "Hide password" : "Show password"}
-                        >
-                          {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
-                        </button>
-                      </div>
-
-                      {formData.studentPassword && (
-                        <div className="password-strength-bar">
-                          <div className="strength-indicators">
-                            <span className={`bar ${strength.score >= 1 ? "active-1" : ""}`} />
-                            <span className={`bar ${strength.score >= 2 ? "active-2" : ""}`} />
-                            <span className={`bar ${strength.score >= 3 ? "active-3" : ""}`} />
-                          </div>
-
-                          <span
-                            className="strength-label"
-                            style={{ color: strength.color }}
-                          >
-                            {strength.label} password
-                          </span>
-                        </div>
-                      )}
-
-                      {errors.studentPassword && (
-                        <small className="register-field-error">
-                          {errors.studentPassword}
-                        </small>
-                      )}
-                    </div>
-
-                    {/* CONFIRM PASSWORD */}
-                    <div className="register-field">
-                      <label htmlFor="confirmPassword">Confirm Password</label>
-
-                      <div className="register-password-wrap">
-                        <input
-                          id="confirmPassword"
-                          name="confirmPassword"
-                          type={showConfirmPassword ? "text" : "password"}
-                          placeholder="Re-Enter password"
-                          value={formData.confirmPassword}
-                          onChange={handleChange}
-                          aria-invalid={Boolean(errors.confirmPassword)}
-                        />
-
-                        <button
-                          type="button"
-                          className="register-password-toggle"
-                          onClick={() => setShowConfirmPassword((v) => !v)}
-                          aria-label={
-                            showConfirmPassword ? "Hide password" : "Show password"
-                          }
-                        >
-                          {showConfirmPassword ? (
-                            <EyeOff size={19} />
-                          ) : (
-                            <Eye size={19} />
-                          )}
-                        </button>
-                      </div>
-
-                      {errors.confirmPassword && (
-                        <small className="register-field-error">
-                          {errors.confirmPassword}
-                        </small>
-                      )}
-                    </div>
-
-                    {/* TERMS CHECKBOX */}
                     <div className="register-consent-wrap">
                       <label className="register-checkbox-label">
-                        <input
-                          type="checkbox"
-                          name="agreeTerms"
-                          checked={formData.agreeTerms}
-                          onChange={handleChange}
-                        />
+                        <input type="checkbox" name="agreeTerms" checked={formData.agreeTerms} onChange={handleChange} />
                         <span>
-                          I agree to Maatram Foundation's{" "}
-                          <a href="#terms">Volunteer Code of Conduct</a> and{" "}
-                          <a href="#privacy">Privacy Policy</a>.
+                          I agree to Maatram Foundation's <button type="button" className="conduct-link" onClick={openConduct}>Code of Conduct</button>.
                         </span>
                       </label>
-
-                      {errors.agreeTerms && (
-                        <small className="register-field-error">
-                          {errors.agreeTerms}
-                        </small>
-                      )}
+                      {errorText("agreeTerms")}
                     </div>
 
-                    {/* CREATE ACCOUNT BUTTON */}
-                    <button
-                      type="submit"
-                      className="register-submit"
-                      disabled={isSubmitting}
-                      aria-busy={isSubmitting}
-                    >
-                      {isSubmitting ? (
-                        "Submitting..."
-                      ) : (
+                    <button type="submit" className="register-submit" disabled={isSubmitting} aria-busy={isSubmitting}>
+                      {isSubmitting ? "Submitting..." : (
                         <>
-                          {formData.role === "alumni"
-                            ? "Submit Alumni Application"
-                            : "Create Student Account"}
+                          {isAlumni ? "Submit Alumni Application" : "Create Student Account"}
                           <ArrowRight size={19} />
                         </>
                       )}
                     </button>
                   </form>
 
-                  {/* SIGN-IN LINK (flip transition) */}
+                  <style>{conductCss}</style>
+                  <dialog ref={conductRef} className="conduct-dialog" aria-labelledby="conduct-title">
+                    <div className="conduct-body">
+                      <h3 id="conduct-title">Code of Conduct &amp; Privacy Policy</h3>
+                      <p>Maatram Foundation, for students and alumni</p>
+                      <ol>
+                        {conduct.map(([title, text]) => (
+                          <li key={title}><strong>{title}:</strong> {text}</li>
+                        ))}
+                      </ol>
+                    </div>
+                    <div className="conduct-actions">
+                      <button type="button" className="conduct-close" onClick={() => conductRef.current.close()}>Close</button>
+                      <button type="button" className="register-submit" onClick={acceptConduct}>I Agree</button>
+                    </div>
+                  </dialog>
+
                   <p className="register-signin-link">
                     Already have an account?{" "}
-                    <Link to="/login" onClick={goToLogin}>
-                      Sign in here
-                    </Link>
+                    <Link to="/login" onClick={goToLogin}>Sign in here</Link>
                   </p>
                 </>
               )}

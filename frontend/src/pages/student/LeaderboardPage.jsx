@@ -71,7 +71,7 @@ function yearOfStudy(u) {
 
 function rankMedal(rank) {
   if (rank <= 3) return <span style={{ fontSize: 22 }}>{MEDAL[rank - 1]}</span>;
-  
+
   const handleAdminExportCSV = () => {
     const rows = filteredVolunteers.map((v, i) => ({
       Rank: i + 1,

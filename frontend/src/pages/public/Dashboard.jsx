@@ -1,140 +1,80 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
+import {
+  ArrowRight, BookOpen, Sprout, Feather, Users, School, MessagesSquare, Gift,
+  Compass, Building2, PartyPopper, HeartHandshake, TreePine, Code2, BookMarked,
+  GraduationCap, Brain, Mic, Package, ClipboardCheck, UserCheck,
+} from "lucide-react";
 import styles from "./Dashboard.module.css";
 
-/* Volunteering opportunities — grouped by category, fresh wording */
+/* Maatram initiatives: [category, title, short description] */
 const OPPORTUNITIES = [
-  /* ---------- Teaching & Mentoring ---------- */
-  {
-    category: "Teaching & Mentoring",
-    title: "Karppom Karppipom",
-    description:
-      "Teach, share what you know and give students the academic support they need to keep learning with confidence.",
-  },
-  {
-    category: "Teaching & Mentoring",
-    title: "Mentoring & Skill Development",
-    description:
-      "Be a guide for a student: offer advice from your own career and help them grow personally and professionally.",
-  },
-  {
-    category: "Teaching & Mentoring",
-    title: "Siragugal",
-    description:
-      "Help students find their strengths through learning activities, one-to-one guidance and encouragement.",
-  },
-  {
-    category: "Teaching & Mentoring",
-    title: "Teaching & Community Support",
-    description:
-      "Give a few hours to classroom sessions and local community programmes where your skills make a real difference.",
-  },
-  {
-    category: "Teaching & Mentoring",
-    title: "Aptitude",
-    description:
-      "Lead training sessions on logical reasoning, maths and problem solving so students feel ready for tests.",
-  },
+  ["Maatram Core", "Karpom Karpippom",
+    "Free online tutoring for economically disadvantaged Class 12 students, with tests, career guidance and mentoring."],
+  ["Skill Development", "Mentoring & Skill Development",
+    "Build life skills, communication and confidence through sessions on leadership, goal setting and career growth."],
+  ["Special Project", "Siragugal",
+    "Help students find their strengths through learning activities, one-to-one guidance and encouragement."],
+  ["Sangamam", "Sangamam",
+    "Our annual leadership conference, where inspiring speakers motivate students from diverse academic backgrounds."],
+  ["School Visit", "School Visit",
+    "Guide government and aided school students on higher education and career opportunities."],
+  ["Skill Development", "Mock Interview",
+    "Practise real placement interviews to sharpen technical knowledge, communication and confidence."],
+  ["Special Project", "Santa Kids",
+    "Children from two schools become little Santas and fulfil each other’s wishes, sharing the joy of giving."],
+  ["Skill Development", "Leadership Camp",
+    "Equips alumni with leadership, social responsibility and the skills to balance personal and professional growth."],
+  ["Maatram Core", "College Visit",
+    "Our team and alumni visit colleges to motivate students and help with academic and personal difficulties."],
+  ["Maatram Core", "Freshers Day",
+    "Welcomes new students into the Maatram family with fun activities, alumni interactions and motivation."],
+  ["Maatram Core", "Immersion Program",
+    "Introduces first-year students to the Maatram community, its values and opportunities."],
+  ["Special Project", "Palm Tree Plantation",
+    "Plant and protect palm trees to preserve natural resources and build a greener future."],
+  ["Skill Development", "HackForge",
+    "A hackathon for Maatram students to collaborate and solve real-world challenges with innovative ideas."],
+  ["Maatram Core", "Kadhaipomma",
+    "Encourages the habit of reading through book discussions, knowledge sharing and exchanging ideas."],
+].map(([category, title, description]) => ({ category, title, description }));
 
-  /* ---------- Careers & Skills ---------- */
-  {
-    category: "Careers & Skills",
-    title: "Mock Interviews",
-    description:
-      "Play the interviewer, give honest feedback and help students walk into real interviews well prepared.",
-  },
-  {
-    category: "Careers & Skills",
-    title: "Anchor Workshop",
-    description:
-      "Coach students in stage presence, public speaking and hosting events through hands-on practice.",
-  },
-  {
-    category: "Careers & Skills",
-    title: "Leadership Camp",
-    description:
-      "Run team games and real-life challenges that teach students to lead, decide and solve problems together.",
-  },
-  {
-    category: "Careers & Skills",
-    title: "School Visits & Career Awareness",
-    description:
-      "Go to schools, talk about courses and careers after Class 12 and help students choose their path.",
-  },
-  {
-    category: "Careers & Skills",
-    title: "School Visit",
-    description:
-      "Meet school students, boost their confidence and show them what higher education can open up for them.",
-  },
-  {
-    category: "Careers & Skills",
-    title: "College Visit",
-    description:
-      "Introduce Maatram to college students and invite them to join our volunteering and social service work.",
-  },
+/* Opportunities that are not in the PDF */
+const OTHERS = [
+  ["Teaching & Mentoring", "Teaching & Community Support",
+    "Give a few hours to classroom sessions and local community programmes where your skills make a real difference."],
+  ["Teaching & Mentoring", "Aptitude",
+    "Lead training sessions on logical reasoning, maths and problem solving so students feel ready for tests."],
+  ["Careers & Skills", "Anchor Workshop",
+    "Coach students in stage presence, public speaking and hosting events through hands-on practice."],
+  ["Community & Environment", "Joy of Giving",
+    "Collect and share clothes, food and essentials with families who need them, and spread a little happiness."],
+  ["Admissions", "Student Verification",
+    "Check student applications carefully so that scholarships and support reach those who deserve them."],
+  ["Admissions", "Admission Panel Interviews",
+    "Sit on an interview panel, speak with applicants and help select the next batch of Maatram students."],
+].map(([category, title, description]) => ({ category, title, description }));
 
-  /* ---------- Events & Culture ---------- */
-  {
-    category: "Events & Culture",
-    title: "Hackforge",
-    description:
-      "Join a hackathon where teams turn ideas into working technology. Mentor, judge or help organise the event.",
-  },
-  {
-    category: "Events & Culture",
-    title: "Sangamam",
-    description:
-      "A festival of togetherness where students and volunteers share culture, music and teamwork on one stage.",
-  },
-  {
-    category: "Events & Culture",
-    title: "Freshers Day",
-    description:
-      "Give first-year students a warm welcome to Maatram with games, introductions and a day they will remember.",
-  },
-  {
-    category: "Events & Culture",
-    title: "Kadhaipoma",
-    description:
-      "Tell and listen to stories. Build creativity and speaking confidence through shared experiences.",
-  },
+/* Icons in the same order as OPPORTUNITIES */
+const ICONS = [BookOpen, Sprout, Feather, Users, School, MessagesSquare, Gift,
+  Compass, Building2, PartyPopper, HeartHandshake, TreePine, Code2, BookMarked,
+  GraduationCap, Brain, Mic, Package, ClipboardCheck, UserCheck];
 
-  /* ---------- Community & Environment ---------- */
-  {
-    category: "Community & Environment",
-    title: "Joy of Giving",
-    description:
-      "Collect and share clothes, food and essentials with families who need them, and spread a little happiness.",
-  },
-  {
-    category: "Community & Environment",
-    title: "Palm Tree Plantation",
-    description:
-      "Plant palm saplings, care for them and teach the community why every tree matters for our environment.",
-  },
-  {
-    category: "Community & Environment",
-    title: "Immersion Program",
-    description:
-      "Spend time inside a community, learn from the people there and see first-hand how social change happens.",
-  },
+/* Highlights taken from the PDF */
+const STATS = {
+  "Karpom Karpippom": "272 students supported since 2020",
+  "School Visit": "20,000 students reached",
+  "Santa Kids": "900+ kids participated",
+};
 
-  /* ---------- Admissions ---------- */
-  {
-    category: "Admissions",
-    title: "Student Verification",
-    description:
-      "Check student applications carefully so that scholarships and support reach those who deserve them.",
-  },
-  {
-    category: "Admissions",
-    title: "Admission Panel Interviews",
-    description:
-      "Sit on an interview panel, speak with applicants and help select the next batch of Maatram students.",
-  },
-];
+const initiativeCss = `
+article.mi-card{--accent:#ffce1b;position:relative;overflow:hidden;border-top-color:var(--accent);background:#fff}
+article.mi-card:hover{border-top-color:var(--accent);box-shadow:0 18px 36px color-mix(in srgb,var(--accent) 35%,transparent)}
+article.mi-card p{text-align:left;hyphens:manual}
+.mi-icon{width:52px;height:52px;display:grid;place-items:center;border-radius:16px;background:#111;color:#ffce1b}
+.mi-tag{padding:5px 12px;border-radius:999px;background:#fff;border:1.5px solid var(--accent);color:#111;font-size:12px;font-weight:700}
+.mi-stat{align-self:flex-start;margin-top:14px;padding:7px 12px;border-radius:10px;background:#fff8dc;font-size:13px;font-weight:800}
+`;
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -153,11 +93,7 @@ export default function Dashboard() {
         </div>
 
         <div className={styles.topActions}>
-          <button
-            type="button"
-            className={styles.btnSolid}
-            onClick={() => goLogin("volunteer")}
-          >
+          <button type="button" className={styles.btnSolid} onClick={() => goLogin("volunteer")}>
             Volunteer Sign in <ArrowRight size={16} />
           </button>
         </div>
@@ -174,30 +110,31 @@ export default function Dashboard() {
         </div>
       </section>
 
-      {/* ===== Filters + cards ===== */}
+      {/* ===== Cards ===== */}
       <main className={styles.main}>
+        <style>{initiativeCss}</style>
+
         <div className={styles.grid}>
-          {OPPORTUNITIES.map((item, i) => (
-            <article className={styles.card} key={item.title}>
-              <div className={styles.cardTop}>
-                <span className={styles.cardNo}>
-                  {String(i + 1).padStart(2, "0")}
-                </span>
-                <span className={styles.cardTag}>{item.category}</span>
-              </div>
-
-              <h3>{item.title}</h3>
-              <p>{item.description}</p>
-
-              <button
-                type="button"
-                className={styles.cardLink}
-                onClick={() => goLogin("volunteer")}
+          {[...OPPORTUNITIES, ...OTHERS].map((item, i) => {
+            const Icon = ICONS[i];
+            return (
+              <article
+                className={`${styles.card} mi-card`}
+                key={item.title}
               >
-                Join as volunteer <ArrowRight size={15} />
-              </button>
-            </article>
-          ))}
+                <div className={styles.cardTop}>
+                  <span className="mi-icon"><Icon size={26} aria-hidden="true" /></span>
+                  <span className="mi-tag">{item.category}</span>
+                </div>
+                <h3>{item.title}</h3>
+                <p>{item.description}</p>
+                {STATS[item.title] && <span className="mi-stat">{STATS[item.title]}</span>}
+                <button type="button" className={styles.cardLink} onClick={() => goLogin("volunteer")}>
+                  Join as volunteer <ArrowRight size={15} />
+                </button>
+              </article>
+            );
+          })}
         </div>
       </main>
 

@@ -99,6 +99,17 @@ export default function ConnectPage() {
   const [activeSection, setActiveSection] = useState("suggested");
   const [userTypeTab, setUserTypeTab] = useState("All"); // All | Students | Alumni
 
+  /* ─── Seen counts (for notification badges) ───────────────────────────── */
+  // Stores how many items per tab the user has already seen.
+  // A badge only shows the items that are NEW since the user last opened that tab.
+  const [seenCounts, setSeenCounts] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("maatram_connect_seen_v1")) || {};
+    } catch {
+      return {};
+    }
+  });
+
   /* ─── Data State ───────────────────────────────────────────────────────── */
   const [registeredUsers, setRegisteredUsers] = useState([]);
   const [backendConnections, setBackendConnections] = useState(EMPTY_CONNECTIONS);
@@ -603,6 +614,42 @@ export default function ConnectPage() {
     { key: "posts", label: "Posts", icon: Globe, badge: posts.length },
   ];
 
+  /* ─── Mark the open tab as "seen" ───────────────────────────────────────── */
+  // While a tab is open its current count is stored as seen, so its red badge
+  // disappears. If a count later drops, the seen value is lowered as well, so
+  // anything new that arrives afterwards still shows a badge.
+  useEffect(() => {
+    if (loading) return;
+    setSeenCounts((prev) => {
+      const next = { ...prev };
+      let changed = false;
+      SECTIONS.forEach(({ key, badge }) => {
+        if (key === activeSection && prev[key] !== badge) {
+          next[key] = badge;
+          changed = true;
+        } else if ((prev[key] || 0) > badge) {
+          next[key] = badge;
+          changed = true;
+        }
+      });
+      if (!changed) return prev;
+      try {
+        localStorage.setItem("maatram_connect_seen_v1", JSON.stringify(next));
+      } catch { }
+      return next;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    loading,
+    activeSection,
+    filteredUsers.length,
+    unreadMsgCount,
+    connectedUsers.length,
+    sentRequests.length,
+    receivedRequests.length,
+    posts.length,
+  ]);
+
   /* ══════════════════════════════════════════════════════════════════════════
      RENDER
   ══════════════════════════════════════════════════════════════════════════ */
@@ -692,18 +739,24 @@ export default function ConnectPage() {
 
       {/* ── SECTION NAV BUTTONS (ROW) ────────────────────────────────────── */}
       <div className="mc2-section-nav">
-        {SECTIONS.map(({ key, label, icon: Icon, badge }) => (
-          <button
-            key={key}
-            type="button"
-            className={`mc2-section-btn ${activeSection === key ? "active" : ""}`}
-            onClick={() => setActiveSection(key)}
-          >
-            {Icon && <Icon size={15} />}
-            <span>{label}</span>
-            {badge > 0 && <span className="mc2-nav-badge">{badge}</span>}
-          </button>
-        ))}
+        {SECTIONS.map(({ key, label, icon: Icon, badge }) => {
+          // Only show the items the user has NOT seen yet
+          const unseen = Math.max(0, badge - (seenCounts[key] || 0));
+          return (
+            <button
+              key={key}
+              type="button"
+              className={`mc2-section-btn ${activeSection === key ? "active" : ""}`}
+              onClick={() => setActiveSection(key)}
+            >
+              {Icon && <Icon size={15} />}
+              <span>{label}</span>
+              {unseen > 0 && activeSection !== key && (
+                <span className="mc2-nav-badge">{unseen}</span>
+              )}
+            </button>
+          );
+        })}
 
         {/* User type pills */}
         <div className="mc2-type-pills">
