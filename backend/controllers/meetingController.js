@@ -1,5 +1,5 @@
 // backend/controllers/meetingController.js
-const Storage = require("../services/storage");
+const Storage = require("../services/meetingService");
 
 // GET /api/meetings
 const getMeetings = async (req, res) => {

@@ -175,6 +175,14 @@ export default function AdminChatbotPage() {
                 </span>
               </div>
               <div className="achat-status-row">
+                <span>Vector Database</span>
+                <strong>{idxStatus?.backend === "chromadb" ? "ChromaDB" : "Local Vector Store"}</strong>
+              </div>
+              <div className="achat-status-row">
+                <span>Embedding Model</span>
+                <strong style={{ fontSize: 11 }}>{idxStatus?.embeddingModel || "Xenova/all-MiniLM-L6-v2"}</strong>
+              </div>
+              <div className="achat-status-row">
                 <span>Total Chunks</span>
                 <strong>{idxStatus?.chunks || 0} chunks</strong>
               </div>

@@ -24,6 +24,7 @@ import {
 
 import { useApp } from "../../context/AppContext";
 import { adminAPI } from "../../api/adminAPI";
+import { eventsAPI } from "../../api/eventsAPI";
 import DonutChart from "../../components/charts/DonutChart";
 import "../student/StudentDashboard.css";
 import "./AdminEventsPage.css";
@@ -51,20 +52,26 @@ export default function AdminDashboard() {
     link: "/dashboard",
   });
   const [submittingBroadcast, setSubmittingBroadcast] = useState(false);
+  const [rejectionReminders, setRejectionReminders] = useState([]);
+  const [approvingRejectionId, setApprovingRejectionId] = useState(null);
 
   // Fetch KPI & Analytics Data
   const loadDashboardData = async () => {
     try {
       setLoading(true);
-      const [statsRes, usersRes] = await Promise.allSettled([
+      const [statsRes, usersRes, remRes] = await Promise.allSettled([
         adminAPI.getStats(),
         adminAPI.getUsers(),
+        eventsAPI.getRejectionReminders(),
       ]);
       if (statsRes.status === "fulfilled" && statsRes.value?.data) {
         setStatsData(statsRes.value.data);
       }
       if (usersRes.status === "fulfilled" && usersRes.value?.data) {
         setUserList(usersRes.value.data);
+      }
+      if (remRes.status === "fulfilled" && Array.isArray(remRes.value?.data)) {
+        setRejectionReminders(remRes.value.data);
       }
     } catch (err) {
       console.warn("Could not fetch admin KPIs:", err.message);
@@ -208,6 +215,45 @@ export default function AdminDashboard() {
         </div>
       </div>
 
+      {/* 2-DAY PRE-EVENT REJECTION REMINDERS */}
+      {rejectionReminders.length > 0 && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 18 }}>
+          {rejectionReminders.map((rem) => (
+            <div key={rem.eventId} style={{ background: "#FEF2F2", border: "1.5px solid #FECACA", borderRadius: 14, padding: "14px 18px", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
+              <div style={{ fontSize: 13.5, color: "#991B1B" }}>
+                <strong>⏰ 2-Day Event Reminder:</strong> &ldquo;{rem.eventTitle}&rdquo; is in <b>{rem.daysUntilEvent} day(s)</b> ({rem.eventDate}).{" "}
+                <b>{rem.unapprovedCount}</b> unapproved applicant(s) have not received a rejection email yet ({rem.approvedCount} approved).
+              </div>
+              <div style={{ display: "flex", gap: 8 }}>
+                <Link to={`/admin/events/${rem.eventId}/manage`} style={{ padding: "8px 12px", borderRadius: 8, background: "#FFFFFF", border: "1px solid #FCA5A5", color: "#991B1B", fontWeight: 700, fontSize: 12.5, textDecoration: "none" }}>
+                  Review Event
+                </Link>
+                <button
+                  type="button"
+                  disabled={approvingRejectionId === rem.eventId}
+                  onClick={async () => {
+                    if (!window.confirm(`Approve and send Brevo rejection emails to ${rem.unapprovedCount} unapproved applicant(s) for "${rem.eventTitle}"?`)) return;
+                    try {
+                      setApprovingRejectionId(rem.eventId);
+                      const res = await eventsAPI.approveAndSendRejections(rem.eventId);
+                      showToast(res?.message || "Rejection emails sent via Brevo!");
+                      loadDashboardData();
+                    } catch (err) {
+                      showToast(err.message || "Failed to send rejections", "error");
+                    } finally {
+                      setApprovingRejectionId(null);
+                    }
+                  }}
+                  style={{ padding: "8px 14px", borderRadius: 8, background: "#DC2626", color: "#FFFFFF", border: "none", fontWeight: 800, fontSize: 12.5, cursor: "pointer" }}
+                >
+                  {approvingRejectionId === rem.eventId ? "Sending..." : "Approve & Send Brevo Rejections"}
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
       {/* 2. SUMMARY CARDS ROW */}
       <div className="adm-summary-cards-row">
         <div className="adm-summary-card">
@@ -345,7 +391,7 @@ export default function AdminDashboard() {
                     </div>
 
                     <div className="adm-event-actions-row">
-                      <Link to="/admin/events" className="adm-card-btn-manage">
+                      <Link to={`/admin/events/${oppId}/manage`} className="adm-card-btn-manage">
                         <Eye size={14} /> {isCompleted ? "View" : "Manage"}
                       </Link>
                       <Link to="/admin/events" className="adm-card-btn-edit" title="Edit Event">
@@ -522,21 +568,25 @@ export default function AdminDashboard() {
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
           <Link to="/admin/events" className="dash-btn dash-btn-outline" style={{ fontSize: 13, padding: "6px 14px" }}>
-            <Calendar size={14} /> Events & Slots
+            <Calendar size={14} /> Events &amp; Slots
           </Link>
           <Link to="/admin/users" className="dash-btn dash-btn-outline" style={{ fontSize: 13, padding: "6px 14px" }}>
-            <Users size={14} /> User Management
+            <Users size={14} /> Student Management
           </Link>
-          <Link to="/reports" className="dash-btn dash-btn-outline" style={{ fontSize: 13, padding: "6px 14px" }}>
-            <TrendingUp size={14} /> PDF & Excel Reports
+          <Link to="/admin/alumni" className="dash-btn dash-btn-outline" style={{ fontSize: 13, padding: "6px 14px" }}>
+            <GraduationCap size={14} /> Alumni Supervisors
           </Link>
-          <Link
-            to="/admin/events?tab=applications"
-            className="dash-btn dash-btn-outline"
+          <Link to="/admin/reports" className="dash-btn dash-btn-outline" style={{ fontSize: 13, padding: "6px 14px" }}>
+            <TrendingUp size={14} /> Analytics &amp; Reports
+          </Link>
+          <button
+            type="button"
+            onClick={() => setShowBroadcastModal(true)}
+            className="dash-btn dash-btn-primary"
             style={{ fontSize: 13, padding: "6px 14px" }}
           >
-            <FileCheck size={14} /> Applications Queue
-          </Link>
+            <Send size={14} /> Broadcast Alert
+          </button>
         </div>
       </div>
 

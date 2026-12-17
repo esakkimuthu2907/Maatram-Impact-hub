@@ -26,6 +26,7 @@ import {
   Sliders,
   Pause,
   Play,
+  Upload,
 } from "lucide-react";
 
 import { useApp } from "../../context/AppContext";
@@ -40,6 +41,9 @@ export default function AdminUsersPage() {
   const [usersList, setUsersList] = useState([]);
   const [pendingUsers, setPendingUsers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [refSources, setRefSources] = useState([]);
+  const [docBusy, setDocBusy] = useState(false);
+  const [inspectStudent, setInspectStudent] = useState(null);
   const [activeStatusFilter, setActiveStatusFilter] = useState("all"); // "all" | "active" | "inactive" | "pending"
   const [searchQuery, setSearchQuery] = useState("");
   const [deptFilter, setDeptFilter] = useState("All");
@@ -117,9 +121,55 @@ export default function AdminUsersPage() {
     }
   };
 
+  const loadRefSources = async () => {
+    try {
+      const res = await adminAPI.getReferenceStudents();
+      if (res?.success) setRefSources(res.stats?.sources || []);
+    } catch (_) {}
+  };
+
   useEffect(() => {
     loadUsers();
+    loadRefSources();
   }, []);
+
+  const handleUploadRefDoc = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      setDocBusy(true);
+      const res = await adminAPI.uploadReferenceFile(file, "append");
+      if (res?.success) {
+        showToast(res.message || "Reference document uploaded!");
+        await adminAPI.reverifyAllStudents();
+        await Promise.all([loadUsers(), loadRefSources()]);
+      } else {
+        showToast(res?.message || "Upload failed.", "error");
+      }
+    } catch (err) {
+      showToast(err.message || "Upload failed.", "error");
+    } finally {
+      setDocBusy(false);
+    }
+  };
+
+  const handleDeleteRefDoc = async (sourceFile) => {
+    if (!window.confirm(`Delete reference document "${sourceFile}"?`)) return;
+    try {
+      setDocBusy(true);
+      const res = await adminAPI.deleteReferenceSource(sourceFile);
+      if (res?.success) {
+        showToast(res.message || "Document deleted.");
+        await adminAPI.reverifyAllStudents();
+        await Promise.all([loadUsers(), loadRefSources()]);
+      }
+    } catch (err) {
+      showToast(err.message || "Delete failed.", "error");
+    } finally {
+      setDocBusy(false);
+    }
+  };
 
   // Compute 5 Summary Metrics from real data
   const summaryMetrics = useMemo(() => {
@@ -430,6 +480,37 @@ export default function AdminUsersPage() {
           </label>
         </div>
 
+        {/* Simple Reference Document Upload / Delete Bar */}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10, padding: "10px 16px", background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: 12, marginBottom: 14 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            <span style={{ fontSize: 12.5, fontWeight: 800, color: "#0F172A", display: "inline-flex", alignItems: "center", gap: 6 }}>
+              <ShieldCheck size={15} color="#16A34A" /> Reference Documents:
+            </span>
+            {refSources.length === 0 ? (
+              <span style={{ fontSize: 12, color: "#64748B" }}>No reference PDF / Excel / CSV uploaded</span>
+            ) : (
+              refSources.map((src) => (
+                <span key={src.sourceFile} style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "#FFFFFF", border: "1px solid #CBD5E1", borderRadius: 999, padding: "3px 10px", fontSize: 12, fontWeight: 600, color: "#1E293B" }}>
+                  {src.sourceFile} ({src.count})
+                  <button
+                    type="button"
+                    disabled={docBusy}
+                    onClick={() => handleDeleteRefDoc(src.sourceFile)}
+                    title={`Delete ${src.sourceFile}`}
+                    style={{ border: "none", background: "transparent", color: "#DC2626", cursor: "pointer", padding: 0, display: "inline-flex", alignItems: "center" }}
+                  >
+                    <Trash2 size={12} />
+                  </button>
+                </span>
+              ))
+            )}
+          </div>
+          <label style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "#FACC15", color: "#111827", borderRadius: 8, padding: "6px 12px", fontSize: 12, fontWeight: 800, cursor: docBusy ? "wait" : "pointer" }}>
+            <Upload size={13} /> {docBusy ? "Processing..." : "Upload Document (PDF / Excel / CSV)"}
+            <input type="file" accept=".pdf,.xlsx,.xls,.csv" onChange={handleUploadRefDoc} disabled={docBusy} style={{ display: "none" }} />
+          </label>
+        </div>
+
         <div className="usr-table-scroll">
           <table className="usr-data-table">
             <thead>
@@ -444,19 +525,20 @@ export default function AdminUsersPage() {
                 <th>Hours</th>
                 <th>Points</th>
                 <th>Activity</th>
+                <th>Verification</th>
                 <th style={{ textAlign: "right" }}>Actions</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={11} style={{ textAlign: "center", padding: "40px 20px", color: "#64748B" }}>
+                  <td colSpan={12} style={{ textAlign: "center", padding: "40px 20px", color: "#64748B" }}>
                     Loading student records...
                   </td>
                 </tr>
               ) : paginatedStudents.length === 0 ? (
                 <tr>
-                  <td colSpan={11} style={{ textAlign: "center", padding: "40px 20px", color: "#64748B" }}>
+                  <td colSpan={12} style={{ textAlign: "center", padding: "40px 20px", color: "#64748B" }}>
                     No students match the selected filter.
                   </td>
                 </tr>
@@ -541,7 +623,35 @@ export default function AdminUsersPage() {
                         <span className="usr-activity-pill">{activityText}</span>
                       </td>
 
-                      {/* 11. Actions */}
+                      {/* 11. Verification */}
+                      <td onClick={(e) => e.stopPropagation()}>
+                        <button
+                          type="button"
+                          onClick={() => setInspectStudent(std)}
+                          title="Click to inspect 7-field verification"
+                          style={{
+                            border: "none",
+                            borderRadius: 999,
+                            padding: "4px 10px",
+                            fontSize: 11.5,
+                            fontWeight: 800,
+                            cursor: "pointer",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 4,
+                            background: std.verificationStatus === "VERIFIED" ? "#DCFCE7" : "#FEF3C7",
+                            color: std.verificationStatus === "VERIFIED" ? "#166534" : "#92400E",
+                          }}
+                        >
+                          {std.verificationStatus === "VERIFIED" ? (
+                            <><CheckCircle2 size={12} /> Verified</>
+                          ) : (
+                            <><AlertCircle size={12} /> Manual Verification</>
+                          )}
+                        </button>
+                      </td>
+
+                      {/* 12. Actions */}
                       <td style={{ textAlign: "right" }} onClick={(e) => e.stopPropagation()}>
                         <div className="usr-row-actions">
                           <button
@@ -719,6 +829,82 @@ export default function AdminUsersPage() {
               >
                 Delete Permanently
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 7-Field Verification Inspection Modal */}
+      {inspectStudent && (
+        <div className="usr-modal-overlay" onClick={() => setInspectStudent(null)}>
+          <div className="usr-modal-box" style={{ maxWidth: 660, width: "95%" }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+              <h3 style={{ margin: 0 }}>7-Field Verification: {inspectStudent.fullName}</h3>
+              <button type="button" onClick={() => setInspectStudent(null)} style={{ border: "none", background: "#F1F5F9", borderRadius: 8, padding: "4px 10px", cursor: "pointer", fontWeight: 700 }}>✕</button>
+            </div>
+            {inspectStudent.verificationDetails?.aiAdvisory && (
+              <div style={{ background: "#F5F3FF", border: "1px solid #DDD6FE", color: "#5B21B6", padding: "8px 12px", borderRadius: 8, fontSize: 12, marginBottom: 10 }}>
+                {inspectStudent.verificationDetails.aiAdvisory}
+              </div>
+            )}
+            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12.5, marginBottom: 14 }}>
+              <thead>
+                <tr style={{ background: "#F8FAFC", borderBottom: "1px solid #E2E8F0", textAlign: "left" }}>
+                  <th style={{ padding: 8 }}>Field</th>
+                  <th style={{ padding: 8 }}>Submitted</th>
+                  <th style={{ padding: 8 }}>Reference DB</th>
+                  <th style={{ padding: 8 }}>Result</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(inspectStudent.verificationDetails?.fieldResults || []).length === 0 ? (
+                  <tr><td colSpan={4} style={{ padding: 14, textAlign: "center", color: "#64748B" }}>Not yet checked against reference DB. Click Re-Verify below.</td></tr>
+                ) : (
+                  inspectStudent.verificationDetails.fieldResults.map((f) => (
+                    <tr key={f.field} style={{ borderBottom: "1px solid #F1F5F9" }}>
+                      <td style={{ padding: 7, fontWeight: 700 }}>{f.label}</td>
+                      <td style={{ padding: 7 }}>{f.submitted || "—"}</td>
+                      <td style={{ padding: 7 }}>{f.expected || "—"}</td>
+                      <td style={{ padding: 7, fontWeight: 700, color: f.matched ? "#15803D" : "#B91C1C" }}>
+                        {f.matched ? "✓ Match" : `✕ ${f.reason}`}
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+            <div className="usr-modal-actions">
+              <button
+                type="button"
+                className="usr-mbtn soft"
+                onClick={async () => {
+                  const res = await adminAPI.reverifyStudent(inspectStudent._id || inspectStudent.id);
+                  if (res?.success) {
+                    setInspectStudent(res.data);
+                    loadUsers();
+                    showToast("Re-verified against reference DB.");
+                  }
+                }}
+              >
+                Re-Verify
+              </button>
+              {inspectStudent.status !== "active" && (
+                <button
+                  type="button"
+                  className="usr-mbtn"
+                  style={{ background: "#16A34A", color: "#FFF" }}
+                  onClick={async () => {
+                    const res = await adminAPI.approveVerifiedStudent(inspectStudent._id || inspectStudent.id, { manualConfirm: true });
+                    if (res?.success) {
+                      showToast(res.message || "Approved!");
+                      setInspectStudent(null);
+                      loadUsers();
+                    }
+                  }}
+                >
+                  {inspectStudent.verificationStatus === "VERIFIED" ? "Direct Approve" : "Manual Verify & Approve"}
+                </button>
+              )}
             </div>
           </div>
         </div>

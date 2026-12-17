@@ -1,6 +1,7 @@
 // backend/controllers/eventController.js
 const Storage = require("../services/storage");
 const aiSelectionService = require("../services/aiSelectionService");
+const { isAdminUser, isAssignedAlumniToEvent } = require("../middleware/auth");
 
 // GET /api/events
 const getEvents = async (req, res) => {
@@ -58,10 +59,57 @@ const createEvent = async (req, res) => {
   }
 };
 
-// PUT /api/events/:id (Admin only)
+// GET /api/events/my-assigned (Alumni Supervisor: only events assigned to them; Admin: all events)
+const getMyAssignedEvents = async (req, res) => {
+  try {
+    const allEvents = await Storage.getEvents({});
+    const isAdmin = isAdminUser(req.user);
+    const assigned = isAdmin
+      ? allEvents
+      : (allEvents || []).filter((ev) => isAssignedAlumniToEvent(req.user, ev));
+
+    // Enrich with counts for supervisor dashboard
+    const enriched = await Promise.all(
+      assigned.map(async (ev) => {
+        const evId = (ev._id || ev.id || "").toString();
+        let apps = [];
+        let att = [];
+        try {
+          apps = await Storage.getApplicationsByEvent(evId);
+        } catch (_) {}
+        try {
+          att = await Storage.getEventAttendance(evId);
+        } catch (_) {}
+        const selectedCount = (apps || []).filter((a) =>
+          ["approved", "assigned", "completed"].includes(String(a.status || "").toLowerCase())
+        ).length;
+        const checkedInCount = (att || []).filter((r) => r.status === "Present").length;
+        return {
+          ...ev,
+          applicantsCount: (apps || []).length,
+          selectedCount,
+          checkedInCount,
+          feedbackCount: Array.isArray(ev.feedbacks) ? ev.feedbacks.length : 0,
+        };
+      })
+    );
+
+    res.json({ success: true, data: enriched });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+// PUT /api/events/:id (Admin or assigned Alumni Supervisor)
 const updateEvent = async (req, res) => {
   try {
-    const updated = await Storage.updateEvent(req.params.id, req.body, req.user);
+    const payload = { ...req.body };
+    // Only Admin can reassign Alumni Supervisors
+    if (!isAdminUser(req.user)) {
+      delete payload.assignedAlumni;
+      delete payload.assignedAlumniList;
+    }
+    const updated = await Storage.updateEvent(req.params.id, payload, req.user);
     if (!updated) return res.status(404).json({ success: false, message: "Event not found" });
     res.json({ success: true, data: updated, message: "Event updated successfully!" });
   } catch (err) {
@@ -221,6 +269,21 @@ const getAIRecommendations = async (req, res) => {
     const recommendations = await aiSelectionService.getEventRecommendations(req.params.id, {
       volunteersNeededOverride: volunteersNeeded,
     });
+    if (Array.isArray(recommendations?.recommendations)) {
+      const uniqueMap = new Map();
+      for (const r of recommendations.recommendations) {
+        const key = String(r.email || r.userId || r.studentName || r.applicationId).toLowerCase().trim();
+        const prev = uniqueMap.get(key);
+        if (!prev || (prev.status !== "Approved" && r.status === "Approved")) {
+          uniqueMap.set(key, r);
+        }
+      }
+      recommendations.recommendations = Array.from(uniqueMap.values()).map((r, idx) => ({
+        ...r,
+        rank: idx + 1,
+      }));
+      recommendations.totalApplicants = recommendations.recommendations.length;
+    }
     res.json({ success: true, data: recommendations });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
@@ -274,6 +337,7 @@ const getEventFeedbacks = async (req, res) => {
 
 module.exports = {
   getEvents,
+  getMyAssignedEvents,
   getEventById,
   getEventVolunteers,
   createEvent,

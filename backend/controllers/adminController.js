@@ -778,11 +778,12 @@ const awardEventPointsBulk = async (req, res) => {
 // POST /api/admin/users/:id/assign-work
 const assignAlumniWork = async (req, res) => {
   try {
-    const { targetEvent, targetRole, targetDate, targetDesc } = req.body;
+    const { targetEvent, eventId, targetRole, targetDate, targetDesc } = req.body;
     if (!targetEvent) {
       return res.status(400).json({ success: false, message: "Target event name is required." });
     }
     const updated = await Storage.assignAlumniWork(req.params.id, {
+      eventId,
       targetEvent,
       targetRole: targetRole || "Event Lead & Supervisor",
       targetDate: targetDate || new Date().toISOString().split("T")[0],

@@ -1,4 +1,4 @@
-/* Student Meetings: white + yellow base with category colours, black used sparingly.
+/* Student Meetings: white and yellow only, black used sparingly for text.
    Every rule is scoped under .mm so it cannot clash with other pages. */
 
 .mm {
@@ -808,40 +808,18 @@
 }
 
 /* ================= Colour layer ================= */
-.mm {
-    --c: #2563eb;
-    --c2: #38bdf8;
-    --cs: #eff6ff;
-}
-
-.mm .t-blue {
-    --c: #2563eb;
-    --c2: #0ea5e9;
-    --cs: #eff6ff;
-}
-
-.mm .t-violet {
-    --c: #7c3aed;
-    --c2: #6366f1;
-    --cs: #f5f3ff;
-}
-
-.mm .t-green {
-    --c: #047857;
-    --c2: #0d9f6e;
-    --cs: #ecfdf5;
-}
-
-.mm .t-teal {
-    --c: #0f766e;
-    --c2: #0891b2;
-    --cs: #f0fdfa;
-}
-
-.mm .t-coral {
-    --c: #e11d48;
-    --c2: #ea580c;
-    --cs: #fff1f2;
+/* Every category class from the page (t-violet, t-green, etc.) now uses the
+   same yellow, so all boxes and cards match the header.
+   --c / --c2 = gradient colours, --cs = soft tint,
+   --on = text colour on yellow, --cd = date number colour */
+.mm,
+.mm :is(.t-yellow, .t-violet, .t-green, .t-teal, .t-coral) {
+    --c: #facc15;
+    --c2: #facc15;
+    --c1: #fde047;
+    --cs: #fffbeb;
+    --on: #171717;
+    --cd: #a16207;
 }
 
 /* Header */
@@ -893,8 +871,8 @@
     padding: 18px;
     border: 0;
     border-radius: 18px;
-    color: #fff;
-    background: linear-gradient(135deg, var(--c), var(--c2));
+    color: var(--on, #fff);
+    background: linear-gradient(135deg, var(--c1), var(--c2));
     box-shadow: 0 10px 24px color-mix(in srgb, var(--c) 25%, transparent);
 }
 
@@ -908,13 +886,17 @@
     background: rgba(255, 255, 255, .22);
 }
 
+.mm-stat>span {
+    background: rgba(255, 255, 255, .55);
+}
+
 .mm-stat b {
-    color: #fff;
+    color: var(--on, #fff);
     line-height: 1.1;
 }
 
 .mm-stat small {
-    color: #fff;
+    color: var(--on, #fff);
     font-weight: 600;
 }
 
@@ -945,7 +927,7 @@
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    background: linear-gradient(135deg, var(--c), var(--c2));
+    background: linear-gradient(135deg, var(--c1), var(--c2));
 }
 
 .mm-cover i {
@@ -962,12 +944,12 @@
     width: 66px;
     height: 74px;
     background: #fff;
-    color: var(--c);
+    color: var(--cd, var(--c));
 }
 
 .mm-tag {
-    background: #fde047;
-    color: var(--ink);
+    background: var(--ink);
+    color: #fde047;
     font-size: 12px;
     font-weight: 800;
     padding: 4px 12px;
@@ -985,10 +967,11 @@
     padding-top: 14px;
 }
 
+/* "Join meet" button takes the card colour; dark text on yellow, white on the rest */
 .mm-btn.accent {
-    background: linear-gradient(135deg, var(--c), var(--c2));
+    background: linear-gradient(135deg, var(--c1), var(--c2));
     border-color: transparent;
-    color: #fff;
+    color: var(--on, #fff);
 }
 
 .mm-btn.accent:hover:not(:disabled) {
@@ -1047,17 +1030,17 @@
 
 /* Popup */
 .mm-modal-head {
-    background: linear-gradient(135deg, var(--c), var(--c2));
+    background: linear-gradient(135deg, var(--c1), var(--c2));
 }
 
 .mm-modal-head h2 {
-    color: #fff;
+    color: var(--on, #fff);
 }
 
 .mm-modal-head .mm-badge.dark {
-    background: #fde047;
-    border-color: #fde047;
-    color: var(--ink);
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #fde047;
 }
 
 .mm-facts div {
@@ -1066,60 +1049,405 @@
 }
 
 .mm-avatar {
-    background: linear-gradient(135deg, var(--c), var(--c2));
-    color: #fff;
+    background: linear-gradient(135deg, var(--c1), var(--c2));
+    color: var(--on, #fff);
 }
 
 .mm-agenda li::marker {
-    color: var(--c);
+    color: var(--cd, var(--c));
 }
 
 /* Calendar */
 .mm-calendar {
-    border-top: 6px solid #7c3aed;
+    border-top: 6px solid var(--y);
 }
 
 .mm-cal-grid button.has {
-    background: #ede9fe;
-    color: #5b21b6;
+    background: var(--y-soft);
+    color: #854d0e;
 }
 
 .mm-cal-grid button.replied {
-    background: #bbf7d0;
-    color: #166534;
+    background: var(--y);
+    color: var(--ink);
 }
 
 .mm-cal-grid button.today {
     background: #fde047;
-    border-color: #f59e0b;
+    border-color: var(--ink);
     color: var(--ink);
     font-weight: 800;
 }
 
 .mm-cal-grid button.selected {
-    background: #7c3aed;
-    border-color: #7c3aed;
-    color: #fff;
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--y);
 }
 
 .mm-legend i.has {
-    background: #ede9fe;
-    border-color: #8b5cf6;
+    background: var(--y-soft);
+    border-color: var(--y-dark);
 }
 
 .mm-legend i.replied {
-    background: #86efac;
+    background: var(--y);
 }
 
 .mm-legend i.today {
     background: #fde047;
-    border-color: #f59e0b;
+    border-color: var(--ink);
+}
+
+/* Header size */
+.mm-hero {
+    padding: 26px 28px;
+    gap: 16px;
+    border-radius: 18px;
+}
+
+.mm-hero h1 {
+    font-size: 26px;
+    margin: 4px 0;
+}
+
+.mm-next {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: center;
+    column-gap: 20px;
+    row-gap: 0;
+    min-width: 0;
+    padding: 10px 14px;
+    border-radius: 14px;
+}
+
+.mm-next> :not(.mm-actions) {
+    grid-column: 1;
+}
+
+.mm-next .mm-actions {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    margin-top: 0;
+}
+
+/* Stat cards: label on top, big number, dark icon box, yellow bar below */
+.mm-stat {
+    position: relative;
+    overflow: hidden;
+    justify-content: space-between;
+    min-height: 120px;
+    padding: 20px;
+    background: #fff;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+}
+
+.mm-stat>div {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.mm-stat small {
+    order: -1;
+    color: #52525b;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+}
+
+.mm-stat b {
+    font-size: 38px;
+    font-weight: 800;
+}
+
+.mm-stat>span {
+    order: 1;
+    flex: 0 0 54px;
+    height: 54px;
+    font-size: 0;
+    background: #3f3f46;
+}
+
+.mm-stat>span::before {
+    content: "";
+    width: 28px;
+    height: 28px;
+    background: #fff;
+    -webkit-mask: var(--icon) center / contain no-repeat;
+    mask: var(--icon) center / contain no-repeat;
+}
+
+.mm-stat.t-yellow {
+    --icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Crect%20x%3D%273%27%20y%3D%275%27%20width%3D%2718%27%20height%3D%2716%27%20rx%3D%272%27/%3E%3Cpath%20d%3D%27M3%2010h18M8%203v4M16%203v4%27/%3E%3C/svg%3E");
+}
+
+.mm-stat.t-violet {
+    --icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712%27%20r%3D%279%27/%3E%3Cpath%20d%3D%27M12%207v5l3%202%27/%3E%3C/svg%3E");
+}
+
+.mm-stat.t-green {
+    --icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M7%203h10l-3%207h-4z%27/%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2715%27%20r%3D%276%27/%3E%3Cpath%20d%3D%27M12%2013v4%27/%3E%3C/svg%3E");
+}
+
+.mm-stat.t-coral {
+    --icon: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M4%205h16v11H9l-5%204z%27/%3E%3Cpath%20d%3D%27M9%2010.5h6%27/%3E%3C/svg%3E");
+}
+
+.mm-stat::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 30%;
+    height: 5px;
+    background: linear-gradient(90deg, #fde047, #f59e0b);
+}
+
+/* Calendar: a little bigger and a little lower */
+@media (min-width: 921px) {
+    .mm-layout {
+        grid-template-columns: minmax(0, 1fr) 370px;
+    }
+
+    .mm-calendar {
+        margin-top: 24px;
+        padding: 22px;
+    }
+}
+
+.mm-cal-head h2 {
+    font-size: 17px;
+}
+
+.mm-weekday {
+    font-size: 12px;
+    padding: 8px 0;
+}
+
+.mm-cal-grid {
+    row-gap: 8px;
+}
+
+.mm-cal-grid button {
+    font-size: 14px;
+}
+
+/* Banner: golden gradient, date pill, bold heading */
+.mm .mm-hero {
+    background: linear-gradient(110deg, #ffd52e 0%, #fdca30 55%, #f8b62b 100%);
+    padding: 22px 26px;
+    border-radius: 24px;
+}
+
+.mm .mm-hero::before,
+.mm .mm-hero::after {
+    display: none;
+}
+
+.mm .mm-today {
+    display: inline-block;
+    background: #fff;
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.mm .mm-today::before {
+    content: "📅 ";
+}
+
+.mm .mm-hero h1 {
+    font-size: 28px;
+    font-weight: 800;
+    margin: 8px 0 4px;
+}
+
+/* Former yellow buttons: black with white text */
+.mm .mm-btn.primary,
+.mm .mm-btn.accent {
+    background: #0a0a0a;
+    border-color: #0a0a0a;
+    color: #fff;
+}
+
+.mm .mm-btn.primary:hover:not(:disabled),
+.mm .mm-btn.accent:hover:not(:disabled) {
+    background: #3f3f46;
+    border-color: #3f3f46;
+}
+
+/* Four stat cards: slide in one after another, lift on hover */
+.mm .mm-stat {
+    animation: mm-rise .5s ease-out backwards;
+    transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+}
+
+.mm .mm-stat:nth-child(2) {
+    animation-delay: .1s;
+}
+
+.mm .mm-stat:nth-child(3) {
+    animation-delay: .2s;
+}
+
+.mm .mm-stat:nth-child(4) {
+    animation-delay: .3s;
+}
+
+.mm .mm-stat:hover {
+    transform: translateY(-6px);
+    border-color: var(--y);
+    box-shadow: 0 16px 32px rgba(234, 179, 8, .22);
+}
+
+.mm .mm-stat>span {
+    transition: transform .25s ease, background-color .25s ease;
+}
+
+.mm .mm-stat:hover>span {
+    transform: scale(1.1);
+    background: #0a0a0a;
+}
+
+.mm .mm-stat::after {
+    transition: width .35s ease;
+}
+
+.mm .mm-stat:hover::after {
+    width: 100%;
+}
+
+@keyframes mm-rise {
+    from {
+        opacity: 0;
+        transform: translateY(16px);
+    }
 }
 
 @media (max-width: 560px) {
+    .mm .mm-hero {
+        padding: 18px;
+    }
+
+    .mm .mm-hero h1 {
+        font-size: 23px;
+    }
+}
+
+/* Tabs (Upcoming, Availability, History): black and white */
+.mm .mm-tabs {
+    background: #fff;
+    border-color: #e4e4e7;
+}
+
+.mm .mm-tabs button.on {
+    background: #0a0a0a;
+    color: #fff;
+}
+
+.mm .mm-tabs em {
+    background: #f4f4f5;
+    color: #0a0a0a;
+}
+
+.mm .mm-tabs button.on em {
+    background: #fff;
+}
+
+/* Icons centred in their boxes */
+.mm .mm-stat>span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Taller banner */
+.mm .mm-hero {
+    padding-top: 34px;
+    padding-bottom: 34px;
+}
+
+/* Calendar colour indications: light green = awaiting, blue = responded,
+   yellow = past, black ring = today */
+.mm .mm-cal-grid button {
+    border-radius: 50%;
+}
+
+.mm .mm-cal-grid button.today {
+    background: transparent;
+    border-color: #0a0a0a;
+    color: var(--ink);
+}
+
+.mm .mm-cal-grid button.has {
+    background: #86efac;
+    color: var(--ink);
+}
+
+.mm .mm-cal-grid button.replied {
+    background: #2563eb;
+    color: #fff;
+}
+
+.mm .mm-cal-grid button.done {
+    background: #facc15;
+    color: var(--ink);
+}
+
+.mm .mm-cal-grid button.today.has {
+    box-shadow: inset 0 0 0 2px #fff;
+}
+
+.mm .mm-cal-grid button.selected {
+    background: #0a0a0a;
+    border-color: #0a0a0a;
+    color: #fff;
+    box-shadow: inset 0 0 0 2px #fff;
+}
+
+.mm .mm-legend i {
+    width: 10px;
+    height: 10px;
+    border: 0;
+    border-radius: 50%;
+}
+
+.mm .mm-legend i.done {
+    background: #facc15;
+}
+
+.mm .mm-legend i.replied {
+    background: #2563eb;
+}
+
+.mm .mm-legend i.has {
+    background: #86efac;
+}
+
+.mm .mm-legend i.today {
+    background: #fff;
+    border: 2px solid #0a0a0a;
+}
+
+@media (max-width: 560px) {
+    .mm-next {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .mm-next .mm-actions {
+        grid-column: 1;
+        grid-row: auto;
+        margin-top: 8px;
+    }
+
     .mm-stat {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 8px;
+        min-height: 0;
+        padding: 14px;
     }
 }

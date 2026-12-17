@@ -114,23 +114,130 @@ const protect = async (req, res, next) => {
   }
 };
 
-const adminOnly = (req, res, next) => {
-  if (!req.user) {
-    return res.status(403).json({ success: false, message: "Admin authorization required." });
-  }
-  const role = (req.user.role || "").toLowerCase();
-  const email = (req.user.email || "").toLowerCase();
-  if (
+const isAdminUser = (user) => {
+  if (!user) return false;
+  const role = (user.role || "").toLowerCase();
+  const email = (user.email || "").toLowerCase();
+  return (
     role === "admin" ||
     role === "administrator" ||
     role.includes("admin") ||
     email === "admin@maatram.org" ||
     email.includes("admin") ||
-    req.user.id === "ADMIN001"
-  ) {
+    user.id === "ADMIN001"
+  );
+};
+
+const isAssignedAlumniToEvent = (user, event) => {
+  if (!user || !event) return false;
+  const role = (user.role || "").toLowerCase();
+  if (role !== "alumni") return false;
+
+  const userIds = [user._id, user.id, user.applicationId]
+    .filter(Boolean)
+    .map((v) => String(v).trim().toLowerCase());
+  const userEmail = (user.email || "").trim().toLowerCase();
+  const userName = (user.fullName || user.name || "").trim().toLowerCase();
+
+  // 1. Check event.assignedAlumniList
+  if (Array.isArray(event.assignedAlumniList)) {
+    const matched = event.assignedAlumniList.some((item) => {
+      if (!item) return false;
+      const itemId = item.alumniId ? String(item.alumniId).trim().toLowerCase() : "";
+      const itemEmail = (item.email || "").trim().toLowerCase();
+      const itemName = (item.name || "").trim().toLowerCase();
+      return (
+        (itemId && userIds.includes(itemId)) ||
+        (itemEmail && userEmail && itemEmail === userEmail) ||
+        (itemName && userName && itemName === userName)
+      );
+    });
+    if (matched) return true;
+  }
+
+  // 2. Check event.assignedAlumni display string (e.g. "Sundar R (Senior SDE @ Zoho)")
+  const assignedStr = (event.assignedAlumni || "").trim().toLowerCase();
+  if (assignedStr && assignedStr !== "unassigned") {
+    if (userEmail && assignedStr.includes(userEmail)) return true;
+    if (userName && (assignedStr === userName || assignedStr.startsWith(`${userName} (`) || assignedStr.includes(userName))) {
+      return true;
+    }
+  }
+
+  // 3. Check user.assignedWorks / user.assignedEvent
+  const eventIds = [event._id, event.id].filter(Boolean).map((v) => String(v).trim().toLowerCase());
+  const eventTitle = (event.title || "").trim().toLowerCase();
+
+  if (Array.isArray(user.assignedWorks)) {
+    const matchedWork = user.assignedWorks.some((w) => {
+      if (!w) return false;
+      const wId = w.eventId ? String(w.eventId).trim().toLowerCase() : "";
+      const wTitle = (w.eventTitle || "").trim().toLowerCase();
+      return (wId && eventIds.includes(wId)) || (wTitle && eventTitle && wTitle === eventTitle);
+    });
+    if (matchedWork) return true;
+  }
+
+  if (user.assignedEvent && eventTitle) {
+    if (String(user.assignedEvent).trim().toLowerCase() === eventTitle) return true;
+  }
+
+  return false;
+};
+
+const adminOnly = (req, res, next) => {
+  if (!req.user) {
+    return res.status(403).json({ success: false, message: "Admin authorization required." });
+  }
+  if (isAdminUser(req.user)) {
     return next();
   }
   return res.status(403).json({ success: false, message: "Admin authorization restricted. Only administrators have access." });
 };
 
-module.exports = { protect, adminOnly, JWT_SECRET };
+const eventManagerOrAdmin = async (req, res, next) => {
+  if (!req.user) {
+    return res.status(403).json({ success: false, message: "Authorization required." });
+  }
+  if (isAdminUser(req.user)) {
+    return next();
+  }
+  const role = (req.user.role || "").toLowerCase();
+  if (role !== "alumni") {
+    return res.status(403).json({
+      success: false,
+      message: "Access restricted. Only Admins or assigned Alumni Supervisors can manage events.",
+    });
+  }
+
+  const eventId = req.params.id || req.params.eventId;
+  if (!eventId) {
+    return res.status(400).json({ success: false, message: "Event ID is required." });
+  }
+
+  try {
+    const event = await Storage.getEventById(eventId);
+    if (!event) {
+      return res.status(404).json({ success: false, message: "Event not found." });
+    }
+    if (isAssignedAlumniToEvent(req.user, event)) {
+      req.assignedEvent = event;
+      return next();
+    }
+    return res.status(403).json({
+      success: false,
+      message: "Access denied. You are only authorized to manage events assigned to you.",
+    });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+module.exports = {
+  protect,
+  adminOnly,
+  eventManagerOrAdmin,
+  isAdminUser,
+  isAssignedAlumniToEvent,
+  JWT_SECRET,
+};

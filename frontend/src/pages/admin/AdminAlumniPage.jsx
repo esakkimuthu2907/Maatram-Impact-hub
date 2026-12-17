@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { useApp } from "../../context/AppContext";
 import { adminAPI } from "../../api/adminAPI";
+import { eventsAPI } from "../../api/eventsAPI";
 import authService from "../../services/authService";
 import "./AdminAlumniPage.css";
 
@@ -174,19 +175,44 @@ export default function AdminAlumniPage() {
     }
 
     const todayDate = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+    const matchedOpp = opportunities.find((o) => o.title === targetEvent);
+    const matchedEventId = matchedOpp ? matchedOpp.id || matchedOpp._id : null;
     try {
       await adminAPI.assignWork(assignModal.id, {
+        eventId: matchedEventId,
         targetEvent,
         targetRole,
         targetDate: todayDate,
         targetDesc,
       });
 
-      // Sync to opportunity if matched
-      const matchedOpp = opportunities.find((o) => o.title === targetEvent);
-      if (matchedOpp) {
-        updateOpportunity(matchedOpp.id || matchedOpp._id, {
-          assignedAlumni: `${assignModal.fullName} (${targetRole} @ ${assignModal.company})`,
+      // Sync to opportunity & backend event so Alumni Supervisor gets full RBAC access
+      if (matchedOpp && matchedEventId) {
+        const displayStr = `${assignModal.fullName} (${targetRole} @ ${assignModal.company})`;
+        const existingList = Array.isArray(matchedOpp.assignedAlumniList) ? matchedOpp.assignedAlumniList : [];
+        const alreadyIn = existingList.some(
+          (item) => String(item.alumniId || "") === String(assignModal.id) || (item.email || "").toLowerCase() === (assignModal.email || "").toLowerCase()
+        );
+        const updatedList = alreadyIn
+          ? existingList
+          : [
+              ...existingList,
+              {
+                alumniId: assignModal.id,
+                name: assignModal.fullName,
+                email: assignModal.email,
+                role: targetRole,
+              },
+            ];
+        try {
+          await eventsAPI.update(matchedEventId, {
+            assignedAlumni: displayStr,
+            assignedAlumniList: updatedList,
+          });
+        } catch (_) {}
+        updateOpportunity(matchedEventId, {
+          assignedAlumni: displayStr,
+          assignedAlumniList: updatedList,
         });
       }
 

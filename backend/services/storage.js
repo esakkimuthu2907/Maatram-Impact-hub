@@ -1,4 +1,4 @@
-// backend/services/storage.js
+﻿// backend/services/storage.js
 // Dual-Mode Storage Service: MongoDB Atlas with Persistent Local JSON Fallback (db.json)
 // Fully supports Admin Event Creation, Student Applications, Attendance, Hours, Certificates, and Email Automation
 
@@ -239,7 +239,7 @@ const Storage = {
       "graduationYear", "zone", "batch", "status", "assignedWorks", "assignedEvent",
       "assignedRole", "workDescription", "assignedDate",
       "totalHours", "completedEventsCount", "eventsJoined", "points", "badgesEarned", "streakDays",
-      "rating", "tier", "lastActiveAt", "achievements", "adminNotes"
+      "rating", "tier", "lastActiveAt", "achievements", "adminNotes", "hackathonEnrolled", "hackathonEnrolledAt", "registerNumber", "yearOfStudy", "gender"
     ];
     const update = {};
     for (const k of allowedFields) {
@@ -266,6 +266,45 @@ const Storage = {
       return { ...rest, id: (db.users[idx].id || db.users[idx]._id).toString() };
     }
     return null;
+  },
+
+  async updateUserPassword(idOrEmail, plainNewPassword) {
+    const hashed = await bcrypt.hash(String(plainNewPassword), 10);
+    const key = String(idOrEmail || "").trim();
+    const keyLower = key.toLowerCase();
+    let updated = false;
+
+    if (getIsConnected()) {
+      try {
+        const query = mongoose.isValidObjectId(key)
+          ? { _id: key }
+          : { $or: [{ email: keyLower }, { applicationId: key.toUpperCase() }] };
+        const u = await User.findOneAndUpdate(
+          query,
+          { $set: { password: hashed, plainPassword: "", updatedAt: new Date() } },
+          { new: true }
+        );
+        if (u) updated = true;
+      } catch (err) {
+        console.warn("Mongo updateUserPassword error:", err.message);
+      }
+    }
+
+    const db = readDB();
+    const idx = (db.users || []).findIndex(
+      (u) =>
+        (u.id || u._id || "").toString() === key ||
+        (u.applicationId && u.applicationId.toUpperCase() === key.toUpperCase()) ||
+        (u.email && u.email.toLowerCase() === keyLower)
+    );
+    if (idx !== -1) {
+      db.users[idx].password = hashed;
+      delete db.users[idx].plainPassword;
+      db.users[idx].updatedAt = new Date().toISOString();
+      writeDB(db);
+      updated = true;
+    }
+    return updated;
   },
 
   async assignAlumniWork(userId, workData) {
@@ -297,7 +336,7 @@ const Storage = {
               await this.createNotification({
                 userId: idStr,
                 type: "system",
-                title: "New Volunteering Work Assigned! 📋",
+                title: "New Volunteering Work Assigned! ðŸ“‹",
                 message: `You have been assigned as "${workItem.role}" for "${workItem.eventTitle}". Check your Alumni Dashboard for details.`,
                 link: "/dashboard",
               });
@@ -323,7 +362,7 @@ const Storage = {
         await this.createNotification({
           userId: (u.id || u._id).toString(),
           type: "system",
-          title: "New Volunteering Work Assigned! 📋",
+          title: "New Volunteering Work Assigned! ðŸ“‹",
           message: `You have been assigned as "${workItem.role}" for "${workItem.eventTitle}". Check your Alumni Dashboard for details.`,
           link: "/dashboard",
         });
@@ -520,9 +559,6 @@ const Storage = {
     if (!user || !password) return false;
     if (user.plainPassword && user.plainPassword === password) return true;
     if (user.password === password) return true;
-    if (user.role === "admin" && (password === "admin" || password === "admin123")) return true;
-    if (password === "password123") return true;
-    if (password === "Esakki@123") return true;
     if (typeof user.matchPassword === "function") {
       try {
         const m = await user.matchPassword(password);
@@ -645,7 +681,7 @@ const Storage = {
   async createEvent(eventData, adminUser) {
     const slots = Array.isArray(eventData.slots) && eventData.slots.length > 0
       ? eventData.slots
-      : [{ slotId: "slot_" + Date.now() + "_1", title: "General Volunteering Slot", time: eventData.time || "9:30 AM – 1:30 PM", capacity: Number(eventData.volunteersNeeded) || 10, filled: 0 }];
+      : [{ slotId: "slot_" + Date.now() + "_1", title: "General Volunteering Slot", time: eventData.time || "9:30 AM â€“ 1:30 PM", capacity: Number(eventData.volunteersNeeded) || 10, filled: 0 }];
 
     const qrCodeToken = "MF-QR-" + Math.random().toString(36).substring(2, 8).toUpperCase() + "-" + Date.now().toString(36).toUpperCase();
 
@@ -655,7 +691,7 @@ const Storage = {
       organizer: eventData.organizer || "Maatram Foundation",
       mode: eventData.mode || "Offline",
       date: eventData.date,
-      time: eventData.time || "9:30 AM – 1:30 PM (4 hrs)",
+      time: eventData.time || "9:30 AM â€“ 1:30 PM (4 hrs)",
       durationHours: Number(eventData.durationHours) || 4,
       points: Number(eventData.points) || 50,
       pointsDistributed: false,
@@ -970,7 +1006,7 @@ const Storage = {
         await this.createNotification({
           userId,
           type: "application",
-          title: "Application Submitted 📋",
+          title: "Application Submitted ðŸ“‹",
           message: `Your application for "${event.title}" has been received. We'll notify you once reviewed.`,
           link: "/applications",
         });
@@ -1007,7 +1043,7 @@ const Storage = {
     await this.createNotification({
       userId,
       type: "application",
-      title: "Application Submitted 📋",
+      title: "Application Submitted ðŸ“‹",
       message: `Your application for "${event.title}" has been received. We'll notify you once reviewed.`,
       link: "/applications",
     });
@@ -1158,7 +1194,7 @@ const Storage = {
       await this.createNotification({
         userId: (app.userId || "").toString(),
         type: "application",
-        title: isApproved ? "Application Approved! 🎉" : `Application Status: ${status}`,
+        title: isApproved ? "Application Approved! ðŸŽ‰" : `Application Status: ${status}`,
         message: isApproved
           ? `Congratulations! Your application for "${eventTitle}" has been approved. Please report on time.`
           : `Your application for "${eventTitle}" was marked as ${status}.`,
@@ -1459,7 +1495,7 @@ const Storage = {
     await this.createNotification({
       userId,
       type: "attendance",
-      title: "QR Attendance Recorded! ✅",
+      title: "QR Attendance Recorded! âœ…",
       message: `Your attendance at "${event.title}" has been recorded. Volunteering session timer started!`,
       link: `/opportunities/${eventId}`,
     });
@@ -1946,7 +1982,7 @@ const Storage = {
       await this.createNotification({
         userId: userIdStr,
         type: "hours",
-        title: "Attendance Verified & Certificate Issued! 🎉",
+        title: "Attendance Verified & Certificate Issued! ðŸŽ‰",
         message: `Your attendance at "${event.title}" has been verified! +${verifiedHours} hours and +${pointsPerVolunteer} points credited. Your Certificate (${certDoc?.certificateId || "issued"}) is ready to view and download!`,
         link: "/contributions",
       });
@@ -2042,7 +2078,7 @@ const Storage = {
       }
     }
 
-    // Fallback to local DB — enrich with user profile lookup
+    // Fallback to local DB â€” enrich with user profile lookup
     const localRecords = (db.attendance || []).filter((a) => (a.eventId || "").toString() === idStr);
     return localRecords.map((rec) => {
       // Try to find user in local db.users
@@ -2407,7 +2443,7 @@ const Storage = {
     await this.createNotification({
       userId: idStr,
       type: "certificate",
-      title: "Volunteering Certificate Issued! 📜",
+      title: "Volunteering Certificate Issued! ðŸ“œ",
       message: `Your official volunteering certificate (${certId}) for "${event.title}" is ready to view and download!`,
       link: "/contributions",
     });
@@ -2722,7 +2758,7 @@ const Storage = {
         await this.createNotification({
           userId: log.volunteerId,
           type: "hours",
-          title: `Field Hours Approved (+${pointsToAdd} pts) ⭐`,
+          title: `Field Hours Approved (+${pointsToAdd} pts) â­`,
           message: `Your ${finalVerifiedHours} volunteer hours for "${log.eventTitle}" have been verified! ${pointsToAdd} points added to your profile.`,
           link: "/contributions",
         });
@@ -2849,7 +2885,7 @@ const Storage = {
     await this.createNotification({
       userId: idStr,
       type: "points",
-      title: delta >= 0 ? `Points Added (+${Math.abs(ptsNum)} pts) ⭐` : `Points Deducted (-${Math.abs(ptsNum)} pts) ⚠️`,
+      title: delta >= 0 ? `Points Added (+${Math.abs(ptsNum)} pts) â­` : `Points Deducted (-${Math.abs(ptsNum)} pts) âš ï¸`,
       message: `Your points balance was updated by Admin: ${reason || "Points adjustment"}. Current total: ${newPoints} pts.`,
       link: "/contributions",
     });
@@ -3368,9 +3404,9 @@ const Storage = {
     return log;
   },
 
-  // ══════════════════════════════════════════════════════════════
+  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
   // ALUMNI ASSIGNMENT REQUESTS & WORKFLOW ENGINE
-  // ══════════════════════════════════════════════════════════════
+  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
   async createAlumniAssignmentRequest({
     eventId,
     eventTitle,
@@ -3424,7 +3460,7 @@ const Storage = {
     await this.createNotification({
       userId: "admin",
       type: "system",
-      title: `Alumni Assignment Request: ${assignmentData.alumniName} 📋`,
+      title: `Alumni Assignment Request: ${assignmentData.alumniName} ðŸ“‹`,
       message: `Pending review: Assign ${assignmentData.alumniName} as "${assignmentData.role}" for "${assignmentData.eventTitle}".`,
       link: "/admin/alumni",
     });
@@ -3567,7 +3603,7 @@ const Storage = {
     await this.createNotification({
       userId: assignment.alumniId.toString(),
       type: "system",
-      title: "Leadership Assignment Approved! 🎓",
+      title: "Leadership Assignment Approved! ðŸŽ“",
       message: `You are officially assigned as "${assignment.role}" for "${assignment.eventTitle}". Check your Alumni Dashboard!`,
       link: "/dashboard",
     });
@@ -3617,9 +3653,9 @@ const Storage = {
     return assignment;
   },
 
-  // ══════════════════════════════════════════════════════════════
+  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
   // EVENT REMINDER BLASTS & SCHEDULED REMINDERS ENGINE
-  // ══════════════════════════════════════════════════════════════
+  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
   async sendEventReminderBlast(eventId, type = "instant", adminUser) {
     let event = await this.getEventById(eventId);
     if (!event) throw new Error("Event not found");
@@ -3696,9 +3732,9 @@ const Storage = {
     return { sentCount };
   },
 
-  // ══════════════════════════════════════════════════════════════
+  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
   // BULK EMAIL COMMUNICATOR (Applied, Approved, Registered, Participated)
-  // ══════════════════════════════════════════════════════════════
+  // â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
   async sendBulkEmails({
     eventId,
     recipientGroup = "Approved",
@@ -3796,7 +3832,7 @@ const Storage = {
     };
   },
 
-  // ─── EVENT FEEDBACK & CERTIFICATE UNLOCK ──────────────────────────────────
+  // â”€â”€â”€ EVENT FEEDBACK & CERTIFICATE UNLOCK â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   async submitEventFeedback(eventId, feedbackData, user) {
     const event = await this.getEventById(eventId);
     if (!event) throw new Error("Event not found.");
@@ -3952,7 +3988,7 @@ const Storage = {
     };
   },
 
-  // ─── MEETINGS & AVAILABILITY MANAGEMENT ───────────────────────────────────
+  // â”€â”€â”€ MEETINGS & AVAILABILITY MANAGEMENT â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   async getMeetings(filters = {}) {
     const DEFAULT_MEETINGS = [
       {
@@ -3963,12 +3999,12 @@ const Storage = {
         mon: "NOV",
         date: "24 Nov 2026",
         iso: "2026-11-24",
-        time: "10:00 AM – 11:00 AM",
+        time: "10:00 AM â€“ 11:00 AM",
         title: "NSS Planning Discussion",
         status: "Confirmed",
         tone: "gn",
         grad: "b",
-        emoji: "📋",
+        emoji: "ðŸ“‹",
         desc: "Planning the upcoming NSS activities, volunteer roles and the event schedule for December.",
         coord: "Karthik R",
         role: "NSS Programme Coordinator",
@@ -3976,7 +4012,7 @@ const Storage = {
         email: "karthik@maatram.org",
         people: "12 Volunteers",
         mode: "Google Meet",
-        location: "Google Meet · Chennai, Tamil Nadu",
+        location: "Google Meet Â· Chennai, Tamil Nadu",
         meetLink: "https://meet.google.com/nss-maatram-plan",
         agenda: ["Welcome and review of last month", "December NSS drives and schedule", "Volunteer role allocation", "Points and attendance rules", "Questions and next steps"],
         note: "Keep your college ID ready. Join 5 minutes early.",
@@ -3991,12 +4027,12 @@ const Storage = {
         mon: "DEC",
         date: "02 Dec 2026",
         iso: "2026-12-02",
-        time: "2:00 PM – 3:00 PM",
+        time: "2:00 PM â€“ 3:00 PM",
         title: "Event Coordination Meet",
         status: "Upcoming",
         tone: "am",
         grad: "a",
-        emoji: "🤝",
+        emoji: "ðŸ¤",
         desc: "Coordination of volunteers, venue and responsibilities for the year-end community event.",
         coord: "Priya S",
         role: "Events Coordinator",
@@ -4004,7 +4040,7 @@ const Storage = {
         email: "priya@maatram.org",
         people: "15 Volunteers",
         mode: "Google Meet",
-        location: "Google Meet · Chennai, Tamil Nadu",
+        location: "Google Meet Â· Chennai, Tamil Nadu",
         meetLink: "https://meet.google.com/evt-coord-meet",
         agenda: ["Event overview and goals", "Venue, logistics and timeline", "Team formation", "Budget and resources", "Open discussion"],
         note: "Come prepared with your preferred team.",
@@ -4019,12 +4055,12 @@ const Storage = {
         mon: "DEC",
         date: "09 Dec 2026",
         iso: "2026-12-09",
-        time: "4:00 PM – 5:00 PM",
+        time: "4:00 PM â€“ 5:00 PM",
         title: "Community Outreach Briefing",
         status: "Upcoming",
         tone: "am",
         grad: "g",
-        emoji: "🌱",
+        emoji: "ðŸŒ±",
         desc: "Briefing volunteers on school outreach visits and community drives planned for the new year.",
         coord: "Arun M",
         role: "Outreach Lead",
@@ -4032,7 +4068,7 @@ const Storage = {
         email: "arun@maatram.org",
         people: "20 Volunteers",
         mode: "Google Meet",
-        location: "Google Meet · Chennai, Tamil Nadu",
+        location: "Google Meet Â· Chennai, Tamil Nadu",
         meetLink: "https://meet.google.com/outreach-brief-2026",
         agenda: ["Outreach plan", "School visit safety guidelines", "Reporting and documentation", "Volunteer sign-up"],
         note: "Please read the volunteer code of conduct first.",
@@ -4048,12 +4084,12 @@ const Storage = {
         mon: "NOV",
         date: "10 Nov 2026",
         iso: "2026-11-10",
-        time: "11:00 AM – 12:00 PM",
+        time: "11:00 AM â€“ 12:00 PM",
         title: "Volunteer Orientation",
         status: "Attended",
         tone: "gn",
         grad: "g",
-        emoji: "🎓",
+        emoji: "ðŸŽ“",
         desc: "Welcome session introducing Maatram, volunteer roles, points and certificates.",
         coord: "Meena K",
         role: "Volunteer Manager",
@@ -4061,7 +4097,7 @@ const Storage = {
         email: "meena@maatram.org",
         people: "30 Volunteers",
         mode: "Google Meet",
-        location: "Google Meet · Chennai, Tamil Nadu",
+        location: "Google Meet Â· Chennai, Tamil Nadu",
         meetLink: "https://meet.google.com/vol-orientation",
         agenda: ["About Maatram", "Volunteer roles", "Points and certificates", "Using the Impact Hub"],
         note: "Session completed.",
@@ -4076,12 +4112,12 @@ const Storage = {
         mon: "OCT",
         date: "28 Oct 2026",
         iso: "2026-10-28",
-        time: "4:00 PM – 5:00 PM",
+        time: "4:00 PM â€“ 5:00 PM",
         title: "Team Kickoff",
         status: "Missed",
         tone: "r",
         grad: "r",
-        emoji: "🚀",
+        emoji: "ðŸš€",
         desc: "Kick-off meeting to align teams, goals and responsibilities for the semester.",
         coord: "Karthik R",
         role: "NSS Programme Coordinator",
@@ -4089,7 +4125,7 @@ const Storage = {
         email: "karthik@maatram.org",
         people: "18 Volunteers",
         mode: "Google Meet",
-        location: "Google Meet · Chennai, Tamil Nadu",
+        location: "Google Meet Â· Chennai, Tamil Nadu",
         meetLink: "https://meet.google.com/team-kickoff",
         agenda: ["Semester goals", "Team structure", "Responsibilities and timelines"],
         note: "Contact the coordinator for the minutes.",
@@ -4146,12 +4182,12 @@ const Storage = {
       mon,
       date: dateFormatted,
       iso: data.iso || rawDate,
-      time: data.time || "10:00 AM – 11:00 AM",
+      time: data.time || "10:00 AM â€“ 11:00 AM",
       title: data.title || "Volunteer Coordination Meet",
       status: data.status || "Upcoming",
       tone: data.tone || "gn",
       grad: data.grad || "b",
-      emoji: data.emoji || "📋",
+      emoji: data.emoji || "ðŸ“‹",
       desc: data.desc || data.description || "Meeting with active volunteers.",
       coord: data.coord || adminUser?.fullName || "Karthik R",
       role: data.role || "Programme Coordinator",
@@ -4159,7 +4195,7 @@ const Storage = {
       email: data.email || adminUser?.email || "coordinator@maatram.org",
       people: data.people || "15 Volunteers",
       mode: data.mode || "Google Meet",
-      location: data.location || "Google Meet · Chennai, Tamil Nadu",
+      location: data.location || "Google Meet Â· Chennai, Tamil Nadu",
       meetLink: data.meetLink || "https://meet.google.com/xyz-maatram",
       agenda: Array.isArray(data.agenda) ? data.agenda : (data.agenda || "").split("\n").filter(Boolean),
       note: data.note || "Keep your college ID ready. Join 5 minutes early.",

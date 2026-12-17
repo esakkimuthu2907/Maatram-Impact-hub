@@ -143,8 +143,12 @@
   background: #ffffff;
 }
 
-/* ONLY THIS AREA SCROLLS */
+/* ONLY THIS AREA SCROLLS
+   (position: relative makes it the anchor for the Opportunities button,
+   so the button scrolls together with the form) */
 .login-scroll {
+  position: relative;
+
   width: 100%;
   height: 100%;
 
@@ -812,7 +816,7 @@
 
 /* =========================================
    TOP BUTTON — Volunteering Opportunities
-   (stays pinned while the form scrolls)
+   (sits inside .login-scroll, so it scrolls with the form)
 ========================================= */
 
 .login-top-link {

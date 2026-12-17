@@ -57,12 +57,13 @@ const SAMPLE_MEETINGS = [
 const EXTRA_SLOTS = ["11:30 AM – 12:30 PM", "3:00 PM – 4:00 PM", "5:00 PM – 6:00 PM"];
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-// Each category keeps one colour theme everywhere (cards, forms, popup)
+// Each category keeps one colour theme everywhere (cards, forms, popup).
+// Blue has been replaced by yellow.
 const THEMES = {
-  nss: ["blue", "📋"], events: ["violet", "🎉"], outreach: ["green", "🌱"],
+  nss: ["yellow", "📋"], events: ["violet", "🎉"], outreach: ["green", "🌱"],
   orientation: ["teal", "🎓"], kickoff: ["coral", "🚀"],
 };
-const FALLBACK_THEMES = [["blue", "📌"], ["violet", "✨"], ["green", "🤝"], ["teal", "💡"], ["coral", "📣"]];
+const FALLBACK_THEMES = [["yellow", "📌"], ["violet", "✨"], ["green", "🤝"], ["teal", "💡"], ["coral", "📣"]];
 
 function themeOf(tag) {
   const name = String(tag).toLowerCase();
@@ -191,7 +192,7 @@ function MeetingCard({ m, past, now, response, onView, onRespond }) {
   const soon = !past && relativeDay(m, now);
   const theme = themeOf(m.tag);
   return (
-    <article className={`mm-card ${theme.className}`}>
+    <article className={`mm-card ${theme.className} ${past ? "is-past" : ""}`}>
       <div className="mm-cover">
         <div className="mm-date">
           <b>{m.dateObj ? pad(m.dateObj.getDate()) : "--"}</b>
@@ -438,10 +439,13 @@ function CalendarWidget({ meetings, responses, now, selected, onSelect }) {
         {Array.from({ length }, (_, i) => {
           const key = toKey(new Date(year, mon, i + 1));
           const items = byDay[key] || [];
-          const replied = items.some((m) => responses[m.key]);
+          const open = items.filter((m) => !isPast(m, now));
+          const done = items.length > 0 && open.length === 0;
+          const replied = open.length > 0 && open.every((m) => responses[m.key]);
           const cls = [
             items.length && "has",
             replied && "replied",
+            done && "done",
             key === todayKey && "today",
             key === selected && "selected",
           ].filter(Boolean).join(" ");
@@ -460,8 +464,9 @@ function CalendarWidget({ meetings, responses, now, selected, onSelect }) {
         })}
       </div>
       <div className="mm-legend">
-        <span><i className="has" />Meeting</span>
+        <span><i className="done" />Past</span>
         <span><i className="replied" />Responded</span>
+        <span><i className="has" />Awaiting response</span>
         <span><i className="today" />Today</span>
       </div>
     </aside>
@@ -490,8 +495,37 @@ export default function StudentMeetingsPage() {
     setLoading(true);
     try {
       const res = await meetingsAPI.getAll();
-      if (!res.data?.success || !Array.isArray(res.data.data)) throw new Error("Bad response");
-      setMeetings(res.data.data.map(normalize));
+      if (!res?.success || !Array.isArray(res.data)) throw new Error("Bad response");
+      const userRole = String(user?.role || "student").toLowerCase();
+      const userZone = String(user?.zone || "").toLowerCase();
+      const filtered = res.data.filter((m) => {
+        const aud = String(m.targetAudience || "Both").toLowerCase();
+        if (aud === "students" && userRole === "alumni") return false;
+        if (aud === "alumni" && userRole !== "alumni") return false;
+        const z = String(m.zone || "All Zones").toLowerCase();
+        if (z && z !== "all zones" && userZone && z !== userZone) return false;
+        return true;
+      });
+      const normalized = filtered.map(normalize);
+      setMeetings(normalized);
+      // Hydrate student's own availability responses from backend database records
+      const uid = String(user?._id || user?.id || "");
+      const uEmail = String(user?.email || "").toLowerCase().trim();
+      const serverResponses = {};
+      normalized.forEach((m) => {
+        const match = (m.availabilities || []).find(
+          (a) => (uid && String(a.userId) === uid) || (uEmail && String(a.studentEmail || "").toLowerCase().trim() === uEmail)
+        );
+        if (match) {
+          serverResponses[m.key] = {
+            response: match.response,
+            selectedDate: match.selectedDate,
+            selectedSlot: match.selectedSlot,
+            reason: match.reason || "",
+          };
+        }
+      });
+      setResponses((prev) => ({ ...prev, ...serverResponses }));
       setOffline(false);
     } catch {
       setMeetings(SAMPLE_MEETINGS.map(normalize));
@@ -499,7 +533,7 @@ export default function StudentMeetingsPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [user]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -525,8 +559,8 @@ export default function StudentMeetingsPage() {
   const saveResponse = async (m, payload) => {
     if (!offline) {
       const res = await meetingsAPI.submitAvailability(m.apiId, payload);
-      if (res?.data?.success === false) {
-        throw Object.assign(new Error("Rejected"), { response: res });
+      if (res?.success === false) {
+        throw new Error(res.message || "Could not submit availability.");
       }
     }
     setResponses((prev) => {
@@ -534,7 +568,7 @@ export default function StudentMeetingsPage() {
       try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch { /* storage blocked */ }
       return next;
     });
-    setToast(offline ? "Saved on this device only (server not reachable)" : "Availability submitted. Thank you!");
+    setToast(offline ? "Saved on this device only (server not reachable)" : "Availability submitted to Admin. Thank you!");
   };
 
   const upcoming = meetings
@@ -575,7 +609,7 @@ export default function StudentMeetingsPage() {
       <header className="mm-hero">
         <div>
           <p className="mm-today">{formatDate(now, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
-          <h1>Hello, {user?.fullName || "Volunteer"} 👋</h1>
+          <h1>Welcome Back, {user?.fullName || "Volunteer"} 👋</h1>
           <p>
             {pending.length
               ? `You have ${pending.length} meeting${pending.length > 1 ? "s" : ""} waiting for your response.`
@@ -600,7 +634,7 @@ export default function StudentMeetingsPage() {
 
       <div className="mm-stats">
         {[
-          ["Total meetings", meetings.length, "📅", "t-blue"],
+          ["Total meetings", meetings.length, "📅", "t-yellow"],
           ["Upcoming", upcoming.length, "⏰", "t-violet"],
           ["Attended", attended, "🏆", "t-green"],
           ["Awaiting response", pending.length, "✋", "t-coral"],

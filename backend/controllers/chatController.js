@@ -35,8 +35,8 @@ const sendMessage = async (req, res) => {
       } catch (_) {}
     }
 
-    // Retrieve relevant chunks from RAG index
-    const relevantChunks = await ragService.retrieveRelevantChunks(message, 5);
+    // Retrieve relevant chunks from Vector RAG index (contextualized for follow-ups)
+    const relevantChunks = await ragService.retrieveRelevantChunks(message, 5, conversationHistory);
 
     // Generate response using Gemini
     const result = await ragService.generateResponse({

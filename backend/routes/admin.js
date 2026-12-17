@@ -33,45 +33,47 @@ const {
   retryEmail,
   sendEventReminders,
 } = require("../controllers/adminController");
-const { protect, adminOnly } = require("../middleware/auth");
+const { protect, adminOnly, eventManagerOrAdmin } = require("../middleware/auth");
 
-// All admin routes are protected and restricted to admin
+// All routes require authentication
 router.use(protect);
-router.use(adminOnly);
 
-router.get("/stats", getStats);
-router.get("/users", getUsers);
-router.get("/users/:id", getUserById);
-router.put("/users/:id", updateUser);
-router.put("/users/:id/status", toggleUserStatus);
-router.put("/users/:id/approve", approveUser);
-router.delete("/users/:id", deleteUser);
-router.post("/users/:id/assign-work", assignAlumniWork);
-router.post("/users/:id/points/adjust", adjustUserPoints);
-router.post("/users/:id/points/deduct", deductUserPoints);
-router.put("/users/:id/profile", updateStudentProfile);
-router.post("/users/:id/certificates", issueCertificate);
-router.patch("/users/:id/rating", updateStudentRating);
-router.get("/grading", getGradingLevels);
-router.put("/grading", updateGradingLevels);
-router.post("/events/:id/attendance", trackAttendance);
-router.post("/events/:id/attendance/mark", markSingleAttendance);
-router.post("/events/:id/attendance/verify-all", verifyAllApprovedAttendance);
-router.post("/events/:eventId/award-points", awardEventPointsBulk);
-router.post("/notifications/broadcast", broadcastNotification);
-router.get("/reports", getReports);
-router.get("/emails", getEmailLogs);
-router.post("/emails/test", sendTestEmail);
-router.post("/emails/bulk", sendBulkEmails);
-router.post("/emails/:id/retry", retryEmail);
-router.post("/events/:id/remind", sendEventReminders);
-router.get("/alumni-assignments", getAlumniAssignments);
-router.post("/alumni-assignments", createAlumniAssignment);
-router.put("/alumni-assignments/:id/approve", approveAlumniAssignment);
-router.put("/alumni-assignments/:id/reject", rejectAlumniAssignment);
+router.get("/stats", adminOnly, getStats);
+router.get("/users", adminOnly, getUsers);
+router.get("/users/:id", adminOnly, getUserById);
+router.put("/users/:id", adminOnly, updateUser);
+router.put("/users/:id/status", adminOnly, toggleUserStatus);
+router.put("/users/:id/approve", adminOnly, approveUser);
+router.delete("/users/:id", adminOnly, deleteUser);
+router.post("/users/:id/assign-work", adminOnly, assignAlumniWork);
+router.post("/users/:id/points/adjust", adminOnly, adjustUserPoints);
+router.post("/users/:id/points/deduct", adminOnly, deductUserPoints);
+router.put("/users/:id/profile", adminOnly, updateStudentProfile);
+router.post("/users/:id/certificates", adminOnly, issueCertificate);
+router.patch("/users/:id/rating", adminOnly, updateStudentRating);
+router.get("/grading", adminOnly, getGradingLevels);
+router.put("/grading", adminOnly, updateGradingLevels);
+
+// Event-specific attendance, points & reminders: Admin OR Assigned Alumni Supervisor
+router.post("/events/:id/attendance", eventManagerOrAdmin, trackAttendance);
+router.post("/events/:id/attendance/mark", eventManagerOrAdmin, markSingleAttendance);
+router.post("/events/:id/attendance/verify-all", eventManagerOrAdmin, verifyAllApprovedAttendance);
+router.post("/events/:eventId/award-points", eventManagerOrAdmin, awardEventPointsBulk);
+router.post("/events/:id/remind", eventManagerOrAdmin, sendEventReminders);
+
+router.post("/notifications/broadcast", adminOnly, broadcastNotification);
+router.get("/reports", adminOnly, getReports);
+router.get("/emails", adminOnly, getEmailLogs);
+router.post("/emails/test", adminOnly, sendTestEmail);
+router.post("/emails/bulk", adminOnly, sendBulkEmails);
+router.post("/emails/:id/retry", adminOnly, retryEmail);
+router.get("/alumni-assignments", adminOnly, getAlumniAssignments);
+router.post("/alumni-assignments", adminOnly, createAlumniAssignment);
+router.put("/alumni-assignments/:id/approve", adminOnly, approveAlumniAssignment);
+router.put("/alumni-assignments/:id/reject", adminOnly, rejectAlumniAssignment);
 
 // ── ALUMNI MANAGEMENT ROUTES ──────────────────────────────
-router.get("/alumni", async (req, res) => {
+router.get("/alumni", adminOnly, async (req, res) => {
   try {
     const Storage = require("../services/storage");
     const all = await Storage.getAllUsers({});
@@ -82,7 +84,7 @@ router.get("/alumni", async (req, res) => {
   }
 });
 
-router.put("/alumni/:id/approve", async (req, res) => {
+router.put("/alumni/:id/approve", adminOnly, async (req, res) => {
   try {
     const Storage = require("../services/storage");
     const updated = await Storage.updateUser(req.params.id, { status: "active" });
@@ -93,7 +95,7 @@ router.put("/alumni/:id/approve", async (req, res) => {
   }
 });
 
-router.put("/alumni/:id/reject", async (req, res) => {
+router.put("/alumni/:id/reject", adminOnly, async (req, res) => {
   try {
     const Storage = require("../services/storage");
     const updated = await Storage.updateUser(req.params.id, { status: "inactive" });

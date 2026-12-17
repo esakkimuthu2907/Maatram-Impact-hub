@@ -66,8 +66,8 @@ export default function AdminMeetingsPage() {
     try {
       setLoading(true);
       const res = await meetingsAPI.getAll();
-      if (res.data?.success && Array.isArray(res.data.data)) {
-        setMeetings(res.data.data);
+      if (res?.success && Array.isArray(res.data)) {
+        setMeetings(res.data);
       }
     } catch (err) {
       showToast(err.message || "Failed to load meetings", "error");
@@ -89,7 +89,7 @@ export default function AdminMeetingsPage() {
     try {
       setSubmitting(true);
       const res = await meetingsAPI.create(formData);
-      showToast(res.data?.message || "Meeting scheduled successfully!");
+      showToast(res?.message || "Meeting scheduled successfully!");
       setShowCreateModal(false);
       setFormData({
         title: "",
@@ -110,12 +110,29 @@ export default function AdminMeetingsPage() {
         desc: "",
         agenda: "1. Welcome and goals\n2. Volunteer role assignment\n3. Q&A and next steps",
         note: "Keep your college ID ready. Join 5 minutes early.",
+        targetAudience: "Both",
+        zone: "All Zones",
       });
       fetchMeetings();
     } catch (err) {
-      showToast(err.response?.data?.message || err.message, "error");
+      showToast(err.message || "Failed to create meeting", "error");
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleStatusChange = async (id, newStatus) => {
+    try {
+      const res = await meetingsAPI.update(id, {
+        status: newStatus,
+        past: ["Attended", "Missed", "Cancelled"].includes(newStatus),
+      });
+      if (res?.success) {
+        showToast(`Status updated to ${newStatus}`);
+        fetchMeetings();
+      }
+    } catch (err) {
+      showToast(err.message || "Failed to update meeting status", "error");
     }
   };
 
@@ -364,18 +381,25 @@ export default function AdminMeetingsPage() {
                 </span>
 
                 <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                  <span
+                  <select
+                    value={m.status || "Upcoming"}
+                    onChange={(e) => handleStatusChange(m.id || m._id, e.target.value)}
+                    aria-label={`Status for ${m.title}`}
                     style={{
-                      background: m.status === "Confirmed" ? "#DCFCE7" : "#FEF08A",
-                      color: m.status === "Confirmed" ? "#166534" : "#854D0E",
+                      background: m.status === "Confirmed" || m.status === "Attended" ? "#DCFCE7" : "#FEF08A",
+                      color: m.status === "Confirmed" || m.status === "Attended" ? "#166534" : "#854D0E",
                       fontSize: 11,
                       fontWeight: 800,
-                      padding: "2px 8px",
+                      padding: "3px 8px",
                       borderRadius: 6,
+                      border: "1px solid rgba(0,0,0,0.08)",
+                      cursor: "pointer",
                     }}
                   >
-                    {m.status || "Upcoming"}
-                  </span>
+                    {["Upcoming", "Confirmed", "Attended", "Missed", "Cancelled"].map((st) => (
+                      <option key={st} value={st}>{st}</option>
+                    ))}
+                  </select>
 
                   <button
                     type="button"

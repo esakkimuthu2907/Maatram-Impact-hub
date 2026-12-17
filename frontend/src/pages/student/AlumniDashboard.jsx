@@ -21,13 +21,37 @@ import {
   TrendingUp,
 } from "lucide-react";
 import { useApp } from "../../context/AppContext";
-import { adminAPI } from "../../api/adminAPI";
+import { eventsAPI } from "../../api/eventsAPI";
 import "./StudentDashboard.css";
 
 export default function AlumniDashboard() {
   const { user, opportunities = [], showToast } = useApp();
   const [assignedWorks, setAssignedWorks] = useState([]);
+  const [assignedEvents, setAssignedEvents] = useState([]);
+  const [loadingEvents, setLoadingEvents] = useState(true);
   const [updatingId, setUpdatingId] = useState(null);
+
+  // Fetch events assigned specifically to this Alumni Supervisor
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        setLoadingEvents(true);
+        const res = await eventsAPI.getMyAssigned();
+        const list = res?.data?.data || res?.data || [];
+        if (active && Array.isArray(list)) {
+          setAssignedEvents(list);
+        }
+      } catch (_) {
+        if (active) setAssignedEvents([]);
+      } finally {
+        if (active) setLoadingEvents(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [user?.id, user?._id]);
 
   // Sync user's assigned works
   useEffect(() => {
@@ -175,13 +199,15 @@ export default function AlumniDashboard() {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 16, marginBottom: 28 }}>
         <div style={{ background: "#fff", padding: "20px 22px", borderRadius: 16, border: "1px solid #E2E8F0", boxShadow: "0 2px 8px rgba(0,0,0,0.04)" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-            <span style={{ fontSize: 13, fontWeight: 600, color: "#64748B" }}>Assigned Works</span>
+            <span style={{ fontSize: 13, fontWeight: 600, color: "#64748B" }}>Supervised Events</span>
             <div style={{ width: 36, height: 36, borderRadius: 10, background: "#EFF6FF", display: "flex", alignItems: "center", justifyContent: "center", color: "#2563EB" }}>
               <Briefcase size={18} />
             </div>
           </div>
-          <div style={{ fontSize: 26, fontWeight: 900, color: "#0F172A" }}>{assignedWorks.length}</div>
-          <span style={{ fontSize: 12, color: "#16A34A", fontWeight: 600 }}>Active admin tasks</span>
+          <div style={{ fontSize: 26, fontWeight: 900, color: "#0F172A" }}>
+            {assignedEvents.length > 0 ? assignedEvents.length : assignedWorks.length}
+          </div>
+          <span style={{ fontSize: 12, color: "#16A34A", fontWeight: 600 }}>Assigned by Admin</span>
         </div>
 
         <div style={{ background: "#fff", padding: "20px 22px", borderRadius: 16, border: "1px solid #E2E8F0", boxShadow: "0 2px 8px rgba(0,0,0,0.04)" }}>
@@ -216,6 +242,121 @@ export default function AlumniDashboard() {
           <div style={{ fontSize: 26, fontWeight: 900, color: "#0F172A" }}>{totalPoints}</div>
           <span style={{ fontSize: 12, color: "#9333EA", fontWeight: 600 }}>Gold Tier Volunteer</span>
         </div>
+      </div>
+
+      {/* ─── MY SUPERVISED EVENTS (FULL EVENT MANAGEMENT EXCEPT DELETE) ─── */}
+      <div style={{ background: "#fff", borderRadius: 20, border: "1px solid #E2E8F0", padding: "24px 28px", marginBottom: 28, boxShadow: "0 4px 16px rgba(0,0,0,0.03)" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20, flexWrap: "wrap", gap: 10 }}>
+          <div>
+            <h2 style={{ fontSize: "1.25rem", fontWeight: 800, color: "#0F172A", margin: 0, display: "flex", alignItems: "center", gap: 8 }}>
+              <ShieldCheck size={20} color="#004D99" /> My Supervised Events
+            </h2>
+            <p style={{ fontSize: "0.88rem", color: "#64748B", margin: "4px 0 0" }}>
+              Events assigned to you by the Admin. You can select &amp; approve volunteers, generate QR codes, mark attendance, and review feedback.
+            </p>
+          </div>
+          <span style={{ background: "#FEF9C3", color: "#854D0E", fontSize: 12, fontWeight: 800, padding: "5px 12px", borderRadius: 20 }}>
+            {assignedEvents.length} Assigned Event(s)
+          </span>
+        </div>
+
+        {loadingEvents ? (
+          <div style={{ textAlign: "center", padding: "32px 16px", color: "#64748B", fontSize: 14 }}>
+            Loading your assigned events...
+          </div>
+        ) : assignedEvents.length === 0 ? (
+          <div style={{ textAlign: "center", padding: "36px 20px", background: "#F8FAFC", borderRadius: 14, border: "1.5px dashed #CBD5E1" }}>
+            <div style={{ width: 48, height: 48, borderRadius: "50%", background: "#E2E8F0", display: "inline-flex", alignItems: "center", justifyContent: "center", color: "#64748B", marginBottom: 12 }}>
+              <ShieldCheck size={22} />
+            </div>
+            <h3 style={{ fontSize: 16, fontWeight: 700, color: "#1E293B", margin: "0 0 6px" }}>
+              No Events Assigned Yet
+            </h3>
+            <p style={{ fontSize: 13.5, color: "#64748B", maxWidth: 460, margin: "0 auto" }}>
+              When the Admin assigns you as the Alumni Supervisor for a volunteering event, it will appear here with full management controls (selection, QR attendance, and feedback).
+            </p>
+          </div>
+        ) : (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 18 }}>
+            {assignedEvents.map((ev) => {
+              const evId = ev._id || ev.id;
+              const isCompleted = ev.status === "Completed" || ev.eventStatus === "Completed";
+              const needed = Number(ev.volunteersNeeded || 10);
+              return (
+                <div
+                  key={evId}
+                  style={{
+                    background: "#F8FAFC",
+                    border: "1.5px solid #E2E8F0",
+                    borderRadius: 16,
+                    padding: 20,
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 12,
+                  }}
+                >
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                    <span style={{ background: "#EFF6FF", color: "#1D4ED8", fontSize: 11, fontWeight: 800, padding: "3px 10px", borderRadius: 20, textTransform: "uppercase" }}>
+                      {ev.category || "Volunteering"}
+                    </span>
+                    <span style={{ background: isCompleted ? "#DCFCE7" : "#FEF9C3", color: isCompleted ? "#15803D" : "#854D0E", fontSize: 11, fontWeight: 800, padding: "3px 10px", borderRadius: 20 }}>
+                      {isCompleted ? "Completed" : "Active Supervisor"}
+                    </span>
+                  </div>
+
+                  <div>
+                    <h3 style={{ fontSize: 17, fontWeight: 800, color: "#0F172A", margin: "0 0 6px" }}>{ev.title}</h3>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 12, fontSize: 12.5, color: "#475569" }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                        <Calendar size={13} /> {ev.date || "Upcoming"}
+                      </span>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                        <MapPin size={13} /> {ev.location || "Chennai"}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, background: "#fff", borderRadius: 12, padding: "10px 12px", border: "1px solid #E2E8F0", textAlign: "center" }}>
+                    <div>
+                      <div style={{ fontSize: 16, fontWeight: 800, color: "#0F172A" }}>{ev.applicantsCount ?? 0}</div>
+                      <div style={{ fontSize: 11, color: "#64748B", fontWeight: 600 }}>Applicants</div>
+                    </div>
+                    <div>
+                      <div style={{ fontSize: 16, fontWeight: 800, color: "#004D99" }}>
+                        {ev.selectedCount ?? 0}/{needed}
+                      </div>
+                      <div style={{ fontSize: 11, color: "#64748B", fontWeight: 600 }}>Selected</div>
+                    </div>
+                    <div>
+                      <div style={{ fontSize: 16, fontWeight: 800, color: "#16A34A" }}>{ev.checkedInCount ?? 0}</div>
+                      <div style={{ fontSize: 11, color: "#64748B", fontWeight: 600 }}>Checked In</div>
+                    </div>
+                  </div>
+
+                  <Link
+                    to={`/alumni/events/${evId}/manage`}
+                    style={{
+                      marginTop: "auto",
+                      background: "#0F172A",
+                      color: "#FFD629",
+                      fontWeight: 800,
+                      fontSize: 13.5,
+                      padding: "10px 16px",
+                      borderRadius: 10,
+                      textDecoration: "none",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: 8,
+                    }}
+                  >
+                    <ShieldCheck size={16} /> Manage Event (Selection, QR &amp; Feedback)
+                  </Link>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* ─── ASSIGNED WORKS SECTION (ADMIN DELEGATED) ────────────────── */}
@@ -375,6 +516,36 @@ export default function AlumniDashboard() {
                     >
                       <MessageSquare size={13} /> Coordinate Volunteers
                     </Link>
+
+                    {(() => {
+                      const matchedEv =
+                        assignedEvents.find(
+                          (ev) =>
+                            (work.eventId && String(ev._id || ev.id) === String(work.eventId)) ||
+                            (ev.title || "").trim().toLowerCase() === (work.eventTitle || "").trim().toLowerCase()
+                        ) || null;
+                      const targetId = work.eventId || matchedEv?._id || matchedEv?.id;
+                      if (!targetId) return null;
+                      return (
+                        <Link
+                          to={`/alumni/events/${targetId}/manage`}
+                          style={{
+                            background: "#0F172A",
+                            color: "#FFD629",
+                            borderRadius: 8,
+                            padding: "8px 14px",
+                            fontSize: 12.5,
+                            fontWeight: 800,
+                            textDecoration: "none",
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 6,
+                          }}
+                        >
+                          <ShieldCheck size={14} /> Manage Event
+                        </Link>
+                      );
+                    })()}
                   </div>
                 </div>
               );

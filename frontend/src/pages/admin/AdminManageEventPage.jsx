@@ -15,6 +15,7 @@ import {
   ShieldCheck, AlertCircle, Compass, UserCheck, Eye, Copy, Download,
   SlidersHorizontal, ChevronDown, Search,
 } from "lucide-react";
+import { useApp } from "../../context/AppContext";
 import { eventsAPI } from "../../api/eventsAPI";
 import { adminAPI } from "../../api/adminAPI";
 import "./AdminManageEventPage.css";
@@ -155,9 +156,10 @@ function CandidateCard({ c, selected, onToggle, onOpen }) {
       </div>
 
       {c.aiRationale && (
-        <p className="adm-why">
-          <Sparkles size={12} /> {c.aiRationale}
-        </p>
+        <div className="adm-why">
+          <Sparkles size={13} className="adm-why-icon" />
+          <span className="adm-why-text">{c.aiRationale}</span>
+        </div>
       )}
 
       <footer className="adm-card-actions">
@@ -182,6 +184,10 @@ function CandidateCard({ c, selected, onToggle, onOpen }) {
 export default function AdminManageEventPage() {
   const { id: eventId } = useParams();
   const navigate = useNavigate();
+  const { user } = useApp();
+  const isAdmin =
+    user?.role === "admin" && (user?.email || "").toLowerCase().trim() === "admin@maatram.org";
+  const backPath = isAdmin ? "/admin/events" : "/dashboard";
 
   // core
   const [event, setEvent] = useState(null);
@@ -206,6 +212,7 @@ export default function AdminManageEventPage() {
   const [needed, setNeeded] = useState(10);
   const [selectedIds, setSelectedIds] = useState(new Set());
   const [applying, setApplying] = useState(false);
+  const [rejecting, setRejecting] = useState(false);
 
   // filters
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -245,13 +252,15 @@ export default function AdminManageEventPage() {
         setNeeded(Number(ev.volunteersNeeded || ev.requiredVolunteers || 10));
         setAttendance(ev.attendanceRecords || []);
       }
-      try {
-        const uRes = await adminAPI.getUsers();
-        if (uRes && uRes.data) {
-          const list = uRes.data.data || uRes.data.users || uRes.data || [];
-          setAlumniList(list.filter((u) => (u.role || "").toLowerCase() === "alumni"));
-        }
-      } catch (_) { }
+      if (isAdmin) {
+        try {
+          const uRes = await adminAPI.getUsers();
+          if (uRes && uRes.data) {
+            const list = uRes.data.data || uRes.data.users || uRes.data || [];
+            setAlumniList(list.filter((u) => (u.role || "").toLowerCase() === "alumni"));
+          }
+        } catch (_) { }
+      }
     } catch (err) {
       setError(err.message || "Failed to load event data");
     } finally {
@@ -275,7 +284,12 @@ export default function AdminManageEventPage() {
         setSelectedIds(pre);
       }
     } catch (err) {
-      showToast(err.message || "Failed to generate AI recommendations", "error");
+      const msg = err.message || "Failed to generate AI recommendations";
+      if (!isAdmin && msg.toLowerCase().includes("access denied")) {
+        setError("Access denied: You can only manage events assigned to you as an Alumni Supervisor.");
+      } else {
+        showToast(msg, "error");
+      }
     } finally {
       setAiLoading(false);
     }
@@ -367,16 +381,28 @@ export default function AdminManageEventPage() {
   }, [alumniList, event?.assignedAlumni]);
 
   const handleReassignAlumni = async (newAlumni) => {
-    if (!newAlumni) return;
+    if (!newAlumni || !isAdmin) return;
     try {
       setReassigning(true);
-      setEvent((prev) => (prev ? { ...prev, assignedAlumni: newAlumni } : prev));
-      await eventsAPI.update(eventId, { assignedAlumni: newAlumni });
-
       const match = alumniList.find((a) => alumniLabel(a) === newAlumni || a.fullName === newAlumni);
+      const nextList = match
+        ? [
+            {
+              alumniId: match.id || match._id,
+              name: match.fullName,
+              email: match.email,
+              role: match.designation || "Event Lead & Supervisor",
+            },
+          ]
+        : event?.assignedAlumniList || [];
+
+      setEvent((prev) => (prev ? { ...prev, assignedAlumni: newAlumni, assignedAlumniList: nextList } : prev));
+      await eventsAPI.update(eventId, { assignedAlumni: newAlumni, assignedAlumniList: nextList });
+
       if (match) {
         try {
           await adminAPI.assignWork(match.id || match._id, {
+            eventId,
             targetEvent: event.title,
             targetRole: "Event Lead & Supervisor",
             targetDate: event.date || new Date().toISOString().split("T")[0],
@@ -424,6 +450,33 @@ export default function AdminManageEventPage() {
       showToast(err.message || "Failed to apply selection", "error");
     } finally {
       setApplying(false);
+    }
+  };
+
+  const handleApproveRejections = async () => {
+    const unselectedList = (aiData?.recommendations || []).filter(
+      (r) =>
+        !selectedIds.has(r.applicationId) &&
+        !["approved", "assigned", "completed", "rejected"].includes(String(r.status || "").toLowerCase())
+    );
+    if (unselectedList.length === 0) {
+      return showToast("No unselected applicants remaining to reject.");
+    }
+    if (!window.confirm(`Manually send Brevo rejection emails to ${unselectedList.length} unselected volunteer(s) for "${event?.title}"?`)) {
+      return;
+    }
+    try {
+      setRejecting(true);
+      const res = await eventsAPI.approveAndSendRejections(eventId, {
+        excludeApplicationIds: Array.from(selectedIds),
+      });
+      showToast(res?.message || `Rejection emails sent via Brevo to ${unselectedList.length} unselected volunteer(s)!`);
+      await fetchEventData();
+      await fetchAI();
+    } catch (err) {
+      showToast(err.message || "Failed to send rejection emails", "error");
+    } finally {
+      setRejecting(false);
     }
   };
 
@@ -563,7 +616,18 @@ export default function AdminManageEventPage() {
 
   /* ── derived data ── */
 
-  const allApps = aiData?.recommendations || [];
+  const allApps = useMemo(() => {
+    const raw = aiData?.recommendations || [];
+    const map = new Map();
+    for (const c of raw) {
+      const key = String(c.email || c.userId || c.studentName || c.applicationId).toLowerCase().trim();
+      const prev = map.get(key);
+      if (!prev || (prev.status !== "Approved" && c.status === "Approved")) {
+        map.set(key, c);
+      }
+    }
+    return Array.from(map.values()).map((c, idx) => ({ ...c, rank: idx + 1 }));
+  }, [aiData]);
   const isChosen = (c) => c.status === "Approved" || selectedIds.has(c.applicationId);
 
   const matchesType = (c) =>
@@ -634,8 +698,8 @@ export default function AdminManageEventPage() {
       <div className="adm-manage-page adm-center">
         <AlertCircle size={44} className="red" />
         <h3>{error || "Event not found"}</h3>
-        <button className="adm-btn ghost" onClick={() => navigate("/admin/events")}>
-          <ArrowLeft size={15} /> Back to events
+        <button className="adm-btn ghost" onClick={() => navigate(backPath)}>
+          <ArrowLeft size={15} /> {isAdmin ? "Back to events" : "Back to Alumni Dashboard"}
         </button>
       </div>
     );
@@ -704,8 +768,8 @@ export default function AdminManageEventPage() {
 
       {/* Top bar */}
       <div className="adm-topbar">
-        <button className="adm-btn ghost" onClick={() => navigate("/admin/events")}>
-          <ArrowLeft size={15} /> Events
+        <button className="adm-btn ghost" onClick={() => navigate(backPath)}>
+          <ArrowLeft size={15} /> {isAdmin ? "Events" : "Alumni Dashboard"}
         </button>
         <button
           className="adm-btn ghost"
@@ -740,28 +804,72 @@ export default function AdminManageEventPage() {
             <span><Award size={14} /> {points} points</span>
           </div>
 
-          {/* Alumni supervisor — one-click assign */}
+          {/* Alumni supervisor — editable by Admin, read-only badge for Alumni Supervisor */}
           <div className="adm-supervisor">
             <div className="adm-supervisor-icon"><GraduationCap size={20} /></div>
             <div className="adm-supervisor-text">
               <label htmlFor="adm-alumni-select">Alumni supervisor</label>
-              <select
-                id="adm-alumni-select"
-                value={event.assignedAlumni || ""}
-                onChange={(e) => handleReassignAlumni(e.target.value)}
-                disabled={reassigning}
-              >
-                <option value="" disabled>Select an alumni to assign…</option>
-                {alumniOptions.map((m) => (
-                  <option key={m} value={m}>{m}</option>
-                ))}
-              </select>
+              {isAdmin ? (
+                <select
+                  id="adm-alumni-select"
+                  value={event.assignedAlumni || ""}
+                  onChange={(e) => handleReassignAlumni(e.target.value)}
+                  disabled={reassigning}
+                >
+                  <option value="" disabled>Select an alumni to assign…</option>
+                  {alumniOptions.map((m) => (
+                    <option key={m} value={m}>{m}</option>
+                  ))}
+                </select>
+              ) : (
+                <div style={{ color: "#FFFFFF", fontWeight: 700, fontSize: 13.5, paddingTop: 2 }}>
+                  {event.assignedAlumni || user?.fullName || "Assigned Supervisor"}
+                </div>
+              )}
             </div>
             {reassigning && <RefreshCw size={15} className="adm-spin gold" />}
-            {!reassigning && event.assignedAlumni && <span className="adm-tag gold small">✓ Assigned</span>}
+            {!reassigning && (event.assignedAlumni || !isAdmin) && (
+              <span className="adm-tag gold small">✓ {isAdmin ? "Assigned" : "Supervisor Mode"}</span>
+            )}
           </div>
         </div>
       </section>
+
+      {/* 2-Day Pre-Event Rejection Reminder & Brevo Dispatch Bar */}
+      {(() => {
+        const recs = aiData?.recommendations || [];
+        const approvedCount = recs.filter((r) => ["approved", "assigned", "completed"].includes(String(r.status || "").toLowerCase())).length;
+        const unapprovedCount = recs.filter((r) => !["approved", "assigned", "completed", "rejected"].includes(String(r.status || "").toLowerCase())).length;
+        if (approvedCount === 0 || unapprovedCount === 0 || event.rejectionEmailsApprovedSent) return null;
+        const evDay = new Date(String(event?.date || "").replace(/\(.*?\)/g, "").trim());
+        const daysLeft = !isNaN(evDay) ? Math.round((new Date(evDay.getFullYear(), evDay.getMonth(), evDay.getDate()) - new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate())) / 86400000) : null;
+        const isUrgent = daysLeft !== null && daysLeft >= 0 && daysLeft <= 2;
+        return (
+          <div style={{
+            display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12,
+            padding: "12px 18px", borderRadius: 12, margin: "12px 0",
+            background: isUrgent ? "#FEF2F2" : "#FFFBEB",
+            border: `1.5px solid ${isUrgent ? "#FECACA" : "#FDE68A"}`,
+          }}>
+            <div style={{ fontSize: 13, color: isUrgent ? "#991B1B" : "#92400E" }}>
+              <strong>{isUrgent ? `⏰ 2-Day Pre-Event Reminder (${daysLeft}d left):` : "📩 Unapproved Applicants Pending Rejection:"}</strong>{" "}
+              {approvedCount} volunteer(s) approved, <b>{unapprovedCount}</b> unapproved applicant(s) waiting. Approve to send Brevo rejection emails.
+            </div>
+            <button
+              type="button"
+              disabled={rejecting}
+              onClick={handleApproveRejections}
+              style={{
+                background: "#DC2626", color: "#FFFFFF", border: "none", borderRadius: 8,
+                padding: "8px 14px", fontWeight: 800, fontSize: 12.5, cursor: "pointer",
+                display: "inline-flex", alignItems: "center", gap: 6,
+              }}
+            >
+              <Mail size={14} /> {rejecting ? "Sending via Brevo..." : `Approve & Send Rejection Emails (${unapprovedCount})`}
+            </button>
+          </div>
+        );
+      })()}
 
       {/* KPIs */}
       <section className="adm-kpis">
@@ -786,6 +894,42 @@ export default function AdminManageEventPage() {
           <div><b>{aiData?.counts?.high || 0}</b><span>High-repeat leads</span></div>
         </div>
       </section>
+
+      {/* 2-Day Pre-Event Rejection Reminder & Brevo Dispatch Bar */}
+      {(() => {
+        const recs = aiData?.recommendations || [];
+        const approvedCount = recs.filter((r) => ["approved", "assigned", "completed"].includes(String(r.status || "").toLowerCase())).length;
+        const unapprovedCount = recs.filter((r) => !["approved", "assigned", "completed", "rejected"].includes(String(r.status || "").toLowerCase())).length;
+        if (approvedCount === 0 || unapprovedCount === 0 || event.rejectionEmailsApprovedSent) return null;
+        const evDay = new Date(String(event?.date || "").replace(/\(.*?\)/g, "").trim());
+        const daysLeft = !isNaN(evDay) ? Math.round((new Date(evDay.getFullYear(), evDay.getMonth(), evDay.getDate()) - new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate())) / 86400000) : null;
+        const isUrgent = daysLeft !== null && daysLeft >= 0 && daysLeft <= 2;
+        return (
+          <div style={{
+            display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12,
+            padding: "12px 18px", borderRadius: 12, margin: "12px 0",
+            background: isUrgent ? "#FEF2F2" : "#FFFBEB",
+            border: `1.5px solid ${isUrgent ? "#FECACA" : "#FDE68A"}`,
+          }}>
+            <div style={{ fontSize: 13, color: isUrgent ? "#991B1B" : "#92400E" }}>
+              <strong>{isUrgent ? `⏰ 2-Day Pre-Event Reminder (${daysLeft}d left):` : "📩 Unapproved Applicants Pending Rejection:"}</strong>{" "}
+              {approvedCount} volunteer(s) approved, <b>{unapprovedCount}</b> unapproved applicant(s) waiting. Approve to send Brevo rejection emails.
+            </div>
+            <button
+              type="button"
+              disabled={rejecting}
+              onClick={handleApproveRejections}
+              style={{
+                background: "#DC2626", color: "#FFFFFF", border: "none", borderRadius: 8,
+                padding: "8px 14px", fontWeight: 800, fontSize: 12.5, cursor: "pointer",
+                display: "inline-flex", alignItems: "center", gap: 6,
+              }}
+            >
+              <Mail size={14} /> {rejecting ? "Sending via Brevo..." : `Approve & Send Rejection Emails (${unapprovedCount})`}
+            </button>
+          </div>
+        );
+      })()}
 
       {/* Tabs */}
       <nav className="adm-tabs">
@@ -828,6 +972,16 @@ export default function AdminManageEventPage() {
               </button>
               <button className="adm-btn ghost" onClick={selectAllRecommended}>
                 <Star size={14} className="gold" /> Select recommended ({aiData?.counts?.recommended || 0})
+              </button>
+              <button
+                type="button"
+                className="adm-btn ghost"
+                style={{ color: "#DC2626", borderColor: "#FECACA" }}
+                onClick={handleApproveRejections}
+                disabled={rejecting || aiLoading}
+                title="Manually send Brevo rejection email to unselected volunteers"
+              >
+                <Mail size={14} /> {rejecting ? "Sending..." : "Reject Unselected & Email"}
               </button>
             </div>
           </div>
@@ -969,6 +1123,15 @@ export default function AdminManageEventPage() {
                 </button>
                 <button className="adm-btn gold" onClick={() => handleApply(true)} disabled={applying}>
                   <CheckCircle2 size={15} /> {applying ? "Approving…" : "Approve & email"}
+                </button>
+                <button
+                  type="button"
+                  className="adm-btn ghost"
+                  style={{ color: "#FCA5A5", borderColor: "rgba(252,165,165,0.4)" }}
+                  onClick={handleApproveRejections}
+                  disabled={rejecting}
+                >
+                  <Mail size={15} /> {rejecting ? "Rejecting…" : "Reject unselected & email"}
                 </button>
               </div>
             </div>
@@ -1272,6 +1435,38 @@ export default function AdminManageEventPage() {
               <p>Ratings submitted by volunteers to unlock their certificates.</p>
             </div>
             <div className="adm-toolbar-actions">
+              {feedbacks.length > 0 && (
+                <button
+                  className="adm-btn ghost"
+                  onClick={() => {
+                    const rows = feedbacks.map((f) => ({
+                      Name: f.studentName || "Volunteer",
+                      College: f.college || "",
+                      Department: f.department || "",
+                      OverallRating: f.rating || 5,
+                      LeadershipRating: f.coordinatorRating || 5,
+                      OrganizationRating: f.organizationRating || 5,
+                      Recommend: f.recommendRating || "Definitely",
+                      Takeaways: f.takeaways || "",
+                      Comment: f.comment || "",
+                    }));
+                    const header = Object.keys(rows[0]).join(",");
+                    const body = rows.map((r) =>
+                      Object.values(r).map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")
+                    );
+                    const blob = new Blob([[header, ...body].join("\n")], { type: "text/csv" });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = `${fileSafe(event.title)}_Feedback.csv`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    showToast("Feedback exported to CSV!");
+                  }}
+                >
+                  <Download size={14} /> Export CSV
+                </button>
+              )}
               <button className="adm-btn ghost" onClick={fetchFeedbacks} disabled={feedbackLoading}>
                 <RefreshCw size={14} className={feedbackLoading ? "adm-spin" : ""} /> Refresh
               </button>

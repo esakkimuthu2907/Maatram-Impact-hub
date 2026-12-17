@@ -113,6 +113,8 @@ app.use("/api/hours", require("./routes/hours"));
 app.use("/api/games", require("./routes/games"));
 app.use("/api/chat", require("./routes/chat"));
 app.use("/api/meetings", require("./routes/meetings"));
+app.use("/api/hackathon", require("./routes/hackathon"));
+app.use("/api/admin/verification", require("./routes/verification"));
 
 // Root route
 app.get("/", (req, res) => {
@@ -202,18 +204,26 @@ connectDB()
     } catch (ragErr) {
       console.warn("⚠️ RAG service notice:", ragErr.message);
     }
+    try {
+      const hackathonStorage = require("./services/hackathonStorage");
+      hackathonStorage.initFromMongo().catch(e => console.warn("⚠️ Hackathon MongoDB sync notice:", e.message));
+    } catch (hkErr) {
+      console.warn("⚠️ Hackathon storage notice:", hkErr.message);
+    }
   })
   .catch((error) => {
     console.error("❌ MongoDB connection failed:", error.message);
   });
 
-// Scheduled 24-hour and 2-hour reminder background worker
+// Scheduled 24-hour, 2-hour & 2-day pre-event rejection approval reminder worker
 const Storage = require("./services/storage");
 setInterval(async () => {
   try {
     if (typeof Storage.processScheduledReminders === "function") {
       await Storage.processScheduledReminders();
     }
+    const { checkAndCreateTwoDayRejectionReminders } = require("./services/eventRejectionService");
+    await checkAndCreateTwoDayRejectionReminders();
   } catch (_) {}
 }, 10 * 60 * 1000);
 

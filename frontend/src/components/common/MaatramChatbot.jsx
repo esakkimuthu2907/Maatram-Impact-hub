@@ -39,12 +39,9 @@ const WELCOME_MSG = {
 
 export default function MaatramChatbot() {
   const { user, isAuthenticated } = useApp();
-
-  // Only show chatbot for students — hide for admin and alumni
   const userRole = (user?.role || "").toLowerCase();
-  if (userRole === "admin" || userRole === "administrator" || userRole === "alumni") {
-    return null;
-  }
+  const isHiddenRole = userRole === "admin" || userRole === "administrator" || userRole === "alumni";
+
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([WELCOME_MSG]);
   const [input, setInput] = useState("");
@@ -118,7 +115,7 @@ export default function MaatramChatbot() {
     const history = messages
       .filter(m => m.id !== "welcome")
       .slice(-10)
-      .map(m => ({ role: m.role === "user" ? "user" : "model", content: m.content }));
+      .map(m => ({ role: m.role === "user" ? "user" : "assistant", content: m.content }));
 
     try {
       const res = await api.post("/chat/message", {
@@ -169,6 +166,10 @@ export default function MaatramChatbot() {
     setIdPromptDone(!!user?.applicationId);
     setShowIdPrompt(!isAuthenticated && !user?.applicationId);
   };
+
+  if (isHiddenRole) {
+    return null;
+  }
 
   return (
     <>

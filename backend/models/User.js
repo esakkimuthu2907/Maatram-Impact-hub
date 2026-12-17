@@ -49,6 +49,12 @@ const userSchema = new mongoose.Schema(
     rating:        { type: Number, default: 0 },
     achievements:  { type: [String], default: [] },
     adminNotes:    { type: String, default: "" },
+    verificationStatus: {
+      type: String,
+      enum: ["VERIFIED", "MANUAL REVIEW", "UNVERIFIED"],
+      default: "UNVERIFIED",
+    },
+    verificationDetails: { type: mongoose.Schema.Types.Mixed, default: null },
     lastActiveAt:  { type: Date, default: Date.now },
     fcmToken:      { type: String, default: "" },
   },

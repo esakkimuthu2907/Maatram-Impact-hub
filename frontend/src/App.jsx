@@ -53,6 +53,9 @@ import AdminChatbotPage from "./pages/admin/AdminChatbotPage";
 import AdminMeetingsPage from "./pages/admin/AdminMeetingsPage";
 import StudentMeetingsPage from "./pages/student/StudentMeetingsPage";
 import MaatramChatbot from "./components/common/MaatramChatbot";
+import HackathonPublicPage from "./pages/hackathon/HackathonPublicPage";
+import HackathonPortalShell from "./pages/hackathon/HackathonPortalShell";
+import HackathonAuthPage from "./pages/hackathon/HackathonAuthPage";
 
 
 // Alumni Pages
@@ -71,7 +74,7 @@ function RootRedirect() {
     return <Navigate to="/login" replace />;
   }
   if (user.role === "admin") {
-    return <Navigate to="/admin/events" replace />;
+    return <Navigate to="/admin/dashboard" replace />;
   }
   return <Navigate to="/dashboard" replace />;
 }
@@ -444,6 +447,18 @@ export default function App() {
               }
             />
 
+            {/* Alumni Supervisor Event Management (RBAC: Admin or Assigned Alumni Supervisor) */}
+            <Route
+              path="/alumni/events/:id/manage"
+              element={
+                <ProtectedRoute roles={["admin", "alumni"]}>
+                  <AppLayout>
+                    <AdminManageEventPage />
+                  </AppLayout>
+                </ProtectedRoute>
+              }
+            />
+
 
             {/* Admin Management Routes */}
             <Route
@@ -548,6 +563,20 @@ export default function App() {
               }
             />
 
+            {/* MAATRAM HACKATHON Public & Portal Routes */}
+            <Route path="/hackathon" element={<HackathonPublicPage />} />
+            <Route path="/hackathon/auth" element={<HackathonAuthPage />} />
+            <Route path="/hackathon/login" element={<Navigate to="/hackathon/auth?mode=login" replace />} />
+            <Route path="/hackathon/register" element={<Navigate to="/hackathon/auth?mode=register" replace />} />
+            <Route
+              path="/hackathon/portal"
+              element={
+                <ProtectedRoute>
+                  <HackathonPortalShell />
+                </ProtectedRoute>
+              }
+            />
+
             {/* Catch-all Fallback */}
             <Route path="*" element={<RootRedirect />} />
           </Routes>
@@ -556,4 +585,4 @@ export default function App() {
       </AppProvider>
     </ErrorBoundary>
   );
-}
+}

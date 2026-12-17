@@ -8,6 +8,7 @@ export const eventsAPI = {
     ).toString();
     return api.get(`/events${qs ? "?" + qs : ""}`);
   },
+  getMyAssigned: () => api.get("/events/my-assigned"),
   getById: (id) => api.get(`/events/${id}`),
   getVolunteers: (id) => api.get(`/events/${id}/volunteers`),
   create: (data) => api.post("/events", data),
@@ -46,4 +47,8 @@ export const eventsAPI = {
   submitFeedback: (id, data) => api.post(`/events/${id}/feedback`, data),
   getMyFeedback: (id) => api.get(`/events/${id}/feedback/my`),
   getFeedbacks: (id) => api.get(`/events/${id}/feedbacks`),
+
+  // 2-Day Pre-Event Rejection Reminder & Brevo Dispatch
+  getRejectionReminders: () => api.get("/events/rejection-reminders"),
+  approveAndSendRejections: (id, data = {}) => api.post(`/events/${id}/approve-rejections`, data),
 };

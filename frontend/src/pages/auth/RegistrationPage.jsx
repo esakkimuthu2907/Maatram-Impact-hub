@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, CheckCircle2, Copy, Check, Eye, EyeOff, Sparkles, GraduationCap, Zap, ChevronDown } from "lucide-react";
 
 import authService from "../../services/authService";
+import { hackathonAPI } from "../../api/hackathonAPI";
 import transformationTree from "../../assets/transformation_tree_white.png";
 import MaatramLogo from "../../components/common/MaatramLogo";
 import useFlipNavigate from "../../components/common/useFlipNavigate";
@@ -225,6 +226,11 @@ export default function RegistrationPage() {
   const [errors, setErrors] = useState({});
   const [visible, setVisible] = useState({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [regOtpSent, setRegOtpSent] = useState(false);
+  const [regOtp, setRegOtp] = useState("");
+  const [regOtpVerified, setRegOtpVerified] = useState(false);
+  const [otpBusy, setOtpBusy] = useState(false);
+  const [otpNotice, setOtpNotice] = useState("");
   const [apiError, setApiError] = useState("");
   const [registeredData, setRegisteredData] = useState(null);
   const [copied, setCopied] = useState(false);
@@ -302,10 +308,54 @@ export default function RegistrationPage() {
     return Object.keys(e).length === 0;
   };
 
+  const handleSendRegOtp = async () => {
+    setApiError("");
+    setOtpNotice("");
+    if (!formData.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
+      setApiError("Please enter a valid Email Address first to receive the OTP.");
+      return;
+    }
+    try {
+      setOtpBusy(true);
+      const res = await hackathonAPI.sendRegisterOtp({ email: formData.email.trim(), fullName: formData.fullName.trim() });
+      setRegOtpSent(true);
+      setOtpNotice(res.message || "6-digit OTP sent to your email via Brevo.");
+    } catch (err) {
+      setApiError(err.message || "Failed to send verification OTP.");
+    } finally {
+      setOtpBusy(false);
+    }
+  };
+
+  const handleVerifyRegOtp = async () => {
+    setApiError("");
+    setOtpNotice("");
+    if (!regOtp.trim()) {
+      setApiError("Please enter the 6-digit OTP sent to your email.");
+      return;
+    }
+    try {
+      setOtpBusy(true);
+      const res = await hackathonAPI.verifyRegisterOtp({ email: formData.email.trim(), otp: regOtp.trim() });
+      if (res?.verified) {
+        setRegOtpVerified(true);
+        setOtpNotice("Email verified via Brevo OTP!");
+      }
+    } catch (err) {
+      setApiError(err.message || "Invalid or expired OTP.");
+    } finally {
+      setOtpBusy(false);
+    }
+  };
+
   const handleSubmit = async (event) => {
     event.preventDefault();
     setApiError("");
     if (!validateForm()) return;
+    if (!regOtpVerified) {
+      setApiError("Please verify your Email Address using the Brevo OTP at the bottom before submitting.");
+      return;
+    }
     setIsSubmitting(true);
 
     try {
@@ -580,6 +630,53 @@ export default function RegistrationPage() {
                     {sectionTitle("03", "Account Security", true)}
                     {password("studentPassword", "Create Password", "At least 8 characters", true)}
                     {password("confirmPassword", "Confirm Password", "Re-Enter password")}
+
+                    {/* Brevo Email OTP Verification */}
+                    <div style={{ margin: "12px 0", padding: "14px 16px", borderRadius: 12, border: "1.5px solid #E2E8F0", background: "#FFFFFF" }}>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                        <div>
+                          <strong style={{ fontSize: 13.5, color: "#171717" }}>Email Verification OTP</strong>
+                          <div style={{ fontSize: 12, color: "#64748B" }}>
+                            {regOtpVerified ? "✓ Email verified successfully" : "Verify your email before creating your account."}
+                          </div>
+                        </div>
+                        {!regOtpVerified && (
+                          <button
+                            type="button"
+                            onClick={handleSendRegOtp}
+                            disabled={otpBusy}
+                            style={{ padding: "8px 14px", borderRadius: 8, border: "none", background: "#F5C518", color: "#171717", fontWeight: 700, fontSize: 12.5, cursor: "pointer" }}
+                          >
+                            {otpBusy ? "Sending..." : regOtpSent ? "Resend OTP" : "Send Verification OTP"}
+                          </button>
+                        )}
+                      </div>
+                      {regOtpSent && !regOtpVerified && (
+                        <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+                          <input
+                            type="text"
+                            maxLength={6}
+                            placeholder="Enter 6-digit OTP"
+                            value={regOtp}
+                            onChange={(e) => setRegOtp(e.target.value)}
+                            style={{ flex: 1, padding: "9px 12px", borderRadius: 8, border: "1.5px solid #CBD5E1", fontSize: 14, fontWeight: 700 }}
+                          />
+                          <button
+                            type="button"
+                            onClick={handleVerifyRegOtp}
+                            disabled={otpBusy}
+                            style={{ padding: "9px 16px", borderRadius: 8, border: "none", background: "#171717", color: "#FFFFFF", fontWeight: 700, fontSize: 13, cursor: "pointer" }}
+                          >
+                            {otpBusy ? "Checking..." : "Verify OTP"}
+                          </button>
+                        </div>
+                      )}
+                      {otpNotice && (
+                        <div style={{ marginTop: 8, fontSize: 12.5, fontWeight: 700, color: "#15803D" }}>
+                          {otpNotice}
+                        </div>
+                      )}
+                    </div>
 
                     <div className="register-consent-wrap">
                       <label className="register-checkbox-label">

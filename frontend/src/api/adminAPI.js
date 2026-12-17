@@ -44,4 +44,38 @@ export const adminAPI = {
   createAlumniAssignment: (data) => api.post("/admin/alumni-assignments", data),
   approveAlumniAssignment: (id) => api.put(`/admin/alumni-assignments/${id}/approve`),
   rejectAlumniAssignment: (id, reason) => api.put(`/admin/alumni-assignments/${id}/reject`, { reason }),
+
+  // AI-Based Student Verification & Reference DB
+  getReferenceStudents: () => api.get("/admin/verification/reference"),
+  uploadReferenceFile: async (file, mode = "append") => {
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("mode", mode);
+    const token = localStorage.getItem("maatram_token") || "";
+    const user = JSON.parse(localStorage.getItem("maatram_user") || "null");
+    const headers = {};
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+    if (user?.role) headers["x-user-role"] = user.role;
+    if (user?.id || user?._id) headers["x-user-id"] = user.id || user._id;
+    const bases = ["/api", "http://localhost:5001/api", "http://localhost:5002/api"];
+    for (const base of bases) {
+      try {
+        const res = await fetch(`${base}/admin/verification/reference/upload`, {
+          method: "POST",
+          headers,
+          body: formData,
+        });
+        if (res.ok || res.status < 500) return await res.json();
+      } catch (_) {}
+    }
+    throw new Error("Failed to upload reference file.");
+  },
+  deleteReferenceStudent: (id) => api.delete(`/admin/verification/reference/${id}`),
+  deleteReferenceSource: (sourceFile) => api.delete(`/admin/verification/reference/source/${encodeURIComponent(sourceFile)}`),
+  clearReferenceStudents: () => api.delete("/admin/verification/reference"),
+  reverifyAllStudents: () => api.post("/admin/verification/reverify-all", {}),
+  reverifyStudent: (id) => api.post(`/admin/verification/students/${id}/reverify`, {}),
+  approveVerifiedStudent: (id, data = {}) => api.put(`/admin/verification/students/${id}/approve`, data),
+  rejectVerifiedStudent: (id, data = {}) => api.put(`/admin/verification/students/${id}/reject`, data),
+  getVerificationHistory: () => api.get("/admin/verification/history"),
 };

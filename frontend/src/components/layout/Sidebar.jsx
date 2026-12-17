@@ -85,6 +85,12 @@ export default function Sidebar({ collapsed, onToggleCollapse, isMobile, onClose
       path: "/leaderboard",
       icon: Trophy,
     },
+    {
+      title: "Maatram Hackathon",
+      path: "/hackathon/portal",
+      icon: Flame,
+      badge: "NEW",
+    },
   ];
 
   // Alumni-specific navigation
@@ -178,6 +184,12 @@ export default function Sidebar({ collapsed, onToggleCollapse, isMobile, onClose
       title: "My Contributions",
       path: "/contributions",
       icon: HeartHandshake,
+    },
+    {
+      title: "Maatram Hackathon",
+      path: "/hackathon/portal",
+      icon: Flame,
+      badge: "2026",
     },
 
   ];

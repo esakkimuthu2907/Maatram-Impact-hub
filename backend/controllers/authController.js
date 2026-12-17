@@ -37,6 +37,34 @@ const register = async (req, res) => {
 
     const validRole = ["student", "alumni"].includes(role.toLowerCase()) ? role.toLowerCase() : "student";
 
+    // Automatic 7-field verification against Reference Student Database
+    let verificationResult = {
+      verificationStatus: "UNVERIFIED",
+      matchedRefId: null,
+      fieldResults: [],
+      mismatchReasons: [],
+      aiAdvisory: "",
+      verifiedAt: new Date().toISOString(),
+    };
+    if (validRole === "student") {
+      try {
+        const { verifyStudentAgainstReference } = require("../services/studentVerificationService");
+        verificationResult = await verifyStudentAgainstReference({
+          fullName,
+          email,
+          phone: phone || "",
+          college: college || "",
+          zone: zone || "Zone 1",
+          department: department || "",
+          batch: batch || "2022-2026",
+          graduationYear: graduationYear || "",
+          role: validRole,
+        });
+      } catch (vErr) {
+        console.warn("Student verification note:", vErr.message);
+      }
+    }
+
     const user = await Storage.createUser({
       fullName,
       email,
@@ -53,7 +81,30 @@ const register = async (req, res) => {
       graduationYear: graduationYear || "",
       organization: organization || "",
       designation: designation || "",
+      verificationStatus: verificationResult.verificationStatus,
+      verificationDetails: verificationResult,
     });
+
+    // Record verification history in MongoDB
+    if (validRole === "student") {
+      try {
+        const VerificationHistory = require("../models/VerificationHistory");
+        await VerificationHistory.create({
+          studentId: (user._id || user.id || "").toString(),
+          studentName: user.fullName,
+          studentEmail: user.email,
+          referenceId: verificationResult.matchedRefId || "",
+          verificationStatus: verificationResult.verificationStatus,
+          approvalStatus: "Pending",
+          fieldResults: verificationResult.fieldResults,
+          mismatchReasons: verificationResult.mismatchReasons,
+          aiAdvisory: verificationResult.aiAdvisory || "",
+          action: "AUTO_CHECK",
+          performedBy: "System",
+          notes: `Automatic 7-field verification on registration (${verificationResult.verificationStatus}).`,
+        });
+      } catch (_) {}
+    }
 
     // Notify admins of new pending registration
     try {

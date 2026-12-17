@@ -1,0 +1,8 @@
+{
+  "backend": "local-vector-store",
+  "collectionName": "maatram_pdf_knowledge",
+  "embeddingModel": "Xenova/all-MiniLM-L6-v2",
+  "chunks": 111,
+  "files": 4,
+  "builtAt": "2026-12-14T09:43:48.103Z"
+}
