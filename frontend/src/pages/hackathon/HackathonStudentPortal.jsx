@@ -1,13 +1,574 @@
 // frontend/src/pages/hackathon/HackathonStudentPortal.jsx
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import {
-  Plus, Send, Download, Lock,
+  Send, Download, Lock,
   Trash2, Edit3, Eye, Upload, X, BookOpen, List,
+  ArrowLeft, ArrowRight, Contact, Landmark, FileText, Flame, Lightbulb, User, Users,
 } from "lucide-react";
 import { hackathonAPI } from "../../api/hackathonAPI";
 import { useApp } from "../../context/AppContext";
 import HackathonProblemBook from "./HackathonProblemBook";
 import HackathonProgressTracker from "./HackathonProgressTracker";
+
+/* ============================================================================
+ * TEAM REGISTRATION FORM
+ * ============================================================================ */
+const TR_STYLES = `
+.tr-root { --ink:#17130a; --gold:#f5c518; --ember:#e8590c; --line:#e8e3d6; --muted:#6b6558;
+.tr-root *, .tr-root *::before { box-sizing:border-box; }
+.tr-panel { background:#fff; border:1px solid var(--line); border-radius:18px; padding:26px; box-shadow:0 18px 45px -22px rgba(23,19,10,.35); min-width:0; }
+.tr-panel h3 { display:flex; align-items:center; gap:8px; margin:26px 0 14px; font-size:16px; font-weight:800; }
+.tr-panel h3:first-child { margin-top:0; }
+.tr-panel h3 svg { color:var(--ember); }
+.tr-hint { margin:-8px 0 14px; color:var(--muted); font-size:13px; }
+.tr-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.tr-field { display:flex; flex-direction:column; gap:6px; min-width:0; }
+.tr-field.wide { grid-column:1/-1; }
+.tr-label { font-size:12.5px; font-weight:700; color:#3d382d; }
+.tr-root em { color:var(--ember); font-style:normal; }
+.tr-field input, .tr-field select, .tr-field textarea { width:100%; border:1.5px solid var(--line); border-radius:11px; background:#fff; padding:11px 13px; font:500 14px inherit; font-family:inherit; color:var(--ink); transition:border-color .15s, box-shadow .15s; }
+.tr-field textarea { resize:vertical; }
+.tr-field input:focus, .tr-field select:focus, .tr-field textarea:focus { outline:none; border-color:var(--gold); background:#fff; box-shadow:0 0 0 4px rgba(245,197,24,.25); }
+.tr-field input[readonly] { background:#fff; color:var(--muted); }
+.tr-field .tr-big { font-size:20px; font-weight:800; letter-spacing:.02em; }
+.tr-field .tr-big::placeholder { font-size:14px; font-weight:500; letter-spacing:normal; }
+.tr-field.bad input, .tr-field.bad select, .tr-field.bad textarea { border-color:#dc2626; }
+.tr-sizes { border:0; margin:22px 0 0; padding:0; display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+.tr-sizes legend { font-size:12.5px; font-weight:700; margin-bottom:8px; padding:0; }
+.tr-sizes label { background:#fff; color:#000; position:relative; border:1.5px solid var(--line); border-radius:14px; padding:12px; text-align:center; cursor:pointer; transition:transform .15s; }
+.tr-sizes label:hover { transform:translateY(-2px); }
+.tr-sizes label.on { border-color:#000; background:#000; color:#fff; }
+.tr-sizes label:focus-within { box-shadow:0 0 0 4px rgba(0,0,0,.18); }
+.tr-sizes input { position:absolute; opacity:0; }
+.tr-sizes b { display:block; font-size:28px; font-weight:900; line-height:1.1; }
+.tr-sizes span { font-size:12px; font-weight:700; }
+.tr-member { border:1.5px solid var(--line); border-radius:14px; margin-bottom:10px; }
+.tr-member .tr-grid { padding:4px 14px 16px; }
+.tr-terms { display:flex; gap:9px; align-items:center; font-size:13.5px; font-weight:700; cursor:pointer; }
+.tr-terms input { width:17px; height:17px; accent-color:var(--ember); }
+.tr-actions { display:flex; gap:10px; margin-top:24px; }
+.tr-actions button { display:flex; align-items:center; justify-content:center; gap:8px; border-radius:12px; padding:13px 20px; font:800 14px inherit; font-family:inherit; cursor:pointer; }
+.tr-back { border:1.5px solid var(--line); background:#fff; color:var(--ink); }
+.tr-next { flex:1; border:0; background:linear-gradient(100deg,#f5c518,#ff9f1c); color:var(--ink); box-shadow:0 10px 22px -10px rgba(232,89,12,.7); }
+.tr-next:disabled { opacity:.55; cursor:not-allowed; box-shadow:none; }
+.tr-member { padding:14px; }
+.tr-member h4 { margin:0 0 10px; font-size:14px; }
+@container (max-width:520px) { .tr-panel { padding:16px; } .tr-grid { grid-template-columns:minmax(0,1fr); } }
+`;
+
+const DEPARTMENTS = ["CSE", "IT", "AI & DS", "AI & ML", "ECE", "EEE", "Mechanical", "Civil", "Biomedical", "Other"];
+const YEARS = ["First Year", "Second Year", "Third Year", "Final Year"];
+const GENDERS = ["Male", "Female", "Other"];
+const OLD_YEARS = { "First Year": "I Year", "Second Year": "II Year", "Third Year": "III Year", "Final Year": "IV Year" };
+const emptyMember = () => ({ fullName: "", email: "", phone: "", maatramId: "", gender: "", department: "", yearOfStudy: "" });
+const cleanPhone = (v) => v.replace(/[\s-]/g, "").replace(/^(\+91|91(?=\d{10}$)|0)/, "");
+
+function TeamRegistrationForm({ problems = [], enrolled, refresh }) {
+  const { user, showToast } = useApp();
+  const [form, setForm] = useState({
+    teamName: "",
+    leaderName: user?.fullName || user?.name || "",
+    leaderEmail: user?.email || "",
+    leaderPhone: user?.phone || "",
+    leaderMaatramId: user?.regNumber || user?.registerNumber || "",
+    college: user?.college || "",
+    department: DEPARTMENTS.includes(user?.department) ? user.department : "",
+    yearOfStudy: YEARS.includes(user?.yearOfStudy) ? user.yearOfStudy : "",
+    gender: GENDERS.includes(user?.gender) ? user.gender : "",
+    problemStatement: "",
+    totalMembers: 4,
+  });
+  const [others, setOthers] = useState(() => Array.from({ length: 5 }, emptyMember)); // Members 2–6
+  const [step, setStep] = useState(1);
+  const [accepted, setAccepted] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const enrolledRef = useRef(enrolled);
+  const [problem, setProblem] = useState(""); // shown on the form, not only as a toast
+  const [done, setDone] = useState(null); // team the server accepted
+  const members = others.slice(0, form.totalMembers - 1);
+
+  const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
+  const setMember = (i, key) => (e) =>
+    setOthers(others.map((m, j) => (j === i ? { ...m, [key]: e.target.value } : m)));
+
+  const findError = (atStep) => {
+    const list = atStep === 1 ? [] : members;
+    const leader = { email: form.leaderEmail, phone: form.leaderPhone, maatramId: form.leaderMaatramId };
+    const textKeys = ["teamName", "leaderName", "leaderMaatramId", "college", "problemStatement"];
+    const names = { teamName: "Team Name", leaderName: "Team Leader Name", leaderMaatramId: "Maatram ID", college: "College Name", problemStatement: "Problem Statement" };
+    const missing = textKeys.find((k) => !form[k].trim());
+    if (missing) return `Please fill in: ${names[missing]}.`;
+    if (list.some((m) => Object.values(m).some((v) => !v.trim()))) {
+      return "Please fill every field for each team member.";
+    }
+    if (!form.gender || !form.department || !form.yearOfStudy) return "Please select Gender, Department and Year of Study.";
+    const seen = { email: new Set(), phone: new Set(), maatramId: new Set() };
+    for (const [i, m] of [leader, ...list].entries()) {
+      const who = i === 0 ? "Team Leader" : `Member ${i + 1}`;
+      const email = m.email.trim().toLowerCase();
+      const phone = cleanPhone(m.phone);
+      const maatramId = m.maatramId.trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return `${who}: enter a valid email address.`;
+      if (!/^[6-9]\d{9}$/.test(phone)) return `${who}: enter a 10-digit mobile number.`;
+      if (seen.email.has(email) || seen.phone.has(phone) || seen.maatramId.has(maatramId)) {
+        return `${who}: email, mobile number or Maatram ID is already used by another member.`;
+      }
+      seen.email.add(email);
+      seen.phone.add(phone);
+      seen.maatramId.add(maatramId);
+    }
+    return atStep === 1 || accepted ? "" : "Please accept the Hackathon Rules & Terms.";
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    const error = findError(step);
+    setProblem(error);
+    if (error) return showToast(error, "error");
+    if (step === 1) return setStep(2);
+    const leader = {
+      name: form.leaderName.trim(),
+      email: form.leaderEmail.trim(),
+      phone: cleanPhone(form.leaderPhone),
+      maatramId: form.leaderMaatramId.trim(),
+      gender: form.gender,
+      department: form.department,
+      yearOfStudy: form.yearOfStudy,
+    };
+    const payload = {
+      teamName: form.teamName.trim(),
+      collegeName: form.college.trim(),
+      department: form.department,
+      mentor: { name: "", email: "", phone: "" }, // the old form always sent this
+      leader,
+      problemStatement: form.problemStatement.trim(),
+      totalMembers: form.totalMembers,
+      members: members.map((m) => ({ ...m, email: m.email.trim(), phone: cleanPhone(m.phone) })),
+    };
+    let stage = "Registration";
+    try {
+      setBusy(true);
+      if (!enrolledRef.current) {
+        try {
+          const enrolRes = await hackathonAPI.enrollStudent({
+            fullName: leader.name,
+            phone: leader.phone,
+            gender: form.gender,
+            college: payload.collegeName,
+            registerNumber: leader.maatramId,
+            department: form.department,
+            yearOfStudy: OLD_YEARS[form.yearOfStudy], // same values the old form sent
+            termsAccepted: true,
+          });
+          if (enrolRes?.success === false) throw new Error(enrolRes.message);
+        } catch (err) {
+          if (!/already/i.test(err.message || "")) throw err;
+        }
+        enrolledRef.current = true;
+      }
+      stage = "Team creation";
+      const res = await hackathonAPI.createTeam(payload);
+      if (res?.success === false) throw new Error(res.message);
+      showToast(res?.message || "Team registered!");
+      setDone({ ...payload, leaderName: leader.name, ...(res?.data?.team || res?.data) });
+      await refresh();
+    } catch (err) {
+      const message = `${stage} failed: ${err.response?.data?.message || err.message || "no reason given by the server"}`;
+      setProblem(message);
+      showToast(message, "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const fillDummyData = () => {
+    const firstProblem = problems[0]
+      ? `${problems[0].problemCode}: ${problems[0].title}`
+      : "MH26-01: AI-Driven Community Learning Platform";
+    const rand = Math.floor(10 + Math.random() * 89);
+    setForm((prev) => ({
+      ...prev,
+      teamName: prev.teamName || `Innovators ${rand}`,
+      leaderName: prev.leaderName || user?.fullName || user?.name || "Esakkimuthu S",
+      leaderEmail: user?.email || prev.leaderEmail || `leader${rand}@maatram.org`,
+      leaderPhone: cleanPhone(prev.leaderPhone || "") || "9876543210",
+      leaderMaatramId: prev.leaderMaatramId || "MAA002",
+      college: prev.college || "Velammal Engineering College",
+      gender: prev.gender || "Male",
+      department: prev.department || "CSE",
+      yearOfStudy: prev.yearOfStudy || "Third Year",
+      problemStatement: prev.problemStatement || firstProblem,
+      totalMembers: 4,
+    }));
+    setOthers([
+      { fullName: "Kavya R", email: `kavya.${rand}@maatram.org`, phone: "9876543211", maatramId: `MAA1${rand}1`, gender: "Female", department: "CSE", yearOfStudy: "Third Year" },
+      { fullName: "Arjun M", email: `arjun.${rand}@maatram.org`, phone: "9876543212", maatramId: `MAA1${rand}2`, gender: "Male", department: "IT", yearOfStudy: "Third Year" },
+      { fullName: "Divya S", email: `divya.${rand}@maatram.org`, phone: "9876543213", maatramId: `MAA1${rand}3`, gender: "Female", department: "AI & DS", yearOfStudy: "Second Year" },
+      { fullName: "Praveen K", email: `praveen.${rand}@maatram.org`, phone: "9876543214", maatramId: `MAA1${rand}4`, gender: "Male", department: "ECE", yearOfStudy: "Second Year" },
+      { fullName: "Sneha V", email: `sneha.${rand}@maatram.org`, phone: "9876543215", maatramId: `MAA1${rand}5`, gender: "Female", department: "AI & ML", yearOfStudy: "Second Year" },
+    ]);
+    setAccepted(true);
+    setProblem("");
+    showToast("Dummy team data filled for testing!");
+  };
+
+  if (done) return <TeamDetail team={done} members={[]} isLeader={true} refresh={refresh} />;
+
+  const field = (label, value, onChange, props = {}, wide = false) => (
+    <label className={`tr-field ${wide ? "wide" : ""}`}>
+      <span className="tr-label">{label} <em>*</em></span>
+      <input required value={value} onChange={onChange} {...props} />
+    </label>
+  );
+  const dropdown = (label, value, onChange, options) => (
+    <label className="tr-field">
+      <span className="tr-label">{label} <em>*</em></span>
+      <select required value={value} onChange={onChange}>
+        <option value="">Select...</option>
+        {options.map((o) => <option key={o}>{o}</option>)}
+      </select>
+    </label>
+  );
+
+  return (
+    <div className="tr-root">
+      <style>{TR_STYLES}</style>
+      <form className="tr-panel" onSubmit={handleSubmit} noValidate>
+        <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 10 }}>
+          <button
+            type="button"
+            onClick={fillDummyData}
+            style={{
+              background: "#FFFBEB",
+              border: "1.5px dashed #F59E0B",
+              color: "#92400E",
+              borderRadius: 10,
+              padding: "7px 14px",
+              fontSize: 12.5,
+              fontWeight: 800,
+              cursor: "pointer",
+            }}
+          >
+            ⚡ Quick Fill Dummy Data
+          </button>
+        </div>
+        {step === 1 ? (
+          <>
+            <h3><Flame size={18} /> Team identity</h3>
+            <div className="tr-grid">
+              {field("Team Name", form.teamName, set("teamName"), { className: "tr-big", placeholder: "e.g. Marvel minds" }, true)}
+            </div>
+
+            <h3><User size={18} /> Team leader</h3>
+            <div className="tr-grid">
+              {field("Team Leader Name", form.leaderName, set("leaderName"))}
+              {field("Team Leader Email Address", form.leaderEmail, set("leaderEmail"), { type: "email", readOnly: Boolean(user?.email) })}
+              {field("Team Leader Mobile Number", form.leaderPhone, set("leaderPhone"), { type: "tel" })}
+              {field("Team Leader Maatram ID", form.leaderMaatramId, set("leaderMaatramId"))}
+              {field("College / Institution Name", form.college, set("college"), {}, true)}
+              {dropdown("Gender", form.gender, set("gender"), GENDERS)}
+              {dropdown("Department", form.department, set("department"), DEPARTMENTS)}
+              {dropdown("Year of Study", form.yearOfStudy, set("yearOfStudy"), YEARS)}
+            </div>
+
+            <h3><Lightbulb size={18} /> Your challenge</h3>
+            <div className="tr-grid">
+              <label className="tr-field wide">
+                <span className="tr-label">Problem Statement <em>*</em></span>
+                <select required value={form.problemStatement} onChange={set("problemStatement")}>
+                  <option value="">{problems.length ? "Pick a problem statement..." : "No problem statements loaded yet"}</option>
+                  {problems.map((p) => (
+                    <option key={p.id} value={`${p.problemCode}: ${p.title}`}>{p.problemCode} — {p.title}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <fieldset className="tr-sizes">
+              <legend>Total Number of Team Members <em>*</em></legend>
+              {[4, 5, 6].map((n) => (
+                <label key={n} className={form.totalMembers === n ? "on" : ""}>
+                  <input type="radio" name="totalMembers" checked={form.totalMembers === n} onChange={() => setForm({ ...form, totalMembers: n })} />
+                  <b>{n}</b>
+                  <span>Members</span>
+                </label>
+              ))}
+            </fieldset>
+          </>
+        ) : (
+          <>
+            <h3><Users size={18} /> Team members</h3>
+            <p className="tr-hint">You are Member 1. Add the other {members.length} below.</p>
+            {members.map((m, i) => (
+              <div key={i} className="tr-member">
+                <h4>Member {i + 2}</h4>
+                <div className="tr-grid">
+                  {field("Full Name", m.fullName, setMember(i, "fullName"), {}, true)}
+                  {field("Email Address", m.email, setMember(i, "email"), { type: "email" })}
+                  {field("Mobile Number", m.phone, setMember(i, "phone"), { type: "tel" })}
+                  {field("Maatram ID", m.maatramId, setMember(i, "maatramId"))}
+                  {dropdown("Gender", m.gender, setMember(i, "gender"), GENDERS)}
+                  {dropdown("Department", m.department, setMember(i, "department"), DEPARTMENTS)}
+                  {dropdown("Year of Study", m.yearOfStudy, setMember(i, "yearOfStudy"), YEARS)}
+                </div>
+              </div>
+            ))}
+            <label className="tr-terms">
+              <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
+              I agree to the Maatram HackForge 2026–27 Rules &amp; Eligibility
+            </label>
+          </>
+        )}
+
+        {problem && (
+          <p role="alert" style={{ margin: "18px 0 0", padding: 12, borderRadius: 10, background: "#FEF2F2", color: "#B91C1C", fontWeight: 700, fontSize: 13 }}>
+            {problem}
+          </p>
+        )}
+
+        <div className="tr-actions">
+          {step === 2 && (
+            <button type="button" className="tr-back" disabled={busy} onClick={() => setStep(1)}>
+              <ArrowLeft size={16} /> Back
+            </button>
+          )}
+          {/* distinct keys stop a "Continue" click from also submitting */}
+          <button key={step} type="submit" className="tr-next" disabled={busy}>
+            {step === 1 ? <>Continue <ArrowRight size={16} /></> : busy ? "Registering..." : "Register Team"}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+/* ============================================================================
+ * TEAM DETAIL PAGE (shown once the team is registered)
+ * ============================================================================ */
+const TD_STYLES = `
+.td-root { container-type:inline-size; min-width:0; }
+.td-title { margin:0 0 18px; font-size:28px; font-weight:800; color:#333; }
+.td-cards { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:22px; margin-bottom:26px; }
+.td-card { position:relative; overflow:hidden; min-height:94px; padding:12px 12px 14px; color:#fff; box-shadow:0 4px 14px rgba(0,0,0,.18); }
+.td-card b { display:block; position:relative; font-size:18px; margin-bottom:10px; }
+.td-card span { display:block; position:relative; font-size:14px; overflow-wrap:anywhere; }
+.td-card svg { position:absolute; right:22px; top:10px; width:74px; height:74px; opacity:.22; }
+.td-blue { background:linear-gradient(160deg,#04e0f5,#1b3fe0); }
+.td-yellow { background:linear-gradient(160deg,#FEF9C3,#FDE047); color:#17130a; border:1px solid #FACC15; }
+.td-yellow { background:linear-gradient(160deg,#FEF9C3,#FDE047); color:#17130a; border:1px solid #FACC15; }
+.td-green { background:linear-gradient(160deg,#aee94f,#43931f); }
+.td-purple { background:linear-gradient(160deg,#c86dd7,#3023ae); }
+.td-heading { margin:0 0 12px; font-size:17px; font-weight:800; color:#5136b3; }
+.td-info { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; background:#fff; padding:14px; margin-bottom:22px; border:1px solid #e5e7eb; }
+.td-info .wide { grid-column:1/-1; }
+.td-info small { display:block; color:#6b7280; }
+.td-info b { overflow-wrap:anywhere; }
+.td-scroll { overflow-x:auto; margin-bottom:22px; }
+.td-table { width:100%; border-collapse:collapse; font-size:13px; background:#ffffff; }
+.td-table th, .td-table td { text-align:left; padding:10px 8px; border:1px solid #eceff3; white-space:nowrap; }
+.td-table th { background:#333030; color:#fff; border-color:#fff; }
+.td-table tbody tr { background:#ffffff; }
+@container (max-width:900px) { .td-cards { grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; } }
+@container (max-width:520px) { .td-cards, .td-info { grid-template-columns:minmax(0,1fr); } }
+`;
+
+export function TeamDetail({ team, members, isLeader = false, refresh }) {
+  const { showToast } = useApp();
+  const [editingMentor, setEditingMentor] = useState(false);
+  const [savingMentor, setSavingMentor] = useState(false);
+  const [mentorForm, setMentorForm] = useState({
+    name: team.mentor?.name || "",
+    designation: team.mentor?.designation || "",
+    organization: team.mentor?.organization || team.mentor?.institution || "",
+    email: team.mentor?.email || "",
+    phone: team.mentor?.phone || "",
+  });
+
+  const mentorUpdatesUsed = Number(team.mentorUpdateCount || 0);
+  const mentorEditsRemaining = Math.max(0, 2 - mentorUpdatesUsed);
+
+  const handleSaveMentor = async (e) => {
+    e.preventDefault();
+    if (!mentorForm.name.trim() || !mentorForm.designation.trim() || !mentorForm.organization.trim() || !mentorForm.email.trim() || !mentorForm.phone.trim()) {
+      return showToast("Please fill Mentor Name, Designation, Organization, Email, and Phone.", "error");
+    }
+    try {
+      setSavingMentor(true);
+      const res = await hackathonAPI.updateTeam(team.teamId, {
+        mentor: {
+          name: mentorForm.name.trim(),
+          designation: mentorForm.designation.trim(),
+          organization: mentorForm.organization.trim(),
+          email: mentorForm.email.trim(),
+          phone: mentorForm.phone.trim(),
+        },
+      });
+      if (res?.success === false) throw new Error(res.message);
+      showToast(`Mentor details saved! (${Math.max(0, 2 - (mentorUpdatesUsed + 1))} edit remaining)`);
+      setEditingMentor(false);
+      if (refresh) await refresh();
+    } catch (err) {
+      showToast(err.response?.data?.message || err.message || "Failed to save mentor details", "error");
+    } finally {
+      setSavingMentor(false);
+    }
+  };
+  // Combine the server's member list with the details saved at registration (matched by email)
+  const key = (m) => String(m?.email || "").trim().toLowerCase();
+  const saved = [
+    ...(team.leader ? [{ ...team.leader, role: "Team Leader" }] : []),
+    ...(Array.isArray(team.members) ? team.members.filter((m) => m && typeof m === "object") : []),
+  ];
+  const rows = [
+    ...members.map((m) => ({ ...saved.find((x) => key(x) === key(m)), ...m })),
+    ...saved.filter((x) => !members.some((m) => key(m) === key(x))),
+  ].sort((a, b) => Number(b.role === "Team Leader") - Number(a.role === "Team Leader"));
+
+  const cards = [
+    { label: "Team Name", value: team.teamName, color: "td-green", icon: Contact },
+    { label: "Team Leader Name", value: team.leaderName || team.leader?.name, color: "td-green", icon: Users },
+    { label: "Team ID", value: team.teamId, color: "td-green", icon: Landmark },
+    { label: "College Name", value: team.collegeName, color: "td-green", icon: FileText },
+  ];
+
+  return (
+    <div className="td-root">
+      <style>{TD_STYLES}</style>
+      <h2 className="td-title">Team Detail</h2>
+
+      <div className="td-cards">
+        {cards.map(({ label, value, color, icon: Icon }) => (
+          <div key={label} className={`td-card ${color}`}>
+            <Icon />
+            <b>{label}</b>
+            <span>{value || "—"}</span>
+          </div>
+        ))}
+      </div>
+
+      <div className="td-info" style={{ gridTemplateColumns: "1fr" }}>
+        <div className="wide"><small>Problem Statement</small><b>{team.problemStatement || "—"}</b></div>
+      </div>
+
+      <h3 className="td-heading">Team Members</h3>
+      <div className="td-scroll">
+        <table className="td-table">
+          <thead>
+            <tr>
+              {["Member Role", "Member Name", "Maatram ID", "Member Email", "Member Phone", "Member Gender", "Department", "Year"].map((h) => <th key={h}>{h}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((m, i) => (
+              <tr key={m.id || m.email || i}>
+                <td>{m.role === "Team Leader" ? "LEADER" : "TEAM_MEMBER"}</td>
+                <td>{m.name || m.fullName || "—"}</td>
+                <td>{m.maatramId || m.registerNumber || "—"}</td>
+                <td>{m.email || "—"}</td>
+                <td>{m.phone || "—"}</td>
+                <td>{m.gender || "—"}</td>
+                <td>{m.department || "—"}</td>
+                <td>{m.yearOfStudy || m.year || "—"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="mh-card" style={{ background: "#ffffff" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 12 }}>
+          <div>
+            <h3 style={{ margin: 0, fontSize: 15 }}>Mentor Details</h3>
+            <small style={{ color: "#6B7280" }}>
+              {mentorEditsRemaining > 0
+                ? `Student can add/edit mentor up to 2 times (${mentorEditsRemaining} of 2 remaining)`
+                : "Mentor details locked (2/2 updates used)"}
+            </small>
+          </div>
+          {isLeader && mentorEditsRemaining > 0 && !editingMentor && (
+            <button
+              type="button"
+              className="mh-btn mh-btn-primary"
+              onClick={() => {
+                setMentorForm({
+                  name: team.mentor?.name || "",
+                  designation: team.mentor?.designation || "",
+                  organization: team.mentor?.organization || team.mentor?.institution || "",
+                  email: team.mentor?.email || "",
+                  phone: team.mentor?.phone || "",
+                });
+                setEditingMentor(true);
+              }}
+            >
+              <Edit3 size={14} /> {team.mentor?.name ? "Edit Mentor" : "Add Mentor"} ({mentorEditsRemaining} left)
+            </button>
+          )}
+          {mentorEditsRemaining === 0 && (
+            <span className="mh-badge orange"><Lock size={12} /> Locked (2/2 used)</span>
+          )}
+        </div>
+
+        {editingMentor ? (
+          <form onSubmit={handleSaveMentor} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10 }}>
+            <input
+              className="mh-input"
+              required
+              placeholder="Mentor Name *"
+              value={mentorForm.name}
+              onChange={(e) => setMentorForm((p) => ({ ...p, name: e.target.value }))}
+            />
+            <input
+              className="mh-input"
+              required
+              placeholder="Designation *"
+              value={mentorForm.designation}
+              onChange={(e) => setMentorForm((p) => ({ ...p, designation: e.target.value }))}
+            />
+            <input
+              className="mh-input"
+              required
+              placeholder="Organization *"
+              value={mentorForm.organization}
+              onChange={(e) => setMentorForm((p) => ({ ...p, organization: e.target.value }))}
+            />
+            <input
+              className="mh-input"
+              type="email"
+              required
+              placeholder="Mentor Email *"
+              value={mentorForm.email}
+              onChange={(e) => setMentorForm((p) => ({ ...p, email: e.target.value }))}
+            />
+            <input
+              className="mh-input"
+              type="tel"
+              required
+              placeholder="Mentor Phone *"
+              value={mentorForm.phone}
+              onChange={(e) => setMentorForm((p) => ({ ...p, phone: e.target.value }))}
+            />
+            <div style={{ gridColumn: "1 / -1", display: "flex", gap: 8, justifyContent: "flex-end" }}>
+              <button type="button" className="mh-btn mh-btn-ghost" disabled={savingMentor} onClick={() => setEditingMentor(false)}>
+                Cancel
+              </button>
+              <button type="submit" className="mh-btn mh-btn-primary" disabled={savingMentor}>
+                {savingMentor ? "Saving..." : "Save Mentor"}
+              </button>
+            </div>
+          </form>
+        ) : (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 14 }}>
+            <div><small style={{ color: "#6B7280" }}>Mentor Name</small><div><b>{team.mentor?.name || "Not Assigned"}</b></div></div>
+            <div><small style={{ color: "#6B7280" }}>Designation</small><div><b>{team.mentor?.designation || "—"}</b></div></div>
+            <div><small style={{ color: "#6B7280" }}>Organization</small><div><b>{team.mentor?.organization || team.mentor?.institution || "—"}</b></div></div>
+            <div><small style={{ color: "#6B7280" }}>Email</small><div><b>{team.mentor?.email || "—"}</b></div></div>
+            <div><small style={{ color: "#6B7280" }}>Phone</small><div><b>{team.mentor?.phone || "—"}</b></div></div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 
 export default function HackathonStudentPortal({ cat, setCat, meData, problems, refresh }) {
   const { user, showToast } = useApp();
@@ -43,14 +604,6 @@ export default function HackathonStudentPortal({ cat, setCat, meData, problems, 
   const [schedSub, setSchedSub] = useState("slots");       // slots | presentation | meetings
   const [resSub, setResSub] = useState("p1result");        // p1result | final | notifications | profile
 
-  const [teamForm, setTeamForm] = useState({
-    teamName: "",
-    collegeName: user?.college || "",
-    department: user?.department || "",
-    mentorName: "",
-    mentorEmail: "",
-    mentorPhone: "",
-  });
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteName, setInviteName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -61,18 +614,6 @@ export default function HackathonStudentPortal({ cat, setCat, meData, problems, 
   const [psTheme, setPsTheme] = useState("All");
   const [psTrack, setPsTrack] = useState("All");
   const [activePs, setActivePs] = useState(null);
-
-  // Enrollment form (required before creating a team)
-  const [enrollForm, setEnrollForm] = useState({
-    fullName: user?.fullName || "",
-    phone: user?.phone || "",
-    gender: user?.gender || "Male",
-    college: user?.college || "",
-    registerNumber: user?.regNumber || user?.registerNumber || "",
-    department: user?.department || "Computer Science & Engineering",
-    yearOfStudy: user?.yearOfStudy || "III Year",
-    termsAccepted: false,
-  });
 
   // Student Availability Asking Form
   const [availReq, setAvailReq] = useState({
@@ -115,21 +656,6 @@ export default function HackathonStudentPortal({ cat, setCat, meData, problems, 
     });
   };
 
-  const handleEnroll = async (e) => {
-    e.preventDefault();
-    if (!enrollForm.termsAccepted) return showToast("Please accept the Hackathon Rules & Terms.", "error");
-    try {
-      setBusy(true);
-      const res = await hackathonAPI.enrollStudent(enrollForm);
-      showToast(res.message || "Enrollment completed! You can now create your team.");
-      await refresh();
-    } catch (err) {
-      showToast(err.message || "Enrollment failed", "error");
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const handleRequestAvailability = async (e) => {
     e.preventDefault();
     try {
@@ -140,25 +666,6 @@ export default function HackathonStudentPortal({ cat, setCat, meData, problems, 
       await refresh();
     } catch (err) {
       showToast(err.message || "Failed to submit availability", "error");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleCreateTeam = async (e) => {
-    e.preventDefault();
-    try {
-      setBusy(true);
-      const res = await hackathonAPI.createTeam({
-        teamName: teamForm.teamName,
-        collegeName: teamForm.collegeName,
-        department: teamForm.department,
-        mentor: { name: teamForm.mentorName, email: teamForm.mentorEmail, phone: teamForm.mentorPhone },
-      });
-      showToast(res.message || "Team created!");
-      await refresh();
-    } catch (err) {
-      showToast(err.message || "Failed to create team", "error");
     } finally {
       setBusy(false);
     }
@@ -247,206 +754,18 @@ export default function HackathonStudentPortal({ cat, setCat, meData, problems, 
           <button className={`mh-subtab ${teamSub === "progress" ? "active" : ""}`} onClick={() => setTeamSub("progress")}>
             10-Stage Progress Tracker
           </button>
-          <button className={`mh-subtab ${teamSub === "invites" ? "active" : ""}`} onClick={() => setTeamSub("invites")}>
-            Members &amp; Invitations {myInvitations.length > 0 ? `(${myInvitations.length})` : ""}
-          </button>
         </div>
 
         {teamSub === "details" && (
           !team ? (
-            !hackathonEnrolled ? (
-              <div className="mh-card">
-                <span className="mh-badge yellow" style={{ marginBottom: 8 }}>Step 1 Required Before Team Creation</span>
-                <h2 style={{ margin: "0 0 6px" }}>Complete Hackathon Registration</h2>
-                <p style={{ margin: "0 0 18px", color: "#6B7280", fontSize: 13.5 }}>
-                  You can generate a Team ID only after completing your Maatram HackForge registration.
-                </p>
-                <form onSubmit={handleEnroll} className="mh-form-grid">
-                  <div className="mh-field"><label>Full Name *</label><input className="mh-input" required value={enrollForm.fullName} onChange={(e) => setEnrollForm({ ...enrollForm, fullName: e.target.value })} /></div>
-                  <div className="mh-field"><label>Mobile Number *</label><input className="mh-input" required value={enrollForm.phone} onChange={(e) => setEnrollForm({ ...enrollForm, phone: e.target.value })} /></div>
-                  <div className="mh-field"><label>College Name *</label><input className="mh-input" required value={enrollForm.college} onChange={(e) => setEnrollForm({ ...enrollForm, college: e.target.value })} /></div>
-                  <div className="mh-field"><label>Register Number *</label><input className="mh-input" required value={enrollForm.registerNumber} onChange={(e) => setEnrollForm({ ...enrollForm, registerNumber: e.target.value })} /></div>
-                  <div className="mh-field"><label>Department *</label><input className="mh-input" required value={enrollForm.department} onChange={(e) => setEnrollForm({ ...enrollForm, department: e.target.value })} /></div>
-                  <div className="mh-field">
-                    <label>Year of Study *</label>
-                    <select className="mh-select" value={enrollForm.yearOfStudy} onChange={(e) => setEnrollForm({ ...enrollForm, yearOfStudy: e.target.value })}>
-                      <option>I Year</option><option>II Year</option><option>III Year</option><option>IV Year</option>
-                    </select>
-                  </div>
-                  <div className="mh-field">
-                    <label>Gender *</label>
-                    <select className="mh-select" value={enrollForm.gender} onChange={(e) => setEnrollForm({ ...enrollForm, gender: e.target.value })}>
-                      <option>Male</option><option>Female</option><option>Other</option>
-                    </select>
-                  </div>
-                  <div className="mh-field full" style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                    <input id="enroll-terms" type="checkbox" checked={enrollForm.termsAccepted} onChange={(e) => setEnrollForm({ ...enrollForm, termsAccepted: e.target.checked })} />
-                    <label htmlFor="enroll-terms" style={{ margin: 0, cursor: "pointer" }}>I agree to the Maatram HackForge 2026–27 Rules &amp; Eligibility</label>
-                  </div>
-                  <div className="mh-field full">
-                    <button type="submit" className="mh-btn mh-btn-primary" disabled={busy}>
-                      {busy ? "Enrolling..." : "Complete Hackathon Registration"}
-                    </button>
-                  </div>
-                </form>
-              </div>
-            ) : (
-              <div className="mh-card">
-                <h2 style={{ margin: "0 0 6px" }}>Create Your Hackathon Team</h2>
-                <p style={{ margin: "0 0 18px", color: "#6B7280", fontSize: 13.5 }}>
-                  A unique Team ID ({settings.edition || "MH26"}-0001) will be generated automatically.
-                </p>
-                <form onSubmit={handleCreateTeam} className="mh-form-grid">
-                  <div className="mh-field">
-                    <label>Team Name *</label>
-                    <input className="mh-input" required value={teamForm.teamName} onChange={(e) => setTeamForm({ ...teamForm, teamName: e.target.value })} placeholder="e.g. AMBIFY" />
-                  </div>
-                  <div className="mh-field">
-                    <label>College Name *</label>
-                    <input className="mh-input" required value={teamForm.collegeName} onChange={(e) => setTeamForm({ ...teamForm, collegeName: e.target.value })} />
-                  </div>
-                  <div className="mh-field">
-                    <label>Department *</label>
-                    <input className="mh-input" required value={teamForm.department} onChange={(e) => setTeamForm({ ...teamForm, department: e.target.value })} />
-                  </div>
-                  <div className="mh-field">
-                    <label>Mentor Name</label>
-                    <input className="mh-input" value={teamForm.mentorName} onChange={(e) => setTeamForm({ ...teamForm, mentorName: e.target.value })} />
-                  </div>
-                  <div className="mh-field">
-                    <label>Mentor Email</label>
-                    <input className="mh-input" type="email" value={teamForm.mentorEmail} onChange={(e) => setTeamForm({ ...teamForm, mentorEmail: e.target.value })} />
-                  </div>
-                  <div className="mh-field">
-                    <label>Mentor Phone</label>
-                    <input className="mh-input" value={teamForm.mentorPhone} onChange={(e) => setTeamForm({ ...teamForm, mentorPhone: e.target.value })} />
-                  </div>
-                  <div className="mh-field full">
-                    <button type="submit" className="mh-btn mh-btn-primary" disabled={busy}>
-                      <Plus size={15} /> {busy ? "Creating..." : "Create Team & Generate Team ID"}
-                    </button>
-                  </div>
-                </form>
-              </div>
-            )
+            <TeamRegistrationForm problems={problems} enrolled={hackathonEnrolled} refresh={refresh} />
           ) : (
-            <div>
-              <h2 style={{ margin: "0 0 14px", fontSize: 22, fontWeight: 800 }}>Team Detail</h2>
-
-              {/* SIH-Style 4 Gradient Banner Cards */}
-              <div className="mh-sih-cards">
-                <div className="mh-sih-card blue">
-                  <div className="mh-sih-card-label">Team Name</div>
-                  <div className="mh-sih-card-val">{team.teamName}</div>
-                </div>
-                <div className="mh-sih-card green">
-                  <div className="mh-sih-card-label">Team Leader Name</div>
-                  <div className="mh-sih-card-val">{team.leaderName}</div>
-                </div>
-                <div className="mh-sih-card purple">
-                  <div className="mh-sih-card-label">Team ID</div>
-                  <div className="mh-sih-card-val">{team.teamId}</div>
-                </div>
-                <div className="mh-sih-card cyan">
-                  <div className="mh-sih-card-label">College Name</div>
-                  <div className="mh-sih-card-val" style={{ fontSize: 15 }}>{team.collegeName}</div>
-                </div>
-              </div>
-
-              {/* Team Members Table */}
-              <div className="mh-card" style={{ marginBottom: 18 }}>
-                <h3 style={{ margin: "0 0 12px", color: "#4338CA", fontSize: 15 }}>Team Members</h3>
-                <div className="mh-table-wrap">
-                  <table className="mh-table">
-                    <thead>
-                      <tr>
-                        <th>Member Role</th>
-                        <th>Member Name</th>
-                        <th>Member Email</th>
-                        <th>Member Phone</th>
-                        <th>Member Gender</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {members.map((m) => (
-                        <tr key={m.id}>
-                          <td><b>{m.role === "Team Leader" ? "LEADER" : "TEAM_MEMBER"}</b></td>
-                          <td>{m.name}</td>
-                          <td>{m.email}</td>
-                          <td>{m.phone || "—"}</td>
-                          <td>{m.gender || "—"}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
-              {/* Mentor Card */}
-              <div className="mh-card">
-                <h3 style={{ margin: "0 0 10px", fontSize: 15 }}>Mentor Details</h3>
-                <div className="mh-card-grid-3" style={{ marginBottom: 0 }}>
-                  <div><small style={{ color: "#6B7280" }}>Mentor Name</small><div><b>{team.mentor?.name || "Not Assigned"}</b></div></div>
-                  <div><small style={{ color: "#6B7280" }}>Email</small><div><b>{team.mentor?.email || "—"}</b></div></div>
-                  <div><small style={{ color: "#6B7280" }}>Phone</small><div><b>{team.mentor?.phone || "—"}</b></div></div>
-                </div>
-              </div>
-            </div>
+            <TeamDetail team={team} members={members} isLeader={isLeader} refresh={refresh} />
           )
         )}
 
         {/* 10-stage progress tracker drawn as a flow diagram */}
         {teamSub === "progress" && <HackathonProgressTracker stages={stages} />}
-
-        {teamSub === "invites" && (
-          <div className="mh-card">
-            {myInvitations.length > 0 && (
-              <div style={{ marginBottom: 18, padding: 14, background: "#FFFBEB", borderRadius: 10, border: "1px solid #FDE68A" }}>
-                <h4 style={{ margin: "0 0 8px" }}>Pending Invitations for You</h4>
-                {myInvitations.map((inv) => (
-                  <div key={inv.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "6px 0" }}>
-                    <span><b>{inv.teamName}</b> ({inv.teamId})</span>
-                    <div style={{ display: "flex", gap: 8 }}>
-                      <button className="mh-btn mh-btn-success" disabled={busy} onClick={() => handleRespondInvite(inv.id, "Accepted")}>Accept</button>
-                      <button className="mh-btn mh-btn-danger" disabled={busy} onClick={() => handleRespondInvite(inv.id, "Declined")}>Decline</button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <h3 style={{ margin: "0 0 12px" }}>Invite Team Members</h3>
-            {team && isLeader ? (
-              <form onSubmit={handleInvite} style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 16 }}>
-                <input className="mh-input" style={{ flex: "1 1 220px" }} type="email" required placeholder="Verified member email..." value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} />
-                <input className="mh-input" style={{ flex: "1 1 160px" }} placeholder="Name (optional)" value={inviteName} onChange={(e) => setInviteName(e.target.value)} />
-                <button type="submit" className="mh-btn mh-btn-primary" disabled={busy}><Send size={14} /> Invite</button>
-              </form>
-            ) : (
-              <p style={{ color: "#6B7280", fontSize: 13 }}>Only Team Leaders can invite new members after creating a team.</p>
-            )}
-
-            <div className="mh-table-wrap">
-              <table className="mh-table">
-                <thead><tr><th>Email</th><th>Name</th><th>Status</th><th>Sent</th></tr></thead>
-                <tbody>
-                  {sentInvitations.length === 0 ? (
-                    <tr><td colSpan={4} style={{ textAlign: "center", color: "#6B7280" }}>No invitations sent yet.</td></tr>
-                  ) : (
-                    sentInvitations.map((i) => (
-                      <tr key={i.id}>
-                        <td>{i.inviteeEmail}</td>
-                        <td>{i.inviteeName}</td>
-                        <td><span className={`mh-badge ${i.status === "Accepted" ? "green" : i.status === "Declined" ? "red" : "orange"}`}>{i.status}</span></td>
-                        <td>{new Date(i.createdAt).toLocaleDateString()}</td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
       </div>
     );
   }
@@ -509,7 +828,7 @@ export default function HackathonStudentPortal({ cat, setCat, meData, problems, 
               <tbody>
                 {list.map((p) => (
                   <tr key={p.id}>
-                    <td><span className="mh-badge yellow">{p.problemCode}</span></td>
+                    <td><span className="mh-badge yellow" style={{ background: "#000", color: "#fff", borderColor: "#000" }}>{p.problemCode}</span></td>
                     <td><span className={`mh-badge ${p.category === "Hardware" ? "purple" : "blue"}`}>{p.category}</span></td>
                     <td><b>{p.title}</b></td>
                     <td>{p.domain}</td>
@@ -531,7 +850,7 @@ export default function HackathonStudentPortal({ cat, setCat, meData, problems, 
             <div className="mh-card" style={{ maxWidth: 680, width: "100%", maxHeight: "86vh", overflowY: "auto" }} onClick={(e) => e.stopPropagation()}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10, marginBottom: 12 }}>
                 <div>
-                  <span className="mh-badge yellow">{activePs.problemCode} · {activePs.category} · {activePs.domain}</span>
+                  <span className="mh-badge yellow" style={{ background: "#000", color: "#fff", borderColor: "#000" }}>{activePs.problemCode} · {activePs.category} · {activePs.domain}</span>
                   <h2 style={{ margin: "6px 0 0", fontSize: 19 }}>{activePs.title}</h2>
                 </div>
                 <button className="mh-btn mh-btn-ghost" onClick={() => setActivePs(null)}><X size={16} /></button>
@@ -763,27 +1082,6 @@ export default function HackathonStudentPortal({ cat, setCat, meData, problems, 
                 </div>
               )}
             </div>
-
-            <h3 style={{ margin: "0 0 12px" }}>Open Admin Time Slots</h3>
-            <div className="mh-card-grid-2">
-              {availabilitySlots.map((sl) => {
-                const booked = sl.bookedTeamIds?.includes(team?.teamId);
-                const full = (sl.bookedTeamIds?.length || 0) >= sl.capacity;
-                return (
-                  <div key={sl.id} className="mh-card" style={{ borderColor: booked ? "#16A34A" : "#E5E7EB" }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
-                      <span className="mh-badge yellow">{sl.phase === "phase2_meeting" ? "Phase 2 Meeting" : "Phase 1 Presentation"}</span>
-                      <span className="mh-badge blue">{sl.bookedTeamIds?.length || 0}/{sl.capacity}</span>
-                    </div>
-                    <div style={{ fontWeight: 800 }}>{sl.date} · {sl.startTime} – {sl.endTime}</div>
-                    <div style={{ fontSize: 12.5, color: "#6B7280", margin: "4px 0 12px" }}>{sl.venue}</div>
-                    <button className={`mh-btn ${booked ? "mh-btn-success" : "mh-btn-primary"}`} disabled={busy || booked || full || !sl.isOpen} onClick={() => handleBookSlot(sl.id, sl.phase)}>
-                      {booked ? "✓ Confirmed" : full ? "Slot Full" : "Book Slot"}
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
           </div>
         )}
 
@@ -810,82 +1108,41 @@ export default function HackathonStudentPortal({ cat, setCat, meData, problems, 
     );
   }
 
-  /* ============================================================================
-   * 5. RESULTS & PROFILE (Phase 1 Result, Final Results, Notifications, Profile)
-   * ============================================================================ */
   return (
-    <div>
-      <div className="mh-subtabs">
-        <button className={`mh-subtab ${resSub === "p1result" ? "active" : ""}`} onClick={() => setResSub("p1result")}>Phase 1 Results</button>
-        <button className={`mh-subtab ${resSub === "final" ? "active" : ""}`} onClick={() => setResSub("final")}>Final Results &amp; Certificates</button>
-        <button className={`mh-subtab ${resSub === "notifications" ? "active" : ""}`} onClick={() => setResSub("notifications")}>Notifications ({notifications.length})</button>
-        <button className={`mh-subtab ${resSub === "profile" ? "active" : ""}`} onClick={() => setResSub("profile")}>My Profile</button>
+    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+      <div className="mh-card">
+        <h3 style={{ margin: "0 0 10px" }}>Phase 1 Results</h3>
+        {!settings.phase1ResultsPublished || !phase1Result ? (
+          <p style={{ color: "#6B7280", margin: 0 }}>Phase 1 results have not been published yet.</p>
+        ) : (
+          <div className={`mh-accent-card ${phase1Result.decision === "Selected" ? "green" : "orange"}`}>
+            <div className="mh-accent-label">Phase 1 Result</div>
+            <div className="mh-accent-val">{phase1Result.decision}</div>
+            <p>{phase1Result.remarks || ""}</p>
+          </div>
+        )}
       </div>
 
-      {resSub === "p1result" && (
-        <div className="mh-card">
-          {!settings.phase1ResultsPublished || !phase1Result ? (
-            <p style={{ color: "#6B7280" }}>Phase 1 results have not been published yet.</p>
-          ) : (
-            <div className={`mh-accent-card ${phase1Result.decision === "Selected" ? "green" : "orange"}`}>
-              <div className="mh-accent-label">Phase 1 Result</div>
-              <div className="mh-accent-val">{phase1Result.decision}</div>
-              <p>{phase1Result.remarks || ""}</p>
+      <div className="mh-card">
+        <h3 style={{ margin: "0 0 10px" }}>Final Results &amp; Certificates</h3>
+        {!settings.finalResultsPublished || !finalResult ? (
+          <p style={{ color: "#6B7280", margin: 0 }}>Final results have not been published yet.</p>
+        ) : (
+          <>
+            <div className="mh-card-grid-3">
+              <div className="mh-accent-card yellow"><div className="mh-accent-label">Achievement</div><div className="mh-accent-val">{finalResult.achievement}</div></div>
+              <div className="mh-accent-card green"><div className="mh-accent-label">Rank</div><div className="mh-accent-val">#{finalResult.rank || "—"}</div></div>
+              <div className="mh-accent-card blue"><div className="mh-accent-label">Score</div><div className="mh-accent-val">{finalResult.score}</div></div>
             </div>
-          )}
-        </div>
-      )}
-
-      {resSub === "final" && (
-        <div className="mh-card">
-          {!settings.finalResultsPublished || !finalResult ? (
-            <p style={{ color: "#6B7280" }}>Final results have not been published yet.</p>
-          ) : (
-            <>
-              <div className="mh-card-grid-3">
-                <div className="mh-accent-card yellow"><div className="mh-accent-label">Achievement</div><div className="mh-accent-val">{finalResult.achievement}</div></div>
-                <div className="mh-accent-card green"><div className="mh-accent-label">Rank</div><div className="mh-accent-val">#{finalResult.rank || "—"}</div></div>
-                <div className="mh-accent-card blue"><div className="mh-accent-label">Score</div><div className="mh-accent-val">{finalResult.score}</div></div>
+            {certificates.map((c) => (
+              <div key={c.id} className="mh-card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "#FFFBEB" }}>
+                <span><b>{c.certificateId}</b> · {c.achievement}</span>
+                <button className="mh-btn mh-btn-primary" onClick={() => window.print()}><Download size={14} /> Download Certificate</button>
               </div>
-              {certificates.map((c) => (
-                <div key={c.id} className="mh-card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "#FFFBEB" }}>
-                  <span><b>{c.certificateId}</b> · {c.achievement}</span>
-                  <button className="mh-btn mh-btn-primary" onClick={() => window.print()}><Download size={14} /> Download Certificate</button>
-                </div>
-              ))}
-            </>
-          )}
-        </div>
-      )}
-
-      {resSub === "notifications" && (
-        <div className="mh-card">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-            <h4 style={{ margin: 0 }}>Hackathon Notifications</h4>
-            {notifications.some((n) => !n.read) && (
-              <button className="mh-btn mh-btn-ghost" onClick={async () => { await hackathonAPI.markNotificationsRead(); refresh(); }}>
-                Mark All Read
-              </button>
-            )}
-          </div>
-          {notifications.length === 0 ? <p style={{ color: "#6B7280" }}>No notifications yet.</p> : notifications.map((n) => (
-            <div key={n.id} style={{ padding: "10px 8px", borderBottom: "1px solid #E5E7EB", background: n.read ? "transparent" : "#FFFBEB" }}>
-              <b>{n.title}</b> {!n.read && <span className="mh-badge yellow">New</span>} <small style={{ color: "#6B7280" }}>({new Date(n.createdAt).toLocaleString()})</small>
-              <div style={{ fontSize: 13, color: "#4B5563" }}>{n.message}</div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {resSub === "profile" && (
-        <div className="mh-card">
-          <div className="mh-card-grid-3" style={{ marginBottom: 0 }}>
-            <div className="mh-accent-card yellow"><div className="mh-accent-label">Full Name</div><div className="mh-accent-val">{user?.fullName || user?.name}</div></div>
-            <div className="mh-accent-card blue"><div className="mh-accent-label">Email</div><div className="mh-accent-val" style={{ fontSize: 15 }}>{user?.email}</div></div>
-            <div className="mh-accent-card green"><div className="mh-accent-label">College</div><div className="mh-accent-val" style={{ fontSize: 15 }}>{user?.college || "—"}</div></div>
-          </div>
-        </div>
-      )}
+            ))}
+          </>
+        )}
+      </div>
     </div>
   );
 }

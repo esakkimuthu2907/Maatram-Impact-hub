@@ -619,8 +619,148 @@
       "updatedAt": "2026-11-05T10:00:00.000Z"
     }
   ],
-  "teams": [],
-  "teamMembers": [],
+  "teams": [
+    {
+      "id": "team_1797482676275_vlenr",
+      "teamId": "MFH01",
+      "edition": "MH26",
+      "teamName": "Innovators 50",
+      "collegeName": "Velammal Engineering College",
+      "department": "Mechanical",
+      "problemStatement": "MH26-01: Smart Admission Document Validation",
+      "totalMembers": 4,
+      "leaderId": "6b212ad578f8f538e4f90058",
+      "leaderName": "Esakkimuthu S",
+      "leaderEmail": "esakkimuthu2907@gmail.com",
+      "leader": {
+        "name": "Esakkimuthu S",
+        "email": "esakkimuthu2907@gmail.com",
+        "phone": "7904577032",
+        "maatramId": "MAA002",
+        "gender": "Male",
+        "department": "Mechanical",
+        "yearOfStudy": "Third Year"
+      },
+      "members": [
+        {
+          "fullName": "Kavya R",
+          "email": "kavya.50@maatram.org",
+          "phone": "9876543211",
+          "maatramId": "MAA1501",
+          "gender": "Female",
+          "department": "CSE",
+          "yearOfStudy": "Third Year"
+        },
+        {
+          "fullName": "Arjun M",
+          "email": "arjun.50@maatram.org",
+          "phone": "9876543212",
+          "maatramId": "MAA1502",
+          "gender": "Male",
+          "department": "IT",
+          "yearOfStudy": "Third Year"
+        },
+        {
+          "fullName": "Divya S",
+          "email": "divya.50@maatram.org",
+          "phone": "9876543213",
+          "maatramId": "MAA1503",
+          "gender": "Female",
+          "department": "AI & DS",
+          "yearOfStudy": "Second Year"
+        }
+      ],
+      "mentor": {
+        "name": "",
+        "designation": "",
+        "department": "",
+        "email": "",
+        "phone": "",
+        "institution": ""
+      },
+      "registrationSubmitted": true,
+      "phase2Unlocked": false,
+      "createdAt": "2026-12-17T04:44:36.275Z",
+      "updatedAt": "2026-12-17T04:44:36.275Z"
+    }
+  ],
+  "teamMembers": [
+    {
+      "id": "mem_1797482676275_30ji8",
+      "teamId": "MFH01",
+      "userId": "6b212ad578f8f538e4f90058",
+      "role": "Team Leader",
+      "name": "Esakkimuthu S",
+      "email": "esakkimuthu2907@gmail.com",
+      "phone": "7904577032",
+      "maatramId": "MAA002",
+      "registerNumber": "MAA002",
+      "department": "Mechanical",
+      "year": "Third Year",
+      "yearOfStudy": "Third Year",
+      "gender": "Male",
+      "college": "Velammal Engineering College",
+      "status": "Accepted",
+      "joinedAt": "2026-12-17T04:44:36.275Z"
+    },
+    {
+      "id": "mem_1797482676275_fq8m0",
+      "teamId": "MFH01",
+      "userId": "",
+      "role": "Team Member",
+      "name": "Kavya R",
+      "fullName": "Kavya R",
+      "email": "kavya.50@maatram.org",
+      "phone": "9876543211",
+      "maatramId": "MAA1501",
+      "registerNumber": "MAA1501",
+      "department": "CSE",
+      "year": "Third Year",
+      "yearOfStudy": "Third Year",
+      "gender": "Female",
+      "college": "Velammal Engineering College",
+      "status": "Accepted",
+      "joinedAt": "2026-12-17T04:44:36.275Z"
+    },
+    {
+      "id": "mem_1797482676275_80u89",
+      "teamId": "MFH01",
+      "userId": "",
+      "role": "Team Member",
+      "name": "Arjun M",
+      "fullName": "Arjun M",
+      "email": "arjun.50@maatram.org",
+      "phone": "9876543212",
+      "maatramId": "MAA1502",
+      "registerNumber": "MAA1502",
+      "department": "IT",
+      "year": "Third Year",
+      "yearOfStudy": "Third Year",
+      "gender": "Male",
+      "college": "Velammal Engineering College",
+      "status": "Accepted",
+      "joinedAt": "2026-12-17T04:44:36.275Z"
+    },
+    {
+      "id": "mem_1797482676275_u0jkr",
+      "teamId": "MFH01",
+      "userId": "",
+      "role": "Team Member",
+      "name": "Divya S",
+      "fullName": "Divya S",
+      "email": "divya.50@maatram.org",
+      "phone": "9876543213",
+      "maatramId": "MAA1503",
+      "registerNumber": "MAA1503",
+      "department": "AI & DS",
+      "year": "Second Year",
+      "yearOfStudy": "Second Year",
+      "gender": "Female",
+      "college": "Velammal Engineering College",
+      "status": "Accepted",
+      "joinedAt": "2026-12-17T04:44:36.275Z"
+    }
+  ],
   "teamInvitations": [],
   "mentorAssignments": [],
   "mentorGuidance": [],
@@ -629,60 +769,7 @@
   "submissionStatusHistory": [],
   "evaluatorAssignments": [],
   "evaluations": [],
-  "availabilitySlots": [
-    {
-      "id": "slot_1",
-      "edition": "MHT-2026",
-      "phase": "phase1",
-      "date": "2027-01-24",
-      "startTime": "09:30 AM",
-      "endTime": "10:30 AM",
-      "capacity": 5,
-      "bookedTeamIds": [],
-      "isOpen": true,
-      "venue": "Maatram Innovation Hall A / Google Meet",
-      "createdAt": "2026-11-10T09:00:00.000Z"
-    },
-    {
-      "id": "slot_2",
-      "edition": "MHT-2026",
-      "phase": "phase1",
-      "date": "2027-01-24",
-      "startTime": "11:00 AM",
-      "endTime": "12:00 PM",
-      "capacity": 5,
-      "bookedTeamIds": [],
-      "isOpen": true,
-      "venue": "Maatram Innovation Hall A / Google Meet",
-      "createdAt": "2026-11-10T09:00:00.000Z"
-    },
-    {
-      "id": "slot_3",
-      "edition": "MHT-2026",
-      "phase": "phase1",
-      "date": "2027-01-25",
-      "startTime": "02:00 PM",
-      "endTime": "03:00 PM",
-      "capacity": 5,
-      "bookedTeamIds": [],
-      "isOpen": true,
-      "venue": "Maatram Innovation Hall B / Google Meet",
-      "createdAt": "2026-11-10T09:00:00.000Z"
-    },
-    {
-      "id": "slot_m1",
-      "edition": "MHT-2026",
-      "phase": "phase2_meeting",
-      "date": "2027-02-14",
-      "startTime": "10:00 AM",
-      "endTime": "11:00 AM",
-      "capacity": 4,
-      "bookedTeamIds": [],
-      "isOpen": true,
-      "venue": "Online Mentor Review Room 1",
-      "createdAt": "2026-11-10T09:00:00.000Z"
-    }
-  ],
+  "availabilitySlots": [],
   "teamAvailability": [],
   "presentationSchedules": [],
   "meetings": [],
@@ -709,8 +796,207 @@
       "createdAt": "2026-11-10T09:00:00.000Z"
     }
   ],
-  "notifications": [],
+  "notifications": [
+    {
+      "id": "hnot_1797482676275_avppa",
+      "userId": "6b212ad578f8f538e4f90058",
+      "email": "esakkimuthu2907@gmail.com",
+      "teamId": "MFH01",
+      "title": "Team MFH01 Created",
+      "message": "Your team \"Innovators 50\" (MFH01) has been registered.",
+      "type": "success",
+      "read": false,
+      "createdAt": "2026-12-17T04:44:36.275Z"
+    }
+  ],
   "auditLogs": [
+    {
+      "id": "aud_1797483863004_m3hww",
+      "actorId": "6ae5f34ad8b4514843fd237e",
+      "actorName": "Admin",
+      "actorRole": "admin",
+      "action": "DELETE_SLOT",
+      "entityType": "availability_slot",
+      "entityId": "slot_m1",
+      "details": "",
+      "createdAt": "2026-12-17T05:04:23.004Z"
+    },
+    {
+      "id": "aud_1797483861757_ibcs7",
+      "actorId": "6ae5f34ad8b4514843fd237e",
+      "actorName": "Admin",
+      "actorRole": "admin",
+      "action": "DELETE_SLOT",
+      "entityType": "availability_slot",
+      "entityId": "slot_3",
+      "details": "",
+      "createdAt": "2026-12-17T05:04:21.757Z"
+    },
+    {
+      "id": "aud_1797483860564_ekklr",
+      "actorId": "6ae5f34ad8b4514843fd237e",
+      "actorName": "Admin",
+      "actorRole": "admin",
+      "action": "DELETE_SLOT",
+      "entityType": "availability_slot",
+      "entityId": "slot_2",
+      "details": "",
+      "createdAt": "2026-12-17T05:04:20.564Z"
+    },
+    {
+      "id": "aud_1797483859038_3t6rt",
+      "actorId": "6ae5f34ad8b4514843fd237e",
+      "actorName": "Admin",
+      "actorRole": "admin",
+      "action": "DELETE_SLOT",
+      "entityType": "availability_slot",
+      "entityId": "slot_1",
+      "details": "",
+      "createdAt": "2026-12-17T05:04:19.038Z"
+    },
+    {
+      "id": "aud_1797483842977_o29tr",
+      "actorId": "6ae5f34ad8b4514843fd237e",
+      "actorName": "Admin",
+      "actorRole": "admin",
+      "action": "UPDATE_SETTINGS",
+      "entityType": "hackathon_settings",
+      "entityId": "MH26",
+      "details": "Updated configuration",
+      "createdAt": "2026-12-17T05:04:02.977Z"
+    },
+    {
+      "id": "aud_1797483842743_tzuiy",
+      "actorId": "6ae5f34ad8b4514843fd237e",
+      "actorName": "Admin",
+      "actorRole": "admin",
+      "action": "UPDATE_SETTINGS",
+      "entityType": "hackathon_settings",
+      "entityId": "MH26",
+      "details": "Updated configuration",
+      "createdAt": "2026-12-17T05:04:02.743Z"
+    },
+    {
+      "id": "aud_1797483842482_xbhh3",
+      "actorId": "6ae5f34ad8b4514843fd237e",
+      "actorName": "Admin",
+      "actorRole": "admin",
+      "action": "UPDATE_SETTINGS",
+      "entityType": "hackathon_settings",
+      "entityId": "MH26",
+      "details": "Updated configuration",
+      "createdAt": "2026-12-17T05:04:02.482Z"
+    },
+    {
+      "id": "aud_1797483842319_miiiy",
+      "actorId": "6ae5f34ad8b4514843fd237e",
+      "actorName": "Admin",
+      "actorRole": "admin",
+      "action": "UPDATE_SETTINGS",
+      "entityType": "hackathon_settings",
+      "entityId": "MH26",
+      "details": "Updated configuration",
+      "createdAt": "2026-12-17T05:04:02.319Z"
+    },
+    {
+      "id": "aud_1797483842037_lehoy",
+      "actorId": "6ae5f34ad8b4514843fd237e",
+      "actorName": "Admin",
+      "actorRole": "admin",
+      "action": "UPDATE_SETTINGS",
+      "entityType": "hackathon_settings",
+      "entityId": "MH26",
+      "details": "Updated configuration",
+      "createdAt": "2026-12-17T05:04:02.037Z"
+    },
+    {
+      "id": "aud_1797483841918_8gm1u",
+      "actorId": "6ae5f34ad8b4514843fd237e",
+      "actorName": "Admin",
+      "actorRole": "admin",
+      "action": "UPDATE_SETTINGS",
+      "entityType": "hackathon_settings",
+      "entityId": "MH26",
+      "details": "Updated configuration",
+      "createdAt": "2026-12-17T05:04:01.918Z"
+    },
+    {
+      "id": "aud_1797483841597_56ah9",
+      "actorId": "6ae5f34ad8b4514843fd237e",
+      "actorName": "Admin",
+      "actorRole": "admin",
+      "action": "UPDATE_SETTINGS",
+      "entityType": "hackathon_settings",
+      "entityId": "MH26",
+      "details": "Updated configuration",
+      "createdAt": "2026-12-17T05:04:01.597Z"
+    },
+    {
+      "id": "aud_1797483841435_ysnwd",
+      "actorId": "6ae5f34ad8b4514843fd237e",
+      "actorName": "Admin",
+      "actorRole": "admin",
+      "action": "UPDATE_SETTINGS",
+      "entityType": "hackathon_settings",
+      "entityId": "MH26",
+      "details": "Updated configuration",
+      "createdAt": "2026-12-17T05:04:01.435Z"
+    },
+    {
+      "id": "aud_1797483841275_e6vtu",
+      "actorId": "6ae5f34ad8b4514843fd237e",
+      "actorName": "Admin",
+      "actorRole": "admin",
+      "action": "UPDATE_SETTINGS",
+      "entityType": "hackathon_settings",
+      "entityId": "MH26",
+      "details": "Updated configuration",
+      "createdAt": "2026-12-17T05:04:01.275Z"
+    },
+    {
+      "id": "aud_1797483840222_10sue",
+      "actorId": "6ae5f34ad8b4514843fd237e",
+      "actorName": "Admin",
+      "actorRole": "admin",
+      "action": "UPDATE_SETTINGS",
+      "entityType": "hackathon_settings",
+      "entityId": "MH26",
+      "details": "Updated configuration",
+      "createdAt": "2026-12-17T05:04:00.223Z"
+    },
+    {
+      "id": "aud_1797482676275_i6ff0",
+      "actorId": "6b212ad578f8f538e4f90058",
+      "actorName": "Esakkimuthu S",
+      "actorRole": "student",
+      "action": "CREATE_TEAM",
+      "entityType": "team",
+      "entityId": "MFH01",
+      "details": "Created team Innovators 50",
+      "createdAt": "2026-12-17T04:44:36.275Z"
+    },
+    {
+      "id": "aud_1797482589190_o7sz2",
+      "actorId": "6b212ad578f8f538e4f90058",
+      "actorName": "Esakkimuthu S",
+      "actorRole": "student",
+      "action": "HACKATHON_ENROLL",
+      "entityType": "user",
+      "entityId": "6b212ad578f8f538e4f90058",
+      "details": "MAA002",
+      "createdAt": "2026-12-17T04:43:09.190Z"
+    },
+    {
+      "id": "aud_1797480554587_hxeqf",
+      "actorId": "6b212ad578f8f538e4f90058",
+      "actorName": "Esakkimuthu S",
+      "actorRole": "student",
+      "action": "HACKATHON_ENROLL",
+      "entityType": "user",
+      "entityId": "6b212ad578f8f538e4f90058",
+      "details": "MAA002",
+      "createdAt": "2026-12-17T04:09:14.587Z"
+    },
     {
       "id": "aud_1797242692450_pseq2",
       "actorId": "6b069ec15c55cfd2feb034ea",
@@ -789,6 +1075,6 @@
       "createdAt": "2026-12-14T05:57:08.154Z"
     }
   ],
-  "teamCounter": 0,
+  "teamCounter": 1,
   "submissionCounter": 0
 }

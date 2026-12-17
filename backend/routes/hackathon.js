@@ -664,24 +664,42 @@ router.get("/me", protect, (req, res) => {
 });
 
 // Create Team (Auto-generates MHT-2026-0001)
-router.post("/teams", protect, (req, res) => {
+router.post("/teams", protect, async (req, res) => {
   const db = readDb();
   const user = req.user;
   if (!db.settings.registrationOpen && !isHackathonAdmin(user)) {
     return res.status(400).json({ success: false, message: "Hackathon registrations are currently closed." });
   }
   if (!user.hackathonEnrolled && !isHackathonAdmin(user)) {
-    return res.status(403).json({
-      success: false,
-      message: "Please complete your Hackathon Registration / Enrollment form before creating a team.",
-    });
+    // Auto-enroll the logged-in student when submitting the team registration form
+    try {
+      const uId = String(user.id || user._id || "");
+      await Storage.updateUser(uId, {
+        college: (req.body.collegeName || user.college || "").trim(),
+        regNumber: (req.body.leader?.maatramId || user.regNumber || user.registerNumber || "").trim(),
+        registerNumber: (req.body.leader?.maatramId || user.registerNumber || user.regNumber || "").trim(),
+        department: req.body.department || user.department || "CSE",
+        hackathonEnrolled: true,
+        hackathonEnrolledAt: new Date().toISOString(),
+      });
+      user.hackathonEnrolled = true;
+    } catch (_) {}
   }
   const existing = findUserTeam(db, user);
   if (existing) {
     return res.status(400).json({ success: false, message: `You are already part of team ${existing.teamId}.` });
   }
 
-  const { teamName, collegeName, department, mentor = {} } = req.body;
+  const {
+    teamName,
+    collegeName,
+    department,
+    mentor = {},
+    leader = {},
+    problemStatement = "",
+    totalMembers,
+    members: extraMembers = [],
+  } = req.body;
   if (!teamName || !teamName.trim()) {
     return res.status(400).json({ success: false, message: "Team Name is required." });
   }
@@ -689,8 +707,30 @@ router.post("/teams", protect, (req, res) => {
     return res.status(400).json({ success: false, message: "Team name already exists. Please choose another." });
   }
 
-  db.teamCounter = (db.teamCounter || 0) + 1;
-  const teamId = `${db.settings.edition || "MHT-2026"}-${String(db.teamCounter).padStart(4, "0")}`;
+  // Ordered Team ID starting from MFH01 (MFH01, MFH02, MFH03, ...)
+  const existingMfhNums = (db.teams || [])
+    .map((t) => {
+      const m = String(t.teamId || "").match(/^MFH(\d+)$/i);
+      return m ? parseInt(m[1], 10) : 0;
+    })
+    .filter((n) => n > 0);
+  const nextSeq = Math.max(0, ...existingMfhNums) + 1;
+  db.teamCounter = nextSeq;
+  const teamId = `MFH${String(nextSeq).padStart(2, "0")}`;
+
+  const leaderObj = {
+    name: leader.name || user.fullName || user.name || "Team Leader",
+    email: (leader.email || user.email || "").trim(),
+    phone: leader.phone || user.phone || "",
+    maatramId: leader.maatramId || user.regNumber || user.registerNumber || "",
+    gender: leader.gender || user.gender || "Not specified",
+    department: leader.department || department || user.department || "CSE",
+    yearOfStudy: leader.yearOfStudy || user.yearOfStudy || user.batch || "III Year",
+  };
+
+  const normalizedExtra = Array.isArray(extraMembers)
+    ? extraMembers.filter((m) => m && typeof m === "object")
+    : [];
 
   const newTeam = {
     id: uid("team"),
@@ -698,10 +738,14 @@ router.post("/teams", protect, (req, res) => {
     edition: db.settings.edition || "MHT-2026",
     teamName: teamName.trim(),
     collegeName: collegeName || user.college || "Maatram Partner Institution",
-    department: department || user.department || "Computer Science",
+    department: department || leaderObj.department || user.department || "Computer Science",
+    problemStatement: String(problemStatement || "").trim(),
+    totalMembers: Number(totalMembers) || 1 + normalizedExtra.length,
     leaderId: String(user.id || user._id || ""),
-    leaderName: user.fullName || user.name || "Team Leader",
-    leaderEmail: user.email,
+    leaderName: leaderObj.name,
+    leaderEmail: leaderObj.email,
+    leader: leaderObj,
+    members: normalizedExtra,
     mentor: {
       name: mentor.name || "",
       designation: mentor.designation || "",
@@ -712,6 +756,7 @@ router.post("/teams", protect, (req, res) => {
     },
     registrationSubmitted: true,
     phase2Unlocked: false,
+    mentorUpdateCount: 0,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   };
@@ -722,15 +767,40 @@ router.post("/teams", protect, (req, res) => {
     teamId,
     userId: String(user.id || user._id || ""),
     role: "Team Leader",
-    name: user.fullName || user.name || "Student",
-    email: user.email,
-    phone: user.phone || "",
-    department: user.department || department || "CSE",
-    year: user.yearOfStudy || user.batch || "III Year",
-    gender: user.gender || "Not specified",
-    college: user.college || collegeName || "",
+    name: leaderObj.name,
+    email: leaderObj.email,
+    phone: leaderObj.phone,
+    maatramId: leaderObj.maatramId,
+    registerNumber: leaderObj.maatramId,
+    department: leaderObj.department,
+    year: leaderObj.yearOfStudy,
+    yearOfStudy: leaderObj.yearOfStudy,
+    gender: leaderObj.gender,
+    college: newTeam.collegeName,
     status: "Accepted",
     joinedAt: new Date().toISOString(),
+  });
+
+  normalizedExtra.forEach((m) => {
+    db.teamMembers.push({
+      id: uid("mem"),
+      teamId,
+      userId: "",
+      role: "Team Member",
+      name: (m.fullName || m.name || "").trim(),
+      fullName: (m.fullName || m.name || "").trim(),
+      email: (m.email || "").trim(),
+      phone: (m.phone || "").trim(),
+      maatramId: (m.maatramId || m.registerNumber || "").trim(),
+      registerNumber: (m.maatramId || m.registerNumber || "").trim(),
+      department: m.department || newTeam.department,
+      year: m.yearOfStudy || "",
+      yearOfStudy: m.yearOfStudy || "",
+      gender: m.gender || "",
+      college: newTeam.collegeName,
+      status: "Accepted",
+      joinedAt: new Date().toISOString(),
+    });
   });
 
   pushNotification(db, {
@@ -763,10 +833,33 @@ router.put("/teams/:teamId", protect, (req, res) => {
   }
 
   const { teamName, collegeName, department, mentor } = req.body;
+  if (mentor && !isHackathonAdmin(req.user)) {
+    const used = Number(team.mentorUpdateCount || 0);
+    if (used >= 2) {
+      return res.status(400).json({
+        success: false,
+        message: "Mentor details can only be added or updated up to 2 times by a student.",
+      });
+    }
+    if (!String(mentor.name || "").trim()) {
+      return res.status(400).json({ success: false, message: "Mentor Name is required." });
+    }
+    team.mentor = {
+      ...team.mentor,
+      name: String(mentor.name || "").trim(),
+      designation: String(mentor.designation || "").trim(),
+      organization: String(mentor.organization || mentor.institution || "").trim(),
+      institution: String(mentor.organization || mentor.institution || "").trim(),
+      email: String(mentor.email || "").trim(),
+      phone: String(mentor.phone || "").trim(),
+    };
+    team.mentorUpdateCount = used + 1;
+  } else if (mentor) {
+    team.mentor = { ...team.mentor, ...mentor };
+  }
   if (teamName) team.teamName = teamName.trim();
   if (collegeName) team.collegeName = collegeName.trim();
   if (department) team.department = department.trim();
-  if (mentor) team.mentor = { ...team.mentor, ...mentor };
   team.updatedAt = new Date().toISOString();
 
   addAudit(db, req.user, "UPDATE_TEAM", "team", team.teamId, `Updated team details`);

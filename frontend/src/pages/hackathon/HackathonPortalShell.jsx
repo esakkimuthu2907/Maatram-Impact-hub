@@ -8,7 +8,7 @@ import {
 import MaatramLogo from "../../components/common/MaatramLogo";
 import { hackathonAPI } from "../../api/hackathonAPI";
 import { useApp } from "../../context/AppContext";
-import HackathonStudentPortal from "./HackathonStudentPortal";
+import HackathonStudentPortal, { TeamDetail } from "./HackathonStudentPortal";
 import HackathonAdminPortal from "./HackathonAdminPortal";
 import { HackathonMentorPortal, HackathonEvaluatorPortal } from "./HackathonMentorEvaluator";
 import "./Hackathon.css";
@@ -18,7 +18,7 @@ const STUDENT_CATS = [
   { key: "problems", label: "Problem Statements", icon: Compass },
   { key: "submission", label: "Idea Submission", icon: FileText },
   { key: "schedules", label: "Schedules & Slots", icon: Calendar },
-  { key: "results", label: "Results & Profile", icon: Award },
+  { key: "results", label: "Results", icon: Award },
 ];
 
 const ADMIN_CATS = [
@@ -28,6 +28,23 @@ const ADMIN_CATS = [
   { key: "submissions", label: "Submissions & Reviews", icon: FileText },
   { key: "schedules", label: "Schedules & Results", icon: ShieldCheck },
 ];
+
+// Full registration details of any team, for the admin "Teams & Users" tab
+function AdminTeamDetails({ teams }) {
+  const [selected, setSelected] = useState(0);
+  if (!Array.isArray(teams) || teams.length === 0) {
+    return <div className="mh-card" style={{ marginBottom: 16 }}>No registered teams received from the server yet.</div>;
+  }
+  const team = teams[selected] || teams[0];
+  return (
+    <div style={{ marginBottom: 20 }}>
+      <select className="mh-select" style={{ maxWidth: 360, marginBottom: 14 }} value={selected} onChange={(e) => setSelected(Number(e.target.value))}>
+        {teams.map((t, i) => <option key={t.teamId || i} value={i}>{t.teamName} ({t.teamId})</option>)}
+      </select>
+      <TeamDetail team={team} members={[]} />
+    </div>
+  );
+}
 
 export default function HackathonPortalShell() {
   const navigate = useNavigate();
@@ -187,7 +204,10 @@ export default function HackathonPortalShell() {
           {loading && !meData && !adminOverview ? (
             <div className="mh-card">Loading Maatram HackForge Portal...</div>
           ) : portalMode === "admin" ? (
-            <HackathonAdminPortal cat={adminCat} overview={adminOverview} refresh={loadAll} />
+            <>
+              {adminCat === "teams" && <AdminTeamDetails teams={adminOverview?.teams} />}
+              <HackathonAdminPortal cat={adminCat} overview={adminOverview} refresh={loadAll} />
+            </>
           ) : portalMode === "mentor" ? (
             <HackathonMentorPortal />
           ) : portalMode === "evaluator" ? (
