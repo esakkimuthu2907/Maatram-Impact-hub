@@ -1,9 +1,10 @@
 // frontend/src/pages/hackathon/HackathonStudentPortal.jsx
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import {
   Send, Download, Lock,
-  Trash2, Edit3, Eye, Upload, X, BookOpen, List,
+  Edit3, Eye, Upload, X, BookOpen, List,
   ArrowLeft, ArrowRight, Contact, Landmark, FileText, Flame, Lightbulb, User, Users,
+  Check, Camera, Video, Paperclip, Presentation, Menu, Calendar, Copy,
 } from "lucide-react";
 import { hackathonAPI } from "../../api/hackathonAPI";
 import { useApp } from "../../context/AppContext";
@@ -14,7 +15,7 @@ import HackathonProgressTracker from "./HackathonProgressTracker";
  * TEAM REGISTRATION FORM
  * ============================================================================ */
 const TR_STYLES = `
-.tr-root { --ink:#17130a; --gold:#f5c518; --ember:#e8590c; --line:#e8e3d6; --muted:#6b6558;
+.tr-root { --ink:#17130a; --gold:#f5c518; --ember:#e8590c; --line:#e8e3d6; --muted:#6b6558; }
 .tr-root *, .tr-root *::before { box-sizing:border-box; }
 .tr-panel { background:#fff; border:1px solid var(--line); border-radius:18px; padding:26px; box-shadow:0 18px 45px -22px rgba(23,19,10,.35); min-width:0; }
 .tr-panel h3 { display:flex; align-items:center; gap:8px; margin:26px 0 14px; font-size:16px; font-weight:800; }
@@ -355,7 +356,6 @@ const TD_STYLES = `
 .td-card svg { position:absolute; right:22px; top:10px; width:74px; height:74px; opacity:.22; }
 .td-blue { background:linear-gradient(160deg,#04e0f5,#1b3fe0); }
 .td-yellow { background:linear-gradient(160deg,#FEF9C3,#FDE047); color:#17130a; border:1px solid #FACC15; }
-.td-yellow { background:linear-gradient(160deg,#FEF9C3,#FDE047); color:#17130a; border:1px solid #FACC15; }
 .td-green { background:linear-gradient(160deg,#aee94f,#43931f); }
 .td-purple { background:linear-gradient(160deg,#c86dd7,#3023ae); }
 .td-heading { margin:0 0 12px; font-size:17px; font-weight:800; color:#5136b3; }
@@ -570,7 +570,148 @@ export function TeamDetail({ team, members, isLeader = false, refresh }) {
   );
 }
 
-export default function HackathonStudentPortal({ cat, setCat, meData, problems, refresh }) {
+/* ============================================================================
+ * IDEA SUBMISSION — inner sidebar styles + Phase 1 form defaults
+ * ============================================================================ */
+const HS_STYLES = `
+.hs-content { min-width:0; }
+.up-zone { position:relative; display:flex; align-items:center; gap:14px; padding:16px 18px; border:2px dashed #E5E7EB; border-radius:14px; background:#fff; cursor:pointer; transition:border-color .15s, background .15s; }
+.up-zone:hover, .up-zone.drag { border-color:#F5C518; background:#fff; }
+.up-zone:focus-within { box-shadow:0 0 0 4px rgba(245,197,24,.3); }
+.up-zone.off { opacity:.5; cursor:not-allowed; }
+.up-zone input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+.up-zone.off input { cursor:not-allowed; }
+.up-icon { display:grid; place-items:center; flex:none; width:44px; height:44px; border-radius:12px; background:#fff; border:1px solid #E5E7EB; color:#17130a; }
+.up-text { display:flex; flex-direction:column; gap:2px; min-width:0; flex:1; }
+.up-text b { font-size:14px; color:#17130a; }
+.up-text small { font-size:12px; color:#6B7280; }
+.up-btn { flex:none; padding:8px 14px; border-radius:9px; background:#17130a; color:#fff; font:700 12.5px inherit; font-family:inherit; }
+.up-chip { display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid #BBF7D0; background:#F0FDF4; border-radius:12px; }
+.up-ok { display:grid; place-items:center; flex:none; width:24px; height:24px; border-radius:50%; background:#16A34A; color:#fff; }
+.up-name { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:700; font-size:13px; color:#14532D; }
+.up-size { flex:none; font-size:12px; color:#6B7280; }
+.up-chip button { display:grid; place-items:center; border:0; background:transparent; color:#6B7280; cursor:pointer; padding:5px; border-radius:7px; }
+.up-chip button:hover { background:#FEE2E2; color:#B91C1C; }
+.up-list { display:flex; flex-direction:column; gap:8px; margin-top:8px; }
+.tk-hero { position:relative; background:#fff; border:1px solid #E5E7EB; border-top:4px solid #F5C518; border-radius:18px; padding:14px 20px 16px; box-shadow:0 14px 34px -22px rgba(23,19,10,.35); }
+.tk-hero-top { display:flex; justify-content:space-between; align-items:flex-start; gap:14px; flex-wrap:wrap; }
+.tk-hero-left { display:flex; align-items:center; gap:14px; min-width:0; }
+.tk-check { display:grid; place-items:center; flex:none; width:38px; height:38px; border-radius:50%; background:#16A34A; color:#fff; box-shadow:0 0 0 5px #DCFCE7; }
+.tk-hero h2 { margin:0; font-size:20px; font-weight:800; color:#17130a; }
+.tk-sub { margin:3px 0 0; color:#6B7280; font-size:13.5px; }
+.tk-status { padding:6px 14px; border-radius:999px; background:#FFF3B8; border:1px solid #F5C518; color:#7A5B00; font-weight:800; font-size:12.5px; }
+.tk-id { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-top:12px; padding:6px 12px; border:1px dashed #D1D5DB; border-radius:12px; }
+.tk-id small { color:#6B7280; font-size:12px; }
+.tk-id b { font-size:16px; letter-spacing:.03em; color:#17130a; }
+.tk-copy { display:inline-flex; align-items:center; gap:6px; margin-left:auto; padding:5px 10px; border:1px solid #E5E7EB; border-radius:9px; background:#fff; font:700 12.5px inherit; font-family:inherit; color:#17130a; cursor:pointer; }
+.tk-copy:hover { border-color:#F5C518; }
+.tk-steps { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); margin-top:14px; }
+.tk-step { position:relative; text-align:center; padding:0 6px; }
+.tk-step::before { content:""; position:absolute; top:13px; left:-50%; width:100%; height:3px; background:#E5E7EB; }
+.tk-step:first-child::before { display:none; }
+.tk-step.done::before, .tk-step.current::before { background:#F5C518; }
+.tk-node { position:relative; z-index:1; display:grid; place-items:center; width:28px; height:28px; margin:0 auto 4px; border-radius:50%; background:#fff; border:3px solid #E5E7EB; color:#9CA3AF; font-weight:800; font-size:12px; }
+.tk-step.done .tk-node { background:#16A34A; border-color:#16A34A; color:#fff; }
+.tk-step.current .tk-node { border-color:#F5C518; color:#17130a; box-shadow:0 0 0 4px #FFF3B8; }
+.tk-step b { display:block; font-size:13px; color:#17130a; }
+.tk-step small { display:block; margin-top:0; font-size:11.5px; color:#6B7280; overflow-wrap:anywhere; }
+.tk-tiles { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
+.tk-tile { display:flex; gap:12px; align-items:flex-start; padding:16px; background:#fff; border:1px solid #E5E7EB; border-radius:16px; min-width:0; }
+.tk-tile.wide { grid-column:1/-1; }
+.tk-tile { transition:transform .2s ease, box-shadow .2s ease, border-color .2s ease; animation:tk-rise .45s ease both; }
+.tk-tile:nth-child(1) { animation-delay:.05s; }
+.tk-tile:nth-child(2) { animation-delay:.12s; }
+.tk-tile:nth-child(3) { animation-delay:.19s; }
+.tk-tile:nth-child(4) { animation-delay:.26s; }
+.tk-tile:hover { transform:translateY(-3px); border-color:#F5C518; box-shadow:0 12px 24px -14px rgba(23,19,10,.35); }
+.tk-tile-ico { transition:background .2s ease, color .2s ease, border-color .2s ease, transform .2s ease; }
+.tk-tile:hover .tk-tile-ico { background:#F5C518; border-color:#F5C518; transform:scale(1.08); }
+@keyframes tk-rise { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+@media (prefers-reduced-motion:reduce) { .tk-tile { animation:none; transition:none; } .tk-tile:hover, .tk-tile:hover .tk-tile-ico { transform:none; } }
+.tk-tile-ico { display:grid; place-items:center; flex:none; width:38px; height:38px; border-radius:11px; background:#fff; border:1px solid #E5E7EB; color:#17130a; }
+.tk-tile small { display:block; font-size:12px; color:#6B7280; margin-bottom:2px; }
+.tk-tile b { font-size:14.5px; color:#17130a; overflow-wrap:anywhere; }
+.tk-feed { background:#fff; border:1px solid #E5E7EB; border-radius:18px; padding:22px 24px; }
+.tk-feed-head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:6px; }
+.tk-feed-head h3 { margin:0; font-size:17px; font-weight:800; }
+.tk-link { border:0; background:transparent; color:#6B7280; font:700 12.5px inherit; font-family:inherit; cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
+.tk-link:hover { color:#17130a; }
+.tk-list { list-style:none; margin:14px 0 0; padding:0; }
+.tk-list li { position:relative; display:flex; gap:14px; padding-bottom:16px; }
+.tk-list li:last-child { padding-bottom:0; }
+.tk-list li::before { content:""; position:absolute; left:15px; top:34px; bottom:-2px; width:2px; background:#F3E7A6; }
+.tk-list li:last-child::before { display:none; }
+.tk-dot { display:grid; place-items:center; flex:none; width:32px; height:32px; border-radius:50%; background:#F5C518; color:#17130a; }
+.tk-dot.ok { background:#16A34A; color:#fff; }
+.tk-dot.muted { background:#F3F4F6; color:#9CA3AF; }
+.tk-item { flex:1; min-width:0; padding:10px 14px; border:1px solid #EEF0F3; border-radius:12px; background:#fff; }
+.tk-item b { display:block; font-size:14px; color:#17130a; }
+.tk-item p { margin:2px 0 4px; font-size:13px; color:#374151; }
+.tk-item small { font-size:12px; color:#6B7280; }
+.tk-list li.draft .tk-item { background:#FAFAFA; }
+@media (max-width:900px) { .tk-tiles { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:640px) {
+  .tk-tiles { grid-template-columns:minmax(0,1fr); }
+  .tk-steps { grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:18px; }
+  .tk-step::before { display:none; }
+  .tk-copy { margin-left:0; }
+}
+@media (max-width:560px) { .up-btn { display:none; } }
+`;
+
+
+const EMPTY_P1 = { id: null, problemId: "", ppt: null, documents: [], groupPhoto: null, prototypeVideo: null };
+
+const EMPTY_P2 = {
+  id: null, projectTitle: "", updatedProblemStatement: "", detailedSolution: "",
+  technicalArchitecture: "", systemDesign: "", technologiesUsed: "",
+  prototypeDescription: "", expectedImpact: "", futureScope: "", demoVideoLink: "", documents: [],
+};
+
+const readFile = (file) =>
+  new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve({ name: file.name, type: file.type, size: file.size, dataUrl: r.result });
+    r.onerror = reject;
+    r.readAsDataURL(file);
+  });
+
+// Keep the total upload under what the server accepts (files travel as base64, ~37% bigger).
+// Set this a little below your server's body limit, e.g. limit "50mb" -> 30 here.
+const MAX_TOTAL_MB = 30;
+const p1Bytes = (f) => [f.ppt, f.groupPhoto, f.prototypeVideo, ...(f.documents || [])].reduce((n, d) => n + (d?.size || 0), 0);
+
+// shrink a big photo before upload: max 1600px, JPEG 80%
+const compressImage = (file, maxDim = 1600, quality = 0.8) =>
+  new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * scale);
+      c.height = Math.round(img.height * scale);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      const dataUrl = c.toDataURL("image/jpeg", quality);
+      resolve({ name: file.name.replace(/\.[^.]+$/, "") + ".jpg", type: "image/jpeg", size: Math.round(dataUrl.length * 0.75), dataUrl });
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Could not read image")); };
+    img.src = url;
+  });
+
+// does a dropped file match an <input accept="..."> list?
+const matchesAccept = (file, accept) =>
+  !accept || accept.split(",").some((a) => {
+    const t = a.trim().toLowerCase();
+    if (t.startsWith(".")) return file.name.toLowerCase().endsWith(t);
+    if (t.endsWith("/*")) return file.type.startsWith(t.slice(0, -1));
+    return file.type === t;
+  });
+
+const fmtSize = (n = 0) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+
+export default function HackathonStudentPortal({ cat, setCat, meData, problems, refresh, subTab: subTabProp, setSubTab: setSubTabProp, teamSub: teamSubProp, setTeamSub: setTeamSubProp, onToggleSidebar }) {
   const { user, showToast } = useApp();
   const {
     settings = {},
@@ -599,9 +740,14 @@ export default function HackathonStudentPortal({ cat, setCat, meData, problems, 
   const isLeader = !team || team.leaderId === uId || user?.role === "admin";
 
   // Sub-tabs inside each of the 5 sidebar categories
-  const [teamSub, setTeamSub] = useState("details");       // details | progress | invites
-  const [subTab, setSubTab] = useState("phase1");          // phase1 | drafts | submitted | phase2
-  const [schedSub, setSchedSub] = useState("slots");       // slots | presentation | meetings
+  const [localTeamSub, setLocalTeamSub] = useState("details"); // details | progress — controlled by the sidebar when the shell passes it in
+  const teamSub = teamSubProp ?? localTeamSub;
+  const setTeamSub = setTeamSubProp ?? setLocalTeamSub;
+  // phase1 | phase2 — controlled by the main sidebar when the shell passes it in
+  const [localSub, setLocalSub] = useState("phase1");
+  const subTab = subTabProp ?? localSub;
+  const setSubTab = setSubTabProp ?? setLocalSub;
+  const [showAvailForm, setShowAvailForm] = useState(false); // re-open the availability form after a submission
   const [resSub, setResSub] = useState("p1result");        // p1result | final | notifications | profile
 
   const [inviteEmail, setInviteEmail] = useState("");
@@ -622,22 +768,67 @@ export default function HackathonStudentPortal({ cat, setCat, meData, problems, 
     preferredTime: "10:00 AM - 11:00 AM",
     alternateDate: "",
     mode: "Online (Google Meet)",
+    session: "Forenoon", // Forenoon | Afternoon
     notes: "",
   });
 
-  const [p1Form, setP1Form] = useState({
-    id: null, problemId: "", projectTitle: "", problemDescription: "",
-    proposedSolution: "", innovation: "", methodology: "", technologyUsed: "",
-    expectedOutcomes: "", socialImpact: "", feasibility: "", documents: [],
-  });
-  const [p1Preview, setP1Preview] = useState(false);
+  const [p1Form, setP1Form] = useState(EMPTY_P1);
+  const [p2Form, setP2Form] = useState(EMPTY_P2);
+  const [showDrafts, setShowDrafts] = useState(false); // draft saves are hidden in the tracking list by default
+  const [p1Error, setP1Error] = useState("");   // shown right above the Submit button
+  const [localP1, setLocalP1] = useState(null); // submission just accepted, shown even before the server list refreshes
 
-  const [p2Form, setP2Form] = useState({
-    id: null, projectTitle: "", updatedProblemStatement: "", detailedSolution: "",
-    technicalArchitecture: "", systemDesign: "", technologiesUsed: "",
-    prototypeDescription: "", expectedImpact: "", futureScope: "", demoVideoLink: "", documents: [],
-  });
+  // A saved Phase 1 draft lives in the same form: load it back whenever the page opens
+  const latestDraft = [...phase1Drafts].sort(
+    (a, b) => new Date(b.updatedAt || b.createdAt || 0) - new Date(a.updatedAt || a.createdAt || 0)
+  )[0];
+  const draftLoaded = useRef(null);
+  useEffect(() => {
+    if (!latestDraft || draftLoaded.current === latestDraft.id) return;
+    draftLoaded.current = latestDraft.id;
+    setP1Form((cur) => ({
+      ...EMPTY_P1,
+      ...latestDraft,
+      documents: latestDraft.documents || [],
+      problemId: cur.problemId || latestDraft.problemId || "",
+    }));
+  }, [latestDraft]);
 
+  /* ---------- file helpers ---------- */
+
+  // single file slot: ppt / groupPhoto / prototypeVideo
+  const attachOne = async (file, key, maxMB) => {
+    if (!file) return;
+    if (file.size > maxMB * 1024 * 1024) return showToast(`${file.name} exceeds ${maxMB}MB limit`, "error");
+    try {
+      const doc = key === "groupPhoto" && file.type.startsWith("image/")
+        ? await compressImage(file).catch(() => readFile(file))
+        : await readFile(file);
+      setP1Form((p) => ({ ...p, [key]: doc }));
+    } catch {
+      showToast(`Could not read ${file.name}`, "error");
+    }
+  };
+
+  // up to 5 supporting documents (Phase 1)
+  const attachDocs = async (files) => {
+    const room = 5 - p1Form.documents.length;
+    if (files.length > room) showToast(`You can attach only 5 documents (${Math.max(room, 0)} slot(s) left)`, "error");
+    const ok = files.slice(0, Math.max(room, 0)).filter((f) => {
+      if (f.size > 5 * 1024 * 1024) { showToast(`${f.name} exceeds 5MB limit`, "error"); return false; }
+      return true;
+    });
+    try {
+      const docs = await Promise.all(ok.map(readFile));
+      setP1Form((p) => ({ ...p, documents: [...p.documents, ...docs] }));
+    } catch {
+      showToast("Could not read one of the files", "error");
+    }
+  };
+
+  const removeDoc = (i) => setP1Form((p) => ({ ...p, documents: p.documents.filter((_, j) => j !== i) }));
+
+  // Phase 2 documents (unchanged behaviour)
   const handleFileAttach = (e, setter) => {
     const files = Array.from(e.target.files || []);
     files.forEach((file) => {
@@ -655,6 +846,8 @@ export default function HackathonStudentPortal({ cat, setCat, meData, problems, 
       reader.readAsDataURL(file);
     });
   };
+
+  /* ---------- handlers ---------- */
 
   const handleRequestAvailability = async (e) => {
     e.preventDefault();
@@ -701,15 +894,67 @@ export default function HackathonStudentPortal({ cat, setCat, meData, problems, 
     }
   };
 
-  const handleSavePhase1 = async (isDraft) => {
+  const handleSavePhase1 = async (isDraft = false) => {
+    const picked = (problems || []).find((p) => String(p.id) === String(p1Form.problemId));
+    const fail = (msg) => { setP1Error(msg); showToast(msg, "error"); };
+    setP1Error("");
+
+    if (!team) return fail("Create your team first (Team & Mentor).");
+    // every field is optional, but a completely empty form has nothing to save
+    const empty = !p1Form.problemId && !p1Form.ppt && !p1Form.groupPhoto && !p1Form.prototypeVideo && p1Form.documents.length === 0;
+    if (empty) return fail(isDraft ? "Add something to the form before saving a draft." : "Add at least one item (problem statement or a file) before submitting.");
+
+    const totalMB = p1Bytes(p1Form) / 1048576;
+    if (totalMB > MAX_TOTAL_MB) {
+      return fail(`Your files total ${totalMB.toFixed(1)} MB. Keep the total under ${MAX_TOTAL_MB} MB (use a shorter or compressed video, or a smaller PPT).`);
+    }
+
     try {
       setBusy(true);
-      const res = await hackathonAPI.savePhase1({ ...p1Form, isDraft });
-      showToast(res.message || "Saved!");
-      await refresh();
-      setSubTab(isDraft ? "drafts" : "submitted");
+      const res = await hackathonAPI.savePhase1({
+        ...p1Form,
+        projectTitle: picked?.title || p1Form.projectTitle || "",
+        // the server used to require these text fields; keep them filled so it accepts the new form
+        problemDescription: picked?.description || p1Form.problemDescription || "",
+        proposedSolution: p1Form.proposedSolution || "Refer to the attached PPT.",
+        teamName: team.teamName,
+        teamId: team.teamId,
+        leaderName: team.leaderName || team.leader?.name,
+        leaderEmail: team.leader?.email || user?.email,
+        collegeName: team.collegeName,
+        leaderPhone: team.leader?.phone,
+        isDraft,
+      });
+      if (res?.success === false) throw new Error(res.message || "The server rejected the submission.");
+      showToast(res?.message || (isDraft ? "Draft saved!" : "Phase 1 submitted!"));
+
+      if (isDraft) {
+        // stay on the same form; remember the draft id so the next save updates it
+        const savedId = res?.data?.id ?? res?.data?.draft?.id ?? res?.data?.submission?.id;
+        if (savedId) setP1Form((p) => ({ ...p, id: savedId }));
+        await refresh();
+      } else {
+        const d = res?.data?.submission || res?.data || {};
+        setLocalP1({
+          id: d.id,
+          submissionId: d.submissionId || d.id || "—",
+          projectTitle: picked?.title || d.projectTitle || "",
+          problemCode: picked?.problemCode || d.problemCode || "",
+          status: d.status || "Submitted",
+          submittedAt: d.submittedAt || new Date().toISOString(),
+        });
+        setP1Form(EMPTY_P1);
+        setSubTab("phase1"); // the tracking view opens straight away
+        try { await refresh(); } catch { /* the local copy above keeps the tracking view on screen */ }
+      }
     } catch (err) {
-      showToast(err.message || "Failed to save Phase 1", "error");
+      const status = err.response?.status;
+      const msg = err.response?.data?.message || err.message || "";
+      fail(
+        status === 413 || /too large/i.test(msg)
+          ? `The server rejected the upload as too large (${(p1Bytes(p1Form) / 1048576).toFixed(1)} MB). Use smaller files, or ask the admin to raise the server upload limit.`
+          : msg || "Could not submit. Please try again."
+      );
     } finally {
       setBusy(false);
     }
@@ -747,15 +992,6 @@ export default function HackathonStudentPortal({ cat, setCat, meData, problems, 
   if (cat === "team") {
     return (
       <div>
-        <div className="mh-subtabs">
-          <button className={`mh-subtab ${teamSub === "details" ? "active" : ""}`} onClick={() => setTeamSub("details")}>
-            Team Details &amp; Mentor
-          </button>
-          <button className={`mh-subtab ${teamSub === "progress" ? "active" : ""}`} onClick={() => setTeamSub("progress")}>
-            10-Stage Progress Tracker
-          </button>
-        </div>
-
         {teamSub === "details" && (
           !team ? (
             <TeamRegistrationForm problems={problems} enrolled={hackathonEnrolled} refresh={refresh} />
@@ -876,107 +1112,248 @@ export default function HackathonStudentPortal({ cat, setCat, meData, problems, 
   }
 
   /* ============================================================================
-   * 3. IDEA SUBMISSION (Phase 1, Drafts, Submitted & Tracking, Phase 2)
+   * 3. IDEA SUBMISSION (sub-pages are chosen from the main left sidebar)
    * ============================================================================ */
   if (cat === "submission") {
-    return (
-      <div>
-        <div className="mh-subtabs">
-          <button className={`mh-subtab ${subTab === "phase1" ? "active" : ""}`} onClick={() => setSubTab("phase1")}>Phase 1 Submission</button>
-          <button className={`mh-subtab ${subTab === "drafts" ? "active" : ""}`} onClick={() => setSubTab("drafts")}>Draft Ideas ({phase1Drafts.length})</button>
-          <button className={`mh-subtab ${subTab === "submitted" ? "active" : ""}`} onClick={() => setSubTab("submitted")}>Submitted &amp; Tracking ({phase1Submissions.length})</button>
-          <button className={`mh-subtab ${subTab === "phase2" ? "active" : ""}`} onClick={() => setSubTab("phase2")}>
-            {phase2Unlocked ? "Phase 2 Submission" : "🔒 Phase 2"}
-          </button>
-        </div>
+    // Auto-filled, read-only team details
+    const leaderInfo = {
+      teamName: team?.teamName,
+      teamId: team?.teamId,
+      leaderName: team?.leaderName || team?.leader?.name || user?.fullName || user?.name,
+      email: team?.leader?.email || user?.email,
+      college: team?.collegeName,
+      phone: team?.leader?.phone || user?.phone,
+    };
+    const ro = { className: "mh-input", readOnly: true, style: { background: "#F9FAFB", color: "#4B5563" } };
 
+    // Latest submitted Phase 1 proposal (drives the tracking view)
+    const latestP1 = [...phase1Submissions].sort((a, b) => new Date(b.submittedAt || 0) - new Date(a.submittedAt || 0))[0] || localP1;
+    const fmtDate = (d) => (d ? new Date(d).toLocaleString() : "—");
+    const timeline = trackingHistory.length
+      ? trackingHistory
+      : latestP1
+        ? [{ id: "submitted", phase: "Phase 1", status: "Submitted", note: "Your proposal was received.", createdAt: latestP1.submittedAt }]
+        : [];
+
+    const p1TotalMB = p1Bytes(p1Form) / 1048576;
+
+    // same menu button as the top bar, so the sidebar can be opened/closed from this page too
+    const menuBtn = onToggleSidebar ? (
+      <button type="button" className="mhx-toggle" title="Open or close sidebar" aria-label="Toggle sidebar" onClick={onToggleSidebar}>
+        <Menu size={18} />
+      </button>
+    ) : null;
+
+    const isDraftEntry = (h) => /draft/i.test(`${h.status || ""} ${h.note || ""}`);
+    const mainTimeline = timeline.filter((h) => !isDraftEntry(h));
+    const draftCount = timeline.length - mainTimeline.length;
+    const shownTimeline = showDrafts ? timeline : mainTimeline;
+    const resultOut = Boolean(settings.phase1ResultsPublished && phase1Result);
+    const steps = latestP1 ? [
+      { label: "Submitted", note: fmtDate(latestP1.submittedAt), state: "done" },
+      { label: "Under review", note: resultOut ? "Completed" : "In progress", state: resultOut ? "done" : "current" },
+      { label: "Result", note: resultOut ? phase1Result.decision : "Not published yet", state: resultOut ? "done" : "todo" },
+      { label: "Phase 2", note: phase2Unlocked ? "Unlocked" : "Locked", state: phase2Unlocked ? "done" : "todo" },
+    ] : [];
+    const copyId = async () => {
+      try { await navigator.clipboard.writeText(String(latestP1.submissionId)); showToast("Submission ID copied"); }
+      catch { showToast("Could not copy. Select the ID and copy it.", "error"); }
+    };
+
+    const dropzone = ({ accept, multiple = false, disabled = false, Icon, title, hint, onFiles }) => (
+      <label
+        className={`up-zone ${disabled ? "off" : ""}`}
+        onDragOver={(e) => { e.preventDefault(); if (!disabled) e.currentTarget.classList.add("drag"); }}
+        onDragLeave={(e) => e.currentTarget.classList.remove("drag")}
+        onDrop={(e) => {
+          e.preventDefault();
+          e.currentTarget.classList.remove("drag");
+          if (disabled) return;
+          const all = Array.from(e.dataTransfer.files || []);
+          const good = all.filter((f) => matchesAccept(f, accept));
+          if (good.length < all.length) showToast("Some files were skipped: unsupported file type.", "error");
+          if (good.length) onFiles(multiple ? good : good.slice(0, 1));
+        }}
+      >
+        <input
+          type="file"
+          accept={accept}
+          multiple={multiple}
+          disabled={disabled}
+          onChange={(e) => { const f = Array.from(e.target.files || []); e.target.value = ""; if (f.length) onFiles(f); }}
+        />
+        <span className="up-icon"><Icon size={20} /></span>
+        <span className="up-text"><b>{title}</b><small>{hint}</small></span>
+        <span className="up-btn">Browse</span>
+      </label>
+    );
+
+    const chip = (d, onRemove) => (
+      <div className="up-chip">
+        <span className="up-ok"><Check size={14} /></span>
+        <span className="up-name" title={d.name}>{d.name}</span>
+        <span className="up-size">{fmtSize(d.size)}</span>
+        <button type="button" aria-label={`Remove ${d.name}`} onClick={onRemove}><X size={14} /></button>
+      </div>
+    );
+
+    const fileSlot = (label, key, accept, maxMB, hint, Icon) => (
+      <div className="mh-field full">
+        <label>{label}</label>
+        {p1Form[key]
+          ? chip(p1Form[key], () => setP1Form((p) => ({ ...p, [key]: null })))
+          : dropzone({ accept, Icon, title: `Upload ${label}`, hint, onFiles: (fs) => attachOne(fs[0], key, maxMB) })}
+      </div>
+    );
+
+    return (
+      <div className="hs-content">
+        <style>{HS_STYLES}</style>
         {subTab === "phase1" && (
-          !team ? <div className="mh-card">Create or join a team in <b>Team &amp; Mentor</b> first.</div> : (
-            <div className="mh-card">
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-                <h2 style={{ margin: 0 }}>Phase 1 – Idea Submission ({team.teamId})</h2>
-                <button className="mh-btn mh-btn-ghost" onClick={() => setP1Preview((v) => !v)}><Eye size={14} /> {p1Preview ? "Edit" : "Preview"}</button>
-              </div>
-              {p1Preview ? (
-                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                  <div><b>Problem:</b> {p1Form.problemId}</div>
-                  <div><b>Project Title:</b> {p1Form.projectTitle}</div>
-                  <div><b>Proposed Solution:</b> {p1Form.proposedSolution}</div>
-                  <div><b>Technologies:</b> {p1Form.technologyUsed}</div>
+          !team ? <div className="mh-card">Create or join a team in <b>Team &amp; Mentor</b> first.</div> : latestP1 ? (
+            <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+              <div className="tk-hero">
+                <div className="tk-hero-top">
+                  <div className="tk-hero-left">
+                    <span className="tk-check"><Check size={20} strokeWidth={3} /></span>
+                    <div>
+                      <h2>Phase 1 submitted</h2>
+                    </div>
+                  </div>
+                  <span className="tk-status">{latestP1.status || "Submitted"}</span>
                 </div>
-              ) : (
-                <div className="mh-form-grid">
-                  <div className="mh-field full">
-                    <label>Selected Problem Statement *</label>
-                    <select className="mh-select" value={p1Form.problemId} onChange={(e) => setP1Form({ ...p1Form, problemId: e.target.value })}>
-                      <option value="">Select Problem Statement...</option>
-                      {(problems || []).map((p) => <option key={p.id} value={p.id}>{p.problemCode} — {p.title}</option>)}
-                    </select>
-                  </div>
-                  <div className="mh-field full"><label>Project Title *</label><input className="mh-input" value={p1Form.projectTitle} onChange={(e) => setP1Form({ ...p1Form, projectTitle: e.target.value })} /></div>
-                  <div className="mh-field full"><label>Problem Description</label><textarea className="mh-textarea" rows={2} value={p1Form.problemDescription} onChange={(e) => setP1Form({ ...p1Form, problemDescription: e.target.value })} /></div>
-                  <div className="mh-field full"><label>Proposed Solution *</label><textarea className="mh-textarea" rows={3} value={p1Form.proposedSolution} onChange={(e) => setP1Form({ ...p1Form, proposedSolution: e.target.value })} /></div>
-                  <div className="mh-field"><label>Innovation &amp; Uniqueness</label><input className="mh-input" value={p1Form.innovation} onChange={(e) => setP1Form({ ...p1Form, innovation: e.target.value })} /></div>
-                  <div className="mh-field"><label>Technology Used</label><input className="mh-input" value={p1Form.technologyUsed} onChange={(e) => setP1Form({ ...p1Form, technologyUsed: e.target.value })} /></div>
-                  <div className="mh-field"><label>Expected Outcomes</label><input className="mh-input" value={p1Form.expectedOutcomes} onChange={(e) => setP1Form({ ...p1Form, expectedOutcomes: e.target.value })} /></div>
-                  <div className="mh-field"><label>Social Impact</label><input className="mh-input" value={p1Form.socialImpact} onChange={(e) => setP1Form({ ...p1Form, socialImpact: e.target.value })} /></div>
-                  <div className="mh-field full">
-                    <label>Supporting Documents (PDF, PPT/PPTX, Images)</label>
-                    <input type="file" multiple accept=".pdf,.ppt,.pptx,image/*" onChange={(e) => handleFileAttach(e, setP1Form)} />
-                    {p1Form.documents.length > 0 && <div style={{ fontSize: 12, color: "#16A34A" }}>Attached: {p1Form.documents.map((d) => d.name).join(", ")}</div>}
-                  </div>
-                  {isLeader && (
-                    <div className="mh-field full" style={{ display: "flex", flexDirection: "row", gap: 10 }}>
-                      <button type="button" className="mh-btn mh-btn-ghost" disabled={busy} onClick={() => handleSavePhase1(true)}>Save Draft</button>
-                      <button type="button" className="mh-btn mh-btn-primary" disabled={busy} onClick={() => handleSavePhase1(false)}><Upload size={14} /> Submit Final Proposal</button>
+
+                <div className="tk-id">
+                  <small>Submission ID</small>
+                  <b>{latestP1.submissionId || "—"}</b>
+                  <button type="button" className="tk-copy" onClick={copyId}><Copy size={14} /> Copy</button>
+                </div>
+
+                <div className="tk-steps">
+                  {steps.map((st, i) => (
+                    <div key={st.label} className={`tk-step ${st.state}`}>
+                      <span className="tk-node">
+                        {st.state === "done" ? <Check size={14} strokeWidth={3} /> : st.label === "Phase 2" ? <Lock size={12} /> : i + 1}
+                      </span>
+                      <b>{st.label}</b>
+                      <small>{st.note}</small>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="tk-tiles">
+                <div className="tk-tile wide">
+                  <span className="tk-tile-ico"><FileText size={18} /></span>
+                  <div><small>Project title</small><b>{latestP1.projectTitle || "—"}</b></div>
+                </div>
+                <div className="tk-tile">
+                  <span className="tk-tile-ico"><Lightbulb size={18} /></span>
+                  <div><small>Problem statement</small><b>{latestP1.problemCode || "—"}</b></div>
+                </div>
+                <div className="tk-tile">
+                  <span className="tk-tile-ico"><Calendar size={18} /></span>
+                  <div><small>Submitted on</small><b>{fmtDate(latestP1.submittedAt)}</b></div>
+                </div>
+                <div className="tk-tile">
+                  <span className="tk-tile-ico"><Users size={18} /></span>
+                  <div><small>Team</small><b>{team.teamName} ({team.teamId})</b></div>
+                </div>
+              </div>
+
+              <div className="tk-feed">
+                <div className="tk-feed-head">
+                  <h3>Activity</h3>
+                  {draftCount > 0 && (
+                    <button type="button" className="tk-link" onClick={() => setShowDrafts((v) => !v)}>
+                      {showDrafts ? "Hide draft saves" : `Show draft saves (${draftCount})`}
+                    </button>
+                  )}
+                </div>
+                <ol className="tk-list">
+                  {shownTimeline.map((h, i) => {
+                    const draft = isDraftEntry(h);
+                    const ok = /submitted|selected/i.test(h.status || "") && !draft;
+                    return (
+                      <li key={h.id || i} className={draft ? "draft" : ""}>
+                        <span className={`tk-dot ${draft ? "muted" : ok ? "ok" : ""}`}>
+                          {draft ? <Edit3 size={14} /> : ok ? <Check size={16} strokeWidth={3} /> : <FileText size={14} />}
+                        </span>
+                        <div className="tk-item">
+                          <b>{h.phase} · {h.status}</b>
+                          {h.note && <p>{h.note}</p>}
+                          <small>{fmtDate(h.createdAt)}</small>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
+            </div>
+          ) : (
+            <div className="mh-card">
+              <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>{menuBtn}<h2 style={{ margin: 0 }}>Phase 1 – Idea Submission</h2></div>
+              <div className="mh-form-grid">
+                <div className="mh-field full">
+                  <label>Pick a Problem Statement</label>
+                  <select className="mh-select" value={p1Form.problemId} onChange={(e) => setP1Form({ ...p1Form, problemId: e.target.value })}>
+                    <option value="">Select Problem Statement...</option>
+                    {(problems || []).map((p) => <option key={p.id} value={p.id}>{p.problemCode} — {p.title}</option>)}
+                  </select>
+                </div>
+
+                <div className="mh-field"><label>Team Name</label><input {...ro} value={leaderInfo.teamName || ""} /></div>
+                <div className="mh-field"><label>Team ID</label><input {...ro} value={leaderInfo.teamId || ""} /></div>
+                <div className="mh-field"><label>Team Lead Name</label><input {...ro} value={leaderInfo.leaderName || ""} /></div>
+                <div className="mh-field"><label>Email ID</label><input {...ro} value={leaderInfo.email || ""} /></div>
+                <div className="mh-field"><label>College Name</label><input {...ro} value={leaderInfo.college || ""} /></div>
+                <div className="mh-field"><label>Lead Phone Number</label><input {...ro} value={leaderInfo.phone || ""} /></div>
+
+                {fileSlot("PPT", "ppt", ".ppt,.pptx,.pdf", 10, "PPT / PPTX / PDF · max 10MB", Presentation)}
+
+                <div className="mh-field full">
+                  <label>Documents (max 5)</label>
+                  {dropzone({
+                    multiple: true,
+                    disabled: p1Form.documents.length >= 5,
+                    accept: ".pdf,.doc,.docx,.ppt,.pptx,image/*",
+                    Icon: Paperclip,
+                    title: p1Form.documents.length >= 5 ? "Document limit reached" : "Upload supporting documents",
+                    hint: `PDF, DOC, PPT or images · max 5MB each · ${p1Form.documents.length} / 5 attached`,
+                    onFiles: attachDocs,
+                  })}
+                  {p1Form.documents.length > 0 && (
+                    <div className="up-list">
+                      {p1Form.documents.map((d, i) => <React.Fragment key={`${d.name}-${i}`}>{chip(d, () => removeDoc(i))}</React.Fragment>)}
                     </div>
                   )}
                 </div>
-              )}
+
+                {fileSlot("Group Photo", "groupPhoto", "image/*", 5, "JPG / PNG · max 5MB", Camera)}
+                {fileSlot("Prototype Video", "prototypeVideo", "video/*", 25, "MP4 / WebM · max 25MB", Video)}
+
+                {isLeader && (
+                  <>
+                    {p1Error && (
+                      <div className="mh-field full" role="alert" style={{ padding: 12, borderRadius: 10, background: "#FEF2F2", color: "#B91C1C", fontWeight: 700, fontSize: 13 }}>
+                        {p1Error}
+                      </div>
+                    )}
+                    <div className="mh-field full" style={{ fontSize: 12.5, color: p1TotalMB > MAX_TOTAL_MB ? "#B91C1C" : "#6B7280", fontWeight: p1TotalMB > MAX_TOTAL_MB ? 700 : 500 }}>
+                      Total upload size: {p1TotalMB.toFixed(1)} MB / {MAX_TOTAL_MB} MB
+                    </div>
+                    <div className="mh-field full" style={{ display: "flex", flexDirection: "row", gap: 10 }}>
+                      <button type="button" className="mh-btn mh-btn-ghost" disabled={busy} onClick={() => handleSavePhase1(true)}>Save Draft</button>
+                      <button type="button" className="mh-btn mh-btn-primary" disabled={busy} onClick={() => handleSavePhase1(false)}>
+                        <Upload size={14} /> {busy ? "Saving..." : "Submit Final Proposal"}
+                      </button>
+                      {p1Form.id && <span style={{ alignSelf: "center", fontSize: 12.5, color: "#6B7280" }}>Draft saved here. It stays in this form until you submit.</span>}
+                    </div>
+                  </>
+                )}
+              </div>
             </div>
           )
-        )}
-
-        {subTab === "drafts" && (
-          <div className="mh-card">
-            <h3 style={{ margin: "0 0 12px" }}>Draft Ideas ({phase1Drafts.length})</h3>
-            {phase1Drafts.length === 0 ? <p style={{ color: "#6B7280" }}>No saved drafts.</p> : phase1Drafts.map((d) => (
-              <div key={d.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: 12, border: "1px solid #E5E7EB", borderRadius: 10, marginBottom: 8 }}>
-                <div><b>{d.projectTitle || "Untitled Draft"}</b> <span style={{ fontSize: 12, color: "#6B7280" }}>({d.submissionId})</span></div>
-                <div style={{ display: "flex", gap: 8 }}>
-                  <button className="mh-btn mh-btn-primary" onClick={() => { setP1Form(d); setSubTab("phase1"); }}><Edit3 size={13} /> Edit</button>
-                  <button className="mh-btn mh-btn-danger" onClick={async () => { await hackathonAPI.deletePhase1Draft(d.id); refresh(); }}><Trash2 size={13} /></button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {subTab === "submitted" && (
-          <div className="mh-card">
-            <h3 style={{ margin: "0 0 12px" }}>Submitted Proposals &amp; Tracking</h3>
-            <div className="mh-table-wrap" style={{ marginBottom: 16 }}>
-              <table className="mh-table">
-                <thead><tr><th>Submission ID</th><th>Project Title</th><th>Problem</th><th>Date</th><th>Status</th></tr></thead>
-                <tbody>
-                  {phase1Submissions.length === 0 ? (
-                    <tr><td colSpan={5} style={{ textAlign: "center", color: "#6B7280" }}>No final proposals submitted yet.</td></tr>
-                  ) : phase1Submissions.map((s) => (
-                    <tr key={s.id}>
-                      <td><b>{s.submissionId}</b></td><td>{s.projectTitle}</td><td>{s.problemCode}</td>
-                      <td>{s.submittedAt ? new Date(s.submittedAt).toLocaleString() : "—"}</td>
-                      <td><span className="mh-badge yellow">{s.status}</span></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {trackingHistory.map((h) => (
-              <div key={h.id} style={{ padding: "8px 12px", borderLeft: "3px solid #F5C518", background: "#FFFBEB", marginBottom: 8, borderRadius: 6, fontSize: 13 }}>
-                <b>{h.phase} · {h.status}</b> ({h.submissionId}) — {h.note} <span style={{ color: "#6B7280" }}>· {new Date(h.createdAt).toLocaleString()}</span>
-              </div>
-            ))}
-          </div>
         )}
 
         {subTab === "phase2" && (
@@ -1017,97 +1394,113 @@ export default function HackathonStudentPortal({ cat, setCat, meData, problems, 
    * 4. SCHEDULES & SLOTS (Availability Slots, Presentation, Meetings)
    * ============================================================================ */
   if (cat === "schedules") {
+    // latest published presentation slot; before that, the availability the team just sent
+    const slot = schedules[schedules.length - 1];
+    const sent = teamAvailability[teamAvailability.length - 1];
+    const info = slot
+      ? { date: slot.date, time: slot.time, link: slot.meetingLink, session: slot.session }
+      : sent
+        ? { date: sent.date, time: sent.startTime, link: "", session: sent.session }
+        : null;
+    const sessionName = info ? info.session || (/pm/i.test(info.time || "") ? "Afternoon" : "Forenoon") : "";
+    const showForm = !info || showAvailForm;
+
+    const rows = info ? [
+      ["Team Name", team?.teamName || "—"],
+      ["Team ID", team?.teamId || "—"],
+      ["Team Lead Name", team?.leaderName || team?.leader?.name || user?.fullName || user?.name || "—"],
+      ["Date", info.date || "—"],
+      ["Timing", info.time || "—"],
+      ["Session", sessionName],
+      ["Slot Timing", slot ? [slot.date, slot.time].filter(Boolean).join(" · ") || "—" : "Waiting for the admin to assign a slot"],
+      ["Meeting Link", info.link ? <a href={info.link} target="_blank" rel="noreferrer" style={{ color: "#2563EB", overflowWrap: "anywhere" }}>{info.link}</a> : "Will be shared once your slot is confirmed"],
+    ] : [];
+
     return (
-      <div>
-        <div className="mh-subtabs">
-          <button className={`mh-subtab ${schedSub === "slots" ? "active" : ""}`} onClick={() => setSchedSub("slots")}>Availability Slots</button>
-          <button className={`mh-subtab ${schedSub === "presentation" ? "active" : ""}`} onClick={() => setSchedSub("presentation")}>Presentation Schedule ({schedules.length})</button>
-          <button className={`mh-subtab ${schedSub === "meetings" ? "active" : ""}`} onClick={() => setSchedSub("meetings")}>Meeting Schedule ({meetings.length})</button>
-        </div>
-
-        {schedSub === "slots" && (
-          <div>
-            {/* Student Availability Asking Form for Fixing a Meeting / Presentation */}
-            <div className="mh-card" style={{ marginBottom: 18 }}>
-              <h3 style={{ margin: "0 0 6px" }}>Submit Your Team Availability (For Meeting / Presentation)</h3>
-              <p style={{ margin: "0 0 14px", fontSize: 13, color: "#6B7280" }}>
-                Let the Admin &amp; Mentor know your team&apos;s available date and time to schedule your presentation or review meeting.
-              </p>
-              <form onSubmit={handleRequestAvailability} className="mh-form-grid">
-                <div className="mh-field">
-                  <label>Session Type *</label>
-                  <select className="mh-select" value={availReq.phase} onChange={(e) => setAvailReq({ ...availReq, phase: e.target.value })}>
-                    <option value="phase1">Phase 1 Presentation</option>
-                    <option value="phase2_meeting">Phase 2 Mentor / Evaluator Meeting</option>
-                  </select>
-                </div>
-                <div className="mh-field">
-                  <label>Preferred Mode</label>
-                  <select className="mh-select" value={availReq.mode} onChange={(e) => setAvailReq({ ...availReq, mode: e.target.value })}>
-                    <option>Online (Google Meet)</option>
-                    <option>In-Person (Maatram Hall)</option>
-                  </select>
-                </div>
-                <div className="mh-field">
-                  <label>Preferred Date *</label>
-                  <input className="mh-input" type="date" required value={availReq.preferredDate} onChange={(e) => setAvailReq({ ...availReq, preferredDate: e.target.value })} />
-                </div>
-                <div className="mh-field">
-                  <label>Preferred Time Window *</label>
-                  <input className="mh-input" required value={availReq.preferredTime} onChange={(e) => setAvailReq({ ...availReq, preferredTime: e.target.value })} placeholder="e.g. 10:00 AM - 12:00 PM" />
-                </div>
-                <div className="mh-field">
-                  <label>Alternate Date (Optional)</label>
-                  <input className="mh-input" type="date" value={availReq.alternateDate} onChange={(e) => setAvailReq({ ...availReq, alternateDate: e.target.value })} />
-                </div>
-                <div className="mh-field">
-                  <label>Notes / College Exam Constraints</label>
-                  <input className="mh-input" value={availReq.notes} onChange={(e) => setAvailReq({ ...availReq, notes: e.target.value })} placeholder="Any timing note for coordinator..." />
-                </div>
-                <div className="mh-field full">
-                  <button type="submit" className="mh-btn mh-btn-primary" disabled={busy || !team}>
-                    <Send size={14} /> {busy ? "Submitting..." : "Submit Availability"}
-                  </button>
-                </div>
-              </form>
-
-              {teamAvailability.length > 0 && (
-                <div style={{ marginTop: 14, borderTop: "1px solid #E5E7EB", paddingTop: 12 }}>
-                  <b style={{ fontSize: 13 }}>Your Submitted Availability ({teamAvailability.length}):</b>
-                  {teamAvailability.map((a) => (
-                    <div key={a.id} style={{ fontSize: 13, marginTop: 6, color: "#374151" }}>
-                      • <b>{a.date}</b> ({a.startTime}) · {a.venue} {a.notes ? `— ${a.notes}` : ""}
-                    </div>
-                  ))}
-                </div>
-              )}
+      <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        {showForm ? (
+          <div className="mh-card">
+            <h3 style={{ margin: "0 0 14px" }}>Submit Your Team Availability</h3>
+            <form
+              onSubmit={async (e) => {
+                await handleRequestAvailability(e);
+                setShowAvailForm(false);
+              }}
+              style={{ display: "flex", flexDirection: "column", gap: 14 }}
+            >
+              <div className="mh-field">
+                <label>Session Type *</label>
+                <select className="mh-select" value={availReq.phase} onChange={(e) => setAvailReq({ ...availReq, phase: e.target.value })}>
+                  <option value="phase1">Phase 1 Presentation</option>
+                  <option value="phase2_meeting">Phase 2 Mentor / Evaluator Meeting</option>
+                </select>
+              </div>
+              <div className="mh-field">
+                <label>Preferred Session</label>
+                <select className="mh-select" value={availReq.session} onChange={(e) => setAvailReq({ ...availReq, session: e.target.value })}>
+                  <option>Forenoon</option>
+                  <option>Afternoon</option>
+                </select>
+              </div>
+              <div className="mh-field">
+                <label>Preferred Date *</label>
+                <input className="mh-input" type="date" required value={availReq.preferredDate} onChange={(e) => setAvailReq({ ...availReq, preferredDate: e.target.value })} />
+              </div>
+              <div className="mh-field">
+                <label>Preferred Time Window *</label>
+                <input className="mh-input" required value={availReq.preferredTime} onChange={(e) => setAvailReq({ ...availReq, preferredTime: e.target.value })} placeholder="e.g. 10:00 AM - 12:00 PM" />
+              </div>
+              <div className="mh-field">
+                <label>Alternate Date (Optional)</label>
+                <input className="mh-input" type="date" value={availReq.alternateDate} onChange={(e) => setAvailReq({ ...availReq, alternateDate: e.target.value })} />
+              </div>
+              <div className="mh-field">
+                <label>Notes / College Exam Constraints</label>
+                <input className="mh-input" value={availReq.notes} onChange={(e) => setAvailReq({ ...availReq, notes: e.target.value })} placeholder="Any timing note for coordinator..." />
+              </div>
+              <div style={{ display: "flex", gap: 10 }}>
+                <button type="submit" className="mh-btn mh-btn-primary" disabled={busy || !team}>
+                  <Send size={14} /> {busy ? "Submitting..." : "Submit Availability"}
+                </button>
+                {info && <button type="button" className="mh-btn mh-btn-ghost" onClick={() => setShowAvailForm(false)}>Cancel</button>}
+              </div>
+            </form>
+          </div>
+        ) : (
+          <div className="mh-card">
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 14 }}>
+              <h3 style={{ margin: 0 }}>Presentation Slot Details</h3>
+              <span className={`mh-badge ${slot ? "green" : "yellow"}`}>{slot ? "Scheduled" : "Availability submitted"}</span>
             </div>
-          </div>
-        )}
-
-        {schedSub === "presentation" && (
-          <div className="mh-card">
-            {schedules.length === 0 ? <p style={{ color: "#6B7280" }}>No presentation schedule published yet.</p> : schedules.map((s) => (
-              <div key={s.id} className="mh-accent-card yellow" style={{ marginBottom: 10 }}>
-                <b>{s.date} · {s.time}</b> — {s.venue} {s.meetingLink && <a href={s.meetingLink} target="_blank" rel="noreferrer">(Join Link)</a>}
-              </div>
-            ))}
-          </div>
-        )}
-
-        {schedSub === "meetings" && (
-          <div className="mh-card">
-            {meetings.length === 0 ? <p style={{ color: "#6B7280" }}>No meetings scheduled yet.</p> : meetings.map((m) => (
-              <div key={m.id} className="mh-accent-card blue" style={{ marginBottom: 10 }}>
-                <b>{m.date} · {m.time}</b> — {m.venue} · {m.mentorName}
-              </div>
-            ))}
+            <div style={{ display: "flex", flexDirection: "column" }}>
+              {rows.map(([label, value]) => (
+                <div key={label} style={{ display: "flex", gap: 16, padding: "11px 0", borderBottom: "1px solid #F3F4F6", fontSize: 14 }}>
+                  <span style={{ flex: "0 0 130px", color: "#6B7280" }}>{label}</span>
+                  <b style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>{value}</b>
+                </div>
+              ))}
+            </div>
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 16 }}>
+              {info.link ? (
+                <a className="mh-btn mh-btn-primary" href={info.link} target="_blank" rel="noreferrer" style={{ textDecoration: "none" }}>
+                  <Video size={14} /> Join Meeting
+                </a>
+              ) : (
+                <button type="button" className="mh-btn mh-btn-primary" disabled title="The meeting link is not shared yet">
+                  <Video size={14} /> Join Meeting
+                </button>
+              )}
+              <button type="button" className="mh-btn mh-btn-ghost" onClick={() => setShowAvailForm(true)}>Change availability</button>
+            </div>
           </div>
         )}
       </div>
     );
   }
 
+  /* ============================================================================
+   * 5. RESULTS
+   * ============================================================================ */
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <div className="mh-card">
@@ -1123,26 +1516,25 @@ export default function HackathonStudentPortal({ cat, setCat, meData, problems, 
         )}
       </div>
 
-      <div className="mh-card">
-        <h3 style={{ margin: "0 0 10px" }}>Final Results &amp; Certificates</h3>
-        {!settings.finalResultsPublished || !finalResult ? (
-          <p style={{ color: "#6B7280", margin: 0 }}>Final results have not been published yet.</p>
-        ) : (
-          <>
-            <div className="mh-card-grid-3">
-              <div className="mh-accent-card yellow"><div className="mh-accent-label">Achievement</div><div className="mh-accent-val">{finalResult.achievement}</div></div>
-              <div className="mh-accent-card green"><div className="mh-accent-label">Rank</div><div className="mh-accent-val">#{finalResult.rank || "—"}</div></div>
-              <div className="mh-accent-card blue"><div className="mh-accent-label">Score</div><div className="mh-accent-val">{finalResult.score}</div></div>
+      {/* E-Certificates appear only once the final results are approved and published */}
+      {settings.finalResultsPublished && finalResult && (
+        <div className="mh-card">
+          <h3 style={{ margin: "0 0 10px" }}>E-Certificates</h3>
+          <div className="mh-card-grid-3">
+            <div className="mh-accent-card yellow"><div className="mh-accent-label">Achievement</div><div className="mh-accent-val">{finalResult.achievement}</div></div>
+            <div className="mh-accent-card green"><div className="mh-accent-label">Rank</div><div className="mh-accent-val">#{finalResult.rank || "—"}</div></div>
+            <div className="mh-accent-card blue"><div className="mh-accent-label">Score</div><div className="mh-accent-val">{finalResult.score}</div></div>
+          </div>
+          {certificates.length === 0 ? (
+            <p style={{ color: "#6B7280", margin: "12px 0 0" }}>Your E-Certificate is being prepared.</p>
+          ) : certificates.map((c) => (
+            <div key={c.id} className="mh-card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, background: "#FFFBEB" }}>
+              <span><b>{c.certificateId}</b> · {c.achievement}</span>
+              <button className="mh-btn mh-btn-primary" onClick={() => window.print()}><Download size={14} /> Download E-Certificate</button>
             </div>
-            {certificates.map((c) => (
-              <div key={c.id} className="mh-card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "#FFFBEB" }}>
-                <span><b>{c.certificateId}</b> · {c.achievement}</span>
-                <button className="mh-btn mh-btn-primary" onClick={() => window.print()}><Download size={14} /> Download Certificate</button>
-              </div>
-            ))}
-          </>
-        )}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

@@ -53,7 +53,6 @@ import AdminChatbotPage from "./pages/admin/AdminChatbotPage";
 import AdminMeetingsPage from "./pages/admin/AdminMeetingsPage";
 import StudentMeetingsPage from "./pages/student/StudentMeetingsPage";
 import MaatramChatbot from "./components/common/MaatramChatbot";
-import HackathonPublicPage from "./pages/hackathon/HackathonPublicPage";
 import HackathonPortalShell from "./pages/hackathon/HackathonPortalShell";
 import HackathonAuthPage from "./pages/hackathon/HackathonAuthPage";
 
@@ -562,9 +561,8 @@ export default function App() {
                 </ProtectedRoute>
               }
             />
-
             {/* MAATRAM HACKATHON Public & Portal Routes */}
-            <Route path="/hackathon" element={<HackathonPublicPage />} />
+
             <Route path="/hackathon/auth" element={<HackathonAuthPage />} />
             <Route path="/hackathon/login" element={<Navigate to="/hackathon/auth?mode=login" replace />} />
             <Route path="/hackathon/register" element={<Navigate to="/hackathon/auth?mode=register" replace />} />

@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import {
   Users, Compass, FileText, Calendar, Award, LogOut, Menu, X,
   LayoutDashboard, ShieldCheck, Bell, ArrowLeft,
+  ChevronDown, Upload, Lock, ListChecks,
 } from "lucide-react";
 import MaatramLogo from "../../components/common/MaatramLogo";
 import { hackathonAPI } from "../../api/hackathonAPI";
@@ -14,8 +15,8 @@ import { HackathonMentorPortal, HackathonEvaluatorPortal } from "./HackathonMent
 import "./Hackathon.css";
 
 const STUDENT_CATS = [
-  { key: "team", label: "Team & Mentor", icon: Users },
   { key: "problems", label: "Problem Statements", icon: Compass },
+  { key: "team", label: "Team & Mentor", icon: Users },
   { key: "submission", label: "Idea Submission", icon: FileText },
   { key: "schedules", label: "Schedules & Slots", icon: Calendar },
   { key: "results", label: "Results", icon: Award },
@@ -28,6 +29,43 @@ const ADMIN_CATS = [
   { key: "submissions", label: "Submissions & Reviews", icon: FileText },
   { key: "schedules", label: "Schedules & Results", icon: ShieldCheck },
 ];
+
+// Sidebar extras: nested links under "Idea Submission"
+const MOBILE_BP = 900; // px: below this the sidebar is a slide-in drawer
+
+const NAV_STYLES = `
+.mhx-toggle { display:grid; place-items:center; width:38px; height:38px; border:1px solid #E5E7EB; border-radius:10px; background:#fff; color:#17130a; cursor:pointer; flex:none; }
+.mhx-toggle:hover { background:#F9FAFB; }
+.mhx-toggle:focus-visible { outline:2px solid #17130a; outline-offset:2px; }
+@media (min-width:901px) {
+  .mh-shell:not(.mhx-collapsed) .mhx-topbar-toggle { display:none; }
+  .mhx-collapsed.mh-shell { grid-template-columns:minmax(0,1fr) !important; }
+  .mhx-collapsed .mh-sidebar { display:none !important; }
+  .mhx-collapsed .mh-main { margin-left:0 !important; width:100% !important; max-width:none !important; }
+}
+.mh-sidebar-brand { padding-bottom:8px !important; margin-bottom:0 !important; }
+.mh-sidebar-nav { padding-top:6px !important; margin-top:0 !important; }
+.mh-sidebar-brand-title { font-size:19px !important; }
+.mh-sidebar-brand-sub { font-size:14px !important; }
+.mhx-chev { margin-left:auto; transition:transform .2s ease; opacity:.7; }
+.mhx-chev.open { transform:rotate(180deg); }
+.mhx-sub { display:block; }
+.mhx-sub-inner { display:block; }
+.mhx-rail { position:relative; margin:6px 0 8px 24px; padding-left:14px; display:flex; flex-direction:column; gap:3px; border-left:2px solid #FBE38A; }
+.mhx-link { position:relative; display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:transparent; padding:9px 10px; border:1px solid transparent; border-radius:10px; font:600 14px inherit; font-family:inherit; color:#4B5563; cursor:pointer; transition:background .15s, color .15s, box-shadow .15s, border-color .15s; }
+.mhx-link::before { content:""; position:absolute; left:-19px; top:50%; width:8px; height:8px; margin-top:-4px; border-radius:50%; background:#fff; border:2px solid #FBE38A; transition:background .15s, border-color .15s, transform .15s; }
+.mhx-link:hover { background:#F9FAFB; color:#17130a; }
+.mhx-link:focus { outline:none; }
+.mhx-link:focus-visible { outline:2px solid #17130a; outline-offset:1px; }
+.mhx-link.active { background:#fff; border-color:#E5E7EB; box-shadow:0 1px 3px rgba(0,0,0,.08); color:#17130a; font-weight:800; }
+.mhx-link.active::before { background:#F5C518; border-color:#F5C518; transform:scale(1.25); }
+.mhx-ico { display:grid; place-items:center; flex:none; width:26px; height:26px; border-radius:8px; background:#fff; border:1px solid #E5E7EB; color:#6B7280; transition:background .15s, color .15s; }
+.mhx-link.active .mhx-ico { background:#fff; border-color:#F5C518; color:#17130a; }
+.mhx-label { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.mhx-pill { flex:none; min-width:20px; padding:1px 7px; border-radius:999px; background:#17130a; color:#fff; font-size:11px; font-weight:800; text-align:center; }
+.mhx-link.locked { color:#9CA3AF; }
+@media (prefers-reduced-motion: reduce) { .mhx-sub, .mhx-chev { transition:none; } }
+`;
 
 // Full registration details of any team, for the admin "Teams & Users" tab
 function AdminTeamDetails({ teams }) {
@@ -67,7 +105,26 @@ export default function HackathonPortalShell() {
   const [portalMode, setPortalMode] = useState(defaultPortal);
   const [studentCat, setStudentCat] = useState("team");
   const [adminCat, setAdminCat] = useState("overview");
+  const [ideaOpen, setIdeaOpen] = useState(true); // Phase 1 / Phase 2 links under Idea Submission
+  const [subTab, setSubTab] = useState("phase1"); // Idea Submission page: phase1 | phase2
+  const [teamSub, setTeamSub] = useState("details"); // Team & Mentor page: details | progress
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false); // sidebar starts open, on the left of the menu button
+
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === "Escape") setMobileOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  // phones: slide the drawer in/out; desktop: hide/show the whole sidebar
+  const toggleSidebar = () => {
+    if (window.matchMedia(`(max-width: ${MOBILE_BP}px)`).matches) {
+      setMobileOpen((o) => !o);
+    } else {
+      setCollapsed((c) => !c);
+    }
+  };
 
   const [meData, setMeData] = useState(null);
   const [problems, setProblems] = useState([]);
@@ -96,16 +153,54 @@ export default function HackathonPortalShell() {
     loadAll();
   }, [loadAll]);
 
+  // leaving Idea Submission resets its submenu to open for the next visit
+  useEffect(() => {
+    if (studentCat !== "submission") setIdeaOpen(true);
+  }, [studentCat]);
+
   const navItems = portalMode === "admin" ? ADMIN_CATS : portalMode === "student" ? STUDENT_CATS : [];
   const activeKey = portalMode === "admin" ? adminCat : studentCat;
   const setActiveKey = (k) => {
+    // clicking Idea Submission while already on it just opens/closes its Phase 1 / Phase 2 links
+    if (portalMode === "student" && (k === "submission" || k === "team") && studentCat === k) {
+      setIdeaOpen((o) => !o);
+      return;
+    }
     if (portalMode === "admin") setAdminCat(k);
     else setStudentCat(k);
+    if (portalMode === "student" && k === "submission") {
+      setIdeaOpen(true);
+      setSubTab("phase1"); // opening Idea Submission lands on Phase 1
+    }
+    if (portalMode === "student" && k === "team") {
+      setIdeaOpen(true);
+      setTeamSub("details"); // opening Team & Mentor lands on Team Details
+    }
+    setMobileOpen(false);
+  };
+
+  // Nested links shown under "Idea Submission"
+  const phase2Unlocked = Boolean(meData?.phase2Unlocked);
+  const ideaSub = [
+    { key: "phase1", label: "Phase 1", icon: FileText },
+    { key: "phase2", label: "Phase 2", icon: phase2Unlocked ? Upload : Lock, locked: !phase2Unlocked },
+  ];
+  const teamSubLinks = [
+    { key: "details", label: "Team Details", icon: Users },
+    { key: "progress", label: "Progress Tracker", icon: ListChecks },
+  ];
+  const goSub = (cat, k) => {
+    setIdeaOpen(true);
+    setStudentCat(cat);
+    if (cat === "team") setTeamSub(k);
+    else setSubTab(k);
     setMobileOpen(false);
   };
 
   return (
-    <div className="mh-shell">
+    <div className={`mh-shell ${collapsed ? "mhx-collapsed" : ""}`}>
+      <style>{NAV_STYLES}</style>
+
       {/* Clean White & Yellow Left Sidebar (5 categories) */}
       <aside className={`mh-sidebar ${mobileOpen ? "open" : ""}`}>
         <div
@@ -117,24 +212,61 @@ export default function HackathonPortalShell() {
             <div className="mh-sidebar-brand-title">Maatram HackForge</div>
             <div className="mh-sidebar-brand-sub">{meData?.settings?.edition || "2026–27"}</div>
           </div>
-          <button className="mh-mobile-toggle mh-btn mh-btn-ghost" style={{ position: "absolute", top: 8, right: 8 }} onClick={() => setMobileOpen(false)}>
-            <X size={16} />
+          <button
+            type="button"
+            className="mhx-toggle"
+            style={{ position: "absolute", top: 8, right: 8, width: 34, height: 34 }}
+            title="Close sidebar"
+            aria-label="Close sidebar"
+            onClick={toggleSidebar}
+          >
+            <Menu size={18} />
           </button>
         </div>
 
         <nav className="mh-sidebar-nav">
           {navItems.map((item) => {
             const Icon = item.icon;
+            const hasSub = portalMode === "student" && (item.key === "submission" || item.key === "team");
+            const open = hasSub && activeKey === item.key && ideaOpen;
+            const links = item.key === "team" ? teamSubLinks : ideaSub;
+            const currentSub = item.key === "team" ? teamSub : subTab;
             return (
-              <button
-                key={item.key}
-                type="button"
-                className={`mh-nav-item ${activeKey === item.key ? "active" : ""}`}
-                onClick={() => setActiveKey(item.key)}
-              >
-                <Icon size={17} />
-                <span>{item.label}</span>
-              </button>
+              <React.Fragment key={item.key}>
+                <button
+                  type="button"
+                  className={`mh-nav-item ${activeKey === item.key ? "active" : ""}`}
+                  onClick={() => setActiveKey(item.key)}
+                  aria-expanded={hasSub ? open : undefined}
+                >
+                  <Icon size={17} />
+                  <span>{item.label}</span>
+                  {hasSub && <ChevronDown size={15} className={`mhx-chev ${open ? "open" : ""}`} />}
+                </button>
+
+                {hasSub && open && (
+                  <div className="mhx-sub">
+                    <div className="mhx-sub-inner">
+                      <div className="mhx-rail">
+                        {links.map(({ key, label, icon: SubIcon, count, locked }) => (
+                          <button
+                            key={key}
+                            type="button"
+                            tabIndex={open ? 0 : -1}
+                            title={label}
+                            className={`mhx-link ${currentSub === key ? "active" : ""} ${locked ? "locked" : ""}`}
+                            onClick={() => goSub(item.key, key)}
+                          >
+                            <span className="mhx-ico"><SubIcon size={14} /></span>
+                            <span className="mhx-label">{label}</span>
+                            {count > 0 && <span className="mhx-pill">{count}</span>}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </React.Fragment>
             );
           })}
           {(portalMode === "mentor" || portalMode === "evaluator") && (
@@ -159,7 +291,7 @@ export default function HackathonPortalShell() {
       <div className="mh-main">
         <header className="mh-topbar" style={{ background: "#fff" }}>
           <div className="mh-topbar-left">
-            <button className="mh-mobile-toggle mh-btn mh-btn-ghost" onClick={() => setMobileOpen(true)}>
+            <button type="button" className="mhx-toggle mhx-topbar-toggle" title={collapsed ? "Open sidebar" : "Close sidebar"} aria-label="Toggle sidebar" aria-expanded={!collapsed || mobileOpen} onClick={toggleSidebar}>
               <Menu size={18} />
             </button>
             <div className="mh-topbar-title">MAATRAM HACKFORGE 2026–27</div>
@@ -181,9 +313,6 @@ export default function HackathonPortalShell() {
                 <option value="evaluator">Evaluator Portal</option>
               </select>
             )}
-            <button className="mh-btn mh-btn-ghost" onClick={() => navigate("/hackathon")}>
-              Public Site
-            </button>
             <button
               className="mh-btn mh-btn-ghost"
               onClick={() => {
@@ -216,6 +345,11 @@ export default function HackathonPortalShell() {
             <HackathonStudentPortal
               cat={studentCat}
               setCat={setStudentCat}
+              subTab={subTab}
+              setSubTab={setSubTab}
+              teamSub={teamSub}
+              setTeamSub={setTeamSub}
+              onToggleSidebar={toggleSidebar}
               meData={meData}
               problems={problems}
               refresh={loadAll}

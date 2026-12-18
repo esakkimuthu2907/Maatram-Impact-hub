@@ -33,10 +33,16 @@ function resolveCandidateUrls() {
       ];
     }
   }
-  const envUrl = (import.meta.env.VITE_API_URL || "http://127.0.0.1:5001").replace(/\/+$/, "");
+  const envUrl = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
+  if (envUrl && !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(envUrl)) {
+    return [
+      `${envUrl}/api`,
+      "/api",
+    ];
+  }
   return [
     "/api",
-    `${envUrl}/api`,
+    `${envUrl || "http://127.0.0.1:5001"}/api`,
     "http://127.0.0.1:5001/api",
     "http://localhost:5001/api",
     "http://127.0.0.1:5002/api",

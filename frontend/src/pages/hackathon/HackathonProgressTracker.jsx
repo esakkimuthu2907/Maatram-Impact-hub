@@ -286,7 +286,7 @@ function Roadmap({ stages }) {
  * Main
  * ============================================================ */
 export default function HackathonProgressTracker({ stages: rawStages = [] }) {
-    const [view, setView] = useState("flow"); // Step Flow opens first
+    const [view, setView] = useState("roadmap"); // Roadmap opens first
 
     // always work with exactly 10 stages, even if backend sends fewer
     const stages = DEFAULT_LABELS.map((label, i) => ({
@@ -313,8 +313,8 @@ export default function HackathonProgressTracker({ stages: rawStages = [] }) {
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 10 }}>
                     <h3 style={{ margin: 0 }}>Hackathon Progress Tracker</h3>
                     <div style={{ display: "flex", gap: 8 }}>
-                        <button type="button" className={`mh-btn ${view === "flow" ? "mh-btn-primary" : "mh-btn-ghost"}`} onClick={() => setView("flow")}>Step Flow</button>
                         <button type="button" className={`mh-btn ${view === "roadmap" ? "mh-btn-primary" : "mh-btn-ghost"}`} onClick={() => setView("roadmap")}>Roadmap</button>
+                        <button type="button" className={`mh-btn ${view === "flow" ? "mh-btn-primary" : "mh-btn-ghost"}`} onClick={() => setView("flow")}>Step Flow</button>
                     </div>
                 </div>
                 <div style={{ fontSize: 13, color: "#6B7280", marginBottom: 8 }}>

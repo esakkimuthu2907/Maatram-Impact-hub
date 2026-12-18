@@ -1,4 +1,4 @@
-﻿// backend/services/storage.js
+// backend/services/storage.js
 // Dual-Mode Storage Service: MongoDB Atlas with Persistent Local JSON Fallback (db.json)
 // Fully supports Admin Event Creation, Student Applications, Attendance, Hours, Certificates, and Email Automation
 

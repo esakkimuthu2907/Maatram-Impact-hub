@@ -118,7 +118,7 @@ export default function ContributionsPage() {
         .contrib-page .stat-label { font-weight: 800 !important; }
         .contrib-page .stat-value { font-weight: 800 !important; }
         .contrib-page .stat-subtext { font-weight: 700 !important; }
-        .contrib-page .stat-period-tag { font-weight: 700 !important; }
+        .contrib-page .stat-period-tag { font-weight: 700 !important; display: inline-block !important; width: fit-content !important; align-self: flex-start !important; padding: 2px 6px !important; }
 
         .contrib-table thead tr,
         .contrib-table thead th {
@@ -136,11 +136,11 @@ export default function ContributionsPage() {
       {/* ─── BANNER ──────────────────────────────────────────────────────── */}
       <div
         style={{
-          background: "linear-gradient(135deg, #1E3A8A 0%, #1D4ED8 50%, #0284C7 100%)",
+          background: "linear-gradient(105deg, #FFD42A 0%, #FDC830 55%, #F9B62E 100%)",
           borderRadius: 20,
           padding: "20px 24px",
-          color: "#FFFFFF",
-          boxShadow: "0 8px 24px rgba(29, 78, 216, 0.2)",
+          color: "#333333",
+          boxShadow: "0 8px 24px rgba(249, 182, 46, 0.25)",
           marginBottom: 20,
           display: "flex",
           flexWrap: "wrap",
@@ -150,10 +150,10 @@ export default function ContributionsPage() {
         }}
       >
         <div style={{ flex: "1 1 320px", minWidth: 260 }}>
-          <h1 style={{ fontSize: "clamp(20px, 2.4vw, 26px)", fontWeight: 800, margin: "0 0 6px", letterSpacing: "-0.02em", color: "#FFFFFF" }}>
+          <h1 style={{ fontSize: "clamp(20px, 2.4vw, 26px)", fontWeight: 800, margin: "0 0 6px", letterSpacing: "-0.02em", color: "#333333" }}>
             My Contributions & Achievements
           </h1>
-          <p style={{ margin: 0, fontSize: 14, color: "#FFFFFF", lineHeight: 1.4 }}>
+          <p style={{ margin: 0, fontSize: 14, fontWeight: 500, color: "#333333", lineHeight: 1.4 }}>
             Official record of verified field hours, community certificates, and impact points.
           </p>
         </div>
@@ -164,26 +164,26 @@ export default function ContributionsPage() {
               display: "flex",
               alignItems: "center",
               gap: 12,
-              background: "rgba(255, 255, 255, 0.12)",
+              background: "rgba(255, 255, 255, 0.35)",
               backdropFilter: "blur(6px)",
               padding: "8px 16px",
               borderRadius: 14,
-              border: "1px solid rgba(255, 255, 255, 0.2)",
+              border: "1px solid rgba(255, 255, 255, 0.7)",
             }}
           >
             <div style={{ textAlign: "center" }}>
-              <div style={{ fontSize: 18, fontWeight: 800, color: "#FFFFFF" }}>{verifiedHours}h</div>
-              <div style={{ fontSize: 11, fontWeight: 600, color: "#FFFFFF", textTransform: "uppercase" }}>Hours</div>
+              <div style={{ fontSize: 18, fontWeight: 800, color: "#333333" }}>{verifiedHours}h</div>
+              <div style={{ fontSize: 11, fontWeight: 700, color: "#444444", textTransform: "uppercase" }}>Hours</div>
             </div>
-            <div style={{ width: 1, height: 26, background: "rgba(255, 255, 255, 0.25)" }} />
+            <div style={{ width: 1, height: 26, background: "rgba(0, 0, 0, 0.15)" }} />
             <div style={{ textAlign: "center" }}>
-              <div style={{ fontSize: 18, fontWeight: 800, color: "#FDE047" }}>{totalPoints}</div>
-              <div style={{ fontSize: 11, fontWeight: 600, color: "#FFFFFF", textTransform: "uppercase" }}>Points</div>
+              <div style={{ fontSize: 18, fontWeight: 800, color: "#333333" }}>{totalPoints}</div>
+              <div style={{ fontSize: 11, fontWeight: 700, color: "#444444", textTransform: "uppercase" }}>Points</div>
             </div>
-            <div style={{ width: 1, height: 26, background: "rgba(255, 255, 255, 0.25)" }} />
+            <div style={{ width: 1, height: 26, background: "rgba(0, 0, 0, 0.15)" }} />
             <div style={{ textAlign: "center" }}>
-              <div style={{ fontSize: 18, fontWeight: 800, color: "#86EFAC" }}>{certificates.length}</div>
-              <div style={{ fontSize: 11, fontWeight: 600, color: "#FFFFFF", textTransform: "uppercase" }}>Certs</div>
+              <div style={{ fontSize: 18, fontWeight: 800, color: "#333333" }}>{certificates.length}</div>
+              <div style={{ fontSize: 11, fontWeight: 700, color: "#444444", textTransform: "uppercase" }}>Certs</div>
             </div>
           </div>
 
@@ -191,7 +191,7 @@ export default function ContributionsPage() {
             onClick={() => setShowLogModal(true)}
             style={{
               background: "#FFFFFF",
-              color: "#1E3A8A",
+              color: "#333333",
               border: "none",
               borderRadius: 12,
               padding: "10px 18px",
@@ -207,14 +207,14 @@ export default function ContributionsPage() {
             onMouseEnter={(e) => (e.currentTarget.style.transform = "translateY(-1px)")}
             onMouseLeave={(e) => (e.currentTarget.style.transform = "translateY(0)")}
           >
-            <PlusCircle size={16} color="#1E3A8A" /> Log Service Hours
+            <PlusCircle size={16} color="#333333" /> Log Service Hours
           </button>
         </div>
       </div>
 
       {/* ─── SUMMARY STATS ROW ───────────────────────────────────────────── */}
       <div className="stats-grid" style={{ marginBottom: 20 }}>
-        <div className="stat-card" style={{ borderLeft: "4px solid #0284C7" }}>
+        <div className="stat-card" style={{ border: "1px solid #CBD5E1" }}>
           <div className="stat-icon-wrap blue">
             <Clock size={22} />
           </div>
@@ -230,7 +230,7 @@ export default function ContributionsPage() {
           </div>
         </div>
 
-        <div className="stat-card" style={{ borderLeft: "4px solid #EAB308" }}>
+        <div className="stat-card" style={{ border: "1px solid #CBD5E1" }}>
           <div className="stat-icon-wrap yellow">
             <Award size={22} />
           </div>
@@ -246,7 +246,7 @@ export default function ContributionsPage() {
           </div>
         </div>
 
-        <div className="stat-card" style={{ borderLeft: "4px solid #10B981" }}>
+        <div className="stat-card" style={{ border: "1px solid #CBD5E1" }}>
           <div className="stat-icon-wrap green">
             <ShieldCheck size={22} />
           </div>
@@ -262,7 +262,7 @@ export default function ContributionsPage() {
           </div>
         </div>
 
-        <div className="stat-card" style={{ borderLeft: "4px solid #6366F1" }}>
+        <div className="stat-card" style={{ border: "1px solid #CBD5E1" }}>
           <div className="stat-icon-wrap purple">
             <FileCheck size={22} />
           </div>
@@ -345,8 +345,8 @@ export default function ContributionsPage() {
               <button
                 onClick={() => setShowLogModal(true)}
                 style={{
-                  background: "#1D4ED8",
-                  color: "#FFFFFF",
+                  background: "linear-gradient(90deg, #FFE360 0%, #FFC504 100%)",
+                  color: "#3B2410",
                   border: "none",
                   borderRadius: 10,
                   padding: "8px 18px",
@@ -414,12 +414,9 @@ export default function ContributionsPage() {
       {activeTab === "certificates" && (
         <div style={{ background: "#FFFFFF", borderRadius: 16, border: "1px solid #CBD5E1", padding: "20px" }}>
           <div style={{ marginBottom: 16 }}>
-            <h3 style={{ margin: "0 0 4px", fontSize: 16, fontWeight: 800, color: BLACK }}>
+            <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: BLACK }}>
               Official Volunteering Certificates
             </h3>
-            <p style={{ margin: 0, fontSize: 13.5, fontWeight: 500, color: BLACK }}>
-              Credentials verified and issued by Maatram Educational & Charitable Trust.
-            </p>
           </div>
 
           {certificates.length === 0 ? (
