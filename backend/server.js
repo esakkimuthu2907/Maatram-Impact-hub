@@ -217,15 +217,17 @@ connectDB()
 
 // Scheduled 24-hour, 2-hour & 2-day pre-event rejection approval reminder worker
 const Storage = require("./services/storage");
-setInterval(async () => {
-  try {
-    if (typeof Storage.processScheduledReminders === "function") {
-      await Storage.processScheduledReminders();
-    }
-    const { checkAndCreateTwoDayRejectionReminders } = require("./services/eventRejectionService");
-    await checkAndCreateTwoDayRejectionReminders();
-  } catch (_) {}
-}, 10 * 60 * 1000);
+if (!process.env.VERCEL) {
+  setInterval(async () => {
+    try {
+      if (typeof Storage.processScheduledReminders === "function") {
+        await Storage.processScheduledReminders();
+      }
+      const { checkAndCreateTwoDayRejectionReminders } = require("./services/eventRejectionService");
+      await checkAndCreateTwoDayRejectionReminders();
+    } catch (_) {}
+  }, 10 * 60 * 1000);
+}
 
 // Graceful shutdown
 process.on("SIGINT", () => {

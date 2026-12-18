@@ -222,8 +222,12 @@ function syncToMongoAsync(data) {
 
 function writeDb(data) {
   memoryCache = data;
-  fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
-  fs.writeFileSync(DB_PATH, JSON.stringify(data, null, 2));
+  try {
+    fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
+    fs.writeFileSync(DB_PATH, JSON.stringify(data, null, 2));
+  } catch (err) {
+    console.warn("[HackathonStorage] local file write skipped:", err.message);
+  }
   syncToMongoAsync(data);
 }
 
@@ -240,8 +244,12 @@ async function initFromMongo() {
         merged.problemStatements = [...SEED_PROBLEMS];
       }
       memoryCache = merged;
-      fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
-      fs.writeFileSync(DB_PATH, JSON.stringify(merged, null, 2));
+      try {
+        fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
+        fs.writeFileSync(DB_PATH, JSON.stringify(merged, null, 2));
+      } catch (err) {
+        console.warn("[HackathonStorage] local file sync skipped:", err.message);
+      }
       console.log(`✅ HackathonState hydrated from MongoDB (${merged.teams.length} teams, ${merged.problemStatements.length} problems)`);
       return { mode: "mongodb", teams: merged.teams.length, problems: merged.problemStatements.length };
     }

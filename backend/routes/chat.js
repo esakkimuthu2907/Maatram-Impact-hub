@@ -16,8 +16,14 @@ const {
 } = require("../controllers/chatController");
 
 // Multer setup for PDF uploads
-const KB_DIR = path.join(__dirname, "../data/knowledge_base");
-if (!fs.existsSync(KB_DIR)) fs.mkdirSync(KB_DIR, { recursive: true });
+const KB_DIR = process.env.VERCEL
+  ? "/tmp/knowledge_base"
+  : path.join(__dirname, "../data/knowledge_base");
+try {
+  if (!fs.existsSync(KB_DIR)) fs.mkdirSync(KB_DIR, { recursive: true });
+} catch (err) {
+  console.warn("KB_DIR init notice:", err.message);
+}
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, KB_DIR),

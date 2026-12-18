@@ -17,7 +17,9 @@ const {
   PRIMARY_GROQ_MODEL,
 } = require("./rag/ragChain");
 
-const KB_DIR = path.join(__dirname, "../data/knowledge_base");
+const KB_DIR = process.env.VERCEL
+  ? "/tmp/knowledge_base"
+  : path.join(__dirname, "../data/knowledge_base");
 
 let initPromise = null;
 
@@ -32,8 +34,12 @@ async function ensureVectorStoreLoaded() {
 }
 
 async function buildIndex(force = false) {
-  if (!fs.existsSync(KB_DIR)) {
-    fs.mkdirSync(KB_DIR, { recursive: true });
+  try {
+    if (!fs.existsSync(KB_DIR)) {
+      fs.mkdirSync(KB_DIR, { recursive: true });
+    }
+  } catch (err) {
+    console.warn("RAG KB_DIR notice:", err.message);
   }
 
   if (force) {
