@@ -88,33 +88,44 @@ app.use((req, res, next) => {
 });
 
 // Health check
+const startupErrors = [];
 app.get("/api/health", async (req, res) => {
   res.json({
     status: "OK",
     service: "Maatram Foundation API",
     database: "Check backend database logs",
     time: new Date().toISOString(),
+    ...(startupErrors.length ? { startupErrors } : {}),
   });
 });
 
 // API Routes
-app.use("/api/auth", require("./routes/auth"));
-app.use("/api/events", require("./routes/events"));
-app.use("/api/applications", require("./routes/applications"));
-app.use("/api/users", require("./routes/users"));
-app.use("/api/notifications", require("./routes/notifications"));
-app.use("/api/admin", require("./routes/admin"));
-app.use("/api/connections", require("./routes/connections"));
-app.use("/api/posts", require("./routes/posts"));
-app.use("/api/messages", require("./routes/messages"));
-app.use("/api/badges", require("./routes/badges"));
-app.use("/api/certificates", require("./routes/certificates"));
-app.use("/api/hours", require("./routes/hours"));
-app.use("/api/games", require("./routes/games"));
-app.use("/api/chat", require("./routes/chat"));
-app.use("/api/meetings", require("./routes/meetings"));
-app.use("/api/hackathon", require("./routes/hackathon"));
-app.use("/api/admin/verification", require("./routes/verification"));
+function mountRoute(mountPath, modulePath) {
+  try {
+    app.use(mountPath, require(modulePath));
+  } catch (err) {
+    console.error(`❌ Failed to mount ${mountPath} (${modulePath}):`, err.message);
+    startupErrors.push({ mountPath, error: err.message });
+  }
+}
+
+mountRoute("/api/auth", "./routes/auth");
+mountRoute("/api/events", "./routes/events");
+mountRoute("/api/applications", "./routes/applications");
+mountRoute("/api/users", "./routes/users");
+mountRoute("/api/notifications", "./routes/notifications");
+mountRoute("/api/admin", "./routes/admin");
+mountRoute("/api/connections", "./routes/connections");
+mountRoute("/api/posts", "./routes/posts");
+mountRoute("/api/messages", "./routes/messages");
+mountRoute("/api/badges", "./routes/badges");
+mountRoute("/api/certificates", "./routes/certificates");
+mountRoute("/api/hours", "./routes/hours");
+mountRoute("/api/games", "./routes/games");
+mountRoute("/api/chat", "./routes/chat");
+mountRoute("/api/meetings", "./routes/meetings");
+mountRoute("/api/hackathon", "./routes/hackathon");
+mountRoute("/api/admin/verification", "./routes/verification");
 
 // Root route
 app.get("/", (req, res) => {
@@ -195,14 +206,16 @@ connectDB()
     } catch (seedErr) {
       console.warn("⚠️ Games System init notice:", seedErr.message);
     }
-    // Build RAG knowledge base index on startup (if not already built)
-    try {
-      const ragService = require("./services/ragService");
-      ragService.buildIndex(false).then(r => {
-        console.log(`✅ RAG Knowledge Base: ${r.chunks} chunks ready (${r.source})`);
-      }).catch(e => console.warn("⚠️ RAG index build notice:", e.message));
-    } catch (ragErr) {
-      console.warn("⚠️ RAG service notice:", ragErr.message);
+    // Build RAG knowledge base index on startup (skip heavy ML indexing on serverless cold starts)
+    if (!process.env.VERCEL) {
+      try {
+        const ragService = require("./services/ragService");
+        ragService.buildIndex(false).then(r => {
+          console.log(`✅ RAG Knowledge Base: ${r.chunks} chunks ready (${r.source})`);
+        }).catch(e => console.warn("⚠️ RAG index build notice:", e.message));
+      } catch (ragErr) {
+        console.warn("⚠️ RAG service notice:", ragErr.message);
+      }
     }
     try {
       const hackathonStorage = require("./services/hackathonStorage");

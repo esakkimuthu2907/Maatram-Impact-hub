@@ -3,7 +3,11 @@
 
 const path = require("path");
 const fs = require("fs");
-const ragService = require("../services/ragService");
+let _ragService = null;
+function getRagService() {
+  if (!_ragService) _ragService = require("../services/ragService");
+  return _ragService;
+}
 
 const KB_DIR = path.join(__dirname, "../data/knowledge_base");
 
@@ -36,6 +40,7 @@ const sendMessage = async (req, res) => {
     }
 
     // Retrieve relevant chunks from Vector RAG index (contextualized for follow-ups)
+    const ragService = getRagService();
     const relevantChunks = await ragService.retrieveRelevantChunks(message, 5, conversationHistory);
 
     // Generate response using Gemini
@@ -70,7 +75,7 @@ const uploadDocument = async (req, res) => {
       return res.status(400).json({ success: false, message: "No file uploaded." });
     }
     // Rebuild index after upload
-    const result = await ragService.buildIndex(true);
+    const result = await getRagService().buildIndex(true);
     return res.json({
       success: true,
       message: "Document uploaded and index rebuilt successfully.",
@@ -86,8 +91,9 @@ const uploadDocument = async (req, res) => {
 // ─── GET /api/chat/documents (Admin only) ────────────────────────────────────
 const getDocuments = async (req, res) => {
   try {
+    const ragService = getRagService();
     const docs = ragService.listDocuments();
-    const status = ragService.getIndexStatus();
+    const status = getRagService().getIndexStatus();
     return res.json({ success: true, data: docs, indexStatus: status });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
@@ -102,7 +108,7 @@ const deleteDocument = async (req, res) => {
     if (filename.includes("..") || filename.includes("/") || filename.includes("\\")) {
       return res.status(400).json({ success: false, message: "Invalid filename." });
     }
-    ragService.deleteDocument(filename);
+    getRagService().deleteDocument(filename);
     return res.json({ success: true, message: "Document deleted successfully." });
   } catch (err) {
     return res.status(err.message === "Document not found" ? 404 : 500).json({
@@ -115,7 +121,7 @@ const deleteDocument = async (req, res) => {
 // ─── POST /api/chat/rebuild-index (Admin only) ───────────────────────────────
 const rebuildIndex = async (req, res) => {
   try {
-    const result = await ragService.buildIndex(true);
+    const result = await getRagService().buildIndex(true);
     return res.json({ success: true, message: "Index rebuilt successfully.", result });
   } catch (err) {
     return res.status(500).json({ success: false, message: err.message });
@@ -125,7 +131,7 @@ const rebuildIndex = async (req, res) => {
 // ─── GET /api/chat/status ────────────────────────────────────────────────────
 const getChatStatus = async (req, res) => {
   try {
-    const status = ragService.getIndexStatus();
+    const status = getRagService().getIndexStatus();
     const hasGroqKey = !!process.env.GROQ_API_KEY;
     const hasGeminiKey = !!process.env.GEMINI_API_KEY;
     return res.json({
