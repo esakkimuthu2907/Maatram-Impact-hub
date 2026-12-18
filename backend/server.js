@@ -100,32 +100,32 @@ app.get("/api/health", async (req, res) => {
 });
 
 // API Routes
-function mountRoute(mountPath, modulePath) {
+function mountRoute(mountPath, loader) {
   try {
-    app.use(mountPath, require(modulePath));
+    app.use(mountPath, loader());
   } catch (err) {
-    console.error(`❌ Failed to mount ${mountPath} (${modulePath}):`, err.message);
+    console.error(`❌ Failed to mount ${mountPath}:`, err.message);
     startupErrors.push({ mountPath, error: err.message });
   }
 }
 
-mountRoute("/api/auth", "./routes/auth");
-mountRoute("/api/events", "./routes/events");
-mountRoute("/api/applications", "./routes/applications");
-mountRoute("/api/users", "./routes/users");
-mountRoute("/api/notifications", "./routes/notifications");
-mountRoute("/api/admin", "./routes/admin");
-mountRoute("/api/connections", "./routes/connections");
-mountRoute("/api/posts", "./routes/posts");
-mountRoute("/api/messages", "./routes/messages");
-mountRoute("/api/badges", "./routes/badges");
-mountRoute("/api/certificates", "./routes/certificates");
-mountRoute("/api/hours", "./routes/hours");
-mountRoute("/api/games", "./routes/games");
-mountRoute("/api/chat", "./routes/chat");
-mountRoute("/api/meetings", "./routes/meetings");
-mountRoute("/api/hackathon", "./routes/hackathon");
-mountRoute("/api/admin/verification", "./routes/verification");
+mountRoute("/api/auth", () => require("./routes/auth"));
+mountRoute("/api/events", () => require("./routes/events"));
+mountRoute("/api/applications", () => require("./routes/applications"));
+mountRoute("/api/users", () => require("./routes/users"));
+mountRoute("/api/notifications", () => require("./routes/notifications"));
+mountRoute("/api/admin", () => require("./routes/admin"));
+mountRoute("/api/connections", () => require("./routes/connections"));
+mountRoute("/api/posts", () => require("./routes/posts"));
+mountRoute("/api/messages", () => require("./routes/messages"));
+mountRoute("/api/badges", () => require("./routes/badges"));
+mountRoute("/api/certificates", () => require("./routes/certificates"));
+mountRoute("/api/hours", () => require("./routes/hours"));
+mountRoute("/api/games", () => require("./routes/games"));
+mountRoute("/api/chat", () => require("./routes/chat"));
+mountRoute("/api/meetings", () => require("./routes/meetings"));
+mountRoute("/api/hackathon", () => require("./routes/hackathon"));
+mountRoute("/api/admin/verification", () => require("./routes/verification"));
 
 // Root route
 app.get("/", (req, res) => {
