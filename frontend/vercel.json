@@ -1,11 +1,25 @@
 {
+    "headers": [
+        {
+            "source": "/index.html",
+            "headers": [
+                { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
+            ]
+        },
+        {
+            "source": "/",
+            "headers": [
+                { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
+            ]
+        }
+    ],
     "rewrites": [
         {
             "source": "/api/(.*)",
             "destination": "https://maatram-impact-hub-7yjt-esakkimuthu-s-s-projects.vercel.app/api/$1"
         },
         {
-            "source": "/(.*)",
+            "source": "/((?!assets/|images/).*)",
             "destination": "/index.html"
         }
     ]
