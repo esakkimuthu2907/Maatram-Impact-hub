@@ -28,6 +28,10 @@ const MEDAL = ["🥇", "🥈", "🥉"];
 
 /* Single source of truth for the table grid (header + rows)
    Volunteer column is now a fixed width so the gap before College is small */
+/* Shared header look for all three tables */
+const TABLE_HEAD_BG = "linear-gradient(90deg,#0F172A 0%,#4C1D95 200%)";
+const TABLE_HEAD_BORDER = "3px solid #C026D3";
+
 const STUDENT_GRID = "56px 235px 1.3fr 80px 110px 100px 90px 200px";
 const COLLEGE_STUDENT_GRID = "50px 220px 1fr 80px 90px 80px 90px 200px";
 const ZONE_COLLEGE_GRID = "50px 330px 80px 90px 90px 100px 1fr";
@@ -37,25 +41,16 @@ const ZONE_TO_SHOW = "Zone 1";
 const ZONE_REGION = "North Tamil Nadu & Chennai Region";
 
 /* Colour theme for each tab button */
+const TAB_THEME_ONE = {
+  grad: "linear-gradient(135deg,#0F172A,#4C1D95)",
+  tint: "#F5F3FF",
+  text: "#4C1D95",
+  glow: "rgba(76,29,149,0.45)",
+};
 const TAB_THEME = {
-  Overall: {
-    grad: "linear-gradient(135deg,#0F172A,#1D4ED8)",
-    tint: "#EFF6FF",
-    text: "#1D4ED8",
-    glow: "rgba(29,78,216,0.45)",
-  },
-  College: {
-    grad: "linear-gradient(135deg,#6D28D9,#C026D3)",
-    tint: "#FAF5FF",
-    text: "#7E22CE",
-    glow: "rgba(168,85,247,0.45)",
-  },
-  Zone: {
-    grad: "linear-gradient(135deg,#047857,#14B8A6)",
-    tint: "#ECFDF5",
-    text: "#047857",
-    glow: "rgba(16,185,129,0.45)",
-  },
+  Overall: TAB_THEME_ONE,
+  College: TAB_THEME_ONE,
+  Zone: TAB_THEME_ONE,
 };
 
 /* Work out 1st-4th year from "2023-2027" style batches (academic year starts ~June) */
@@ -572,13 +567,13 @@ export default function LeaderboardPage() {
 
   /* ─── styles ─── */
   const heroStyle = {
-    background: "linear-gradient(135deg,#1E1B4B 0%,#312E81 50%,#4338CA 100%)",
+    background: "linear-gradient(135deg,#FFD62A 0%,#FDC830 50%,#F5B529 100%)",
     borderRadius: 20,
-    padding: "28px 26px",
-    marginBottom: 24,
+    padding: "16px 22px",
+    marginBottom: 20,
     position: "relative",
     overflow: "hidden",
-    boxShadow: "0 8px 30px rgba(30,27,75,0.25)",
+    boxShadow: "0 8px 30px rgba(245,181,41,0.35)",
   };
 
   const kpiChipStyle = {
@@ -660,7 +655,7 @@ export default function LeaderboardPage() {
             width: 170,
             height: 170,
             borderRadius: "50%",
-            background: "rgba(255,255,255,0.06)",
+            background: "rgba(255,255,255,0.22)",
             pointerEvents: "none",
           }}
         />
@@ -672,7 +667,7 @@ export default function LeaderboardPage() {
             width: 150,
             height: 150,
             borderRadius: "50%",
-            background: "rgba(255,255,255,0.05)",
+            background: "rgba(255,255,255,0.18)",
             pointerEvents: "none",
           }}
         />
@@ -683,30 +678,27 @@ export default function LeaderboardPage() {
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
-            gap: 20,
+            gap: 12,
           }}
         >
           {/* Title */}
           <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-start", gap: 14, flexWrap: "wrap", alignSelf: "flex-start" }}>
             <div
               style={{
-                background: "rgba(255,255,255,0.18)",
+                background: "rgba(255,255,255,0.45)",
                 borderRadius: 14,
-                padding: 12,
+                padding: 9,
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
               }}
             >
-              <Trophy size={30} color="#FCD34D" />
+              <Trophy size={26} color="#333333" />
             </div>
             <div style={{ textAlign: "left" }}>
-              <h1 style={{ margin: 0, color: "#fff", fontSize: 28, fontWeight: 900, lineHeight: 1.15, letterSpacing: 0.2 }}>
+              <h1 style={{ margin: 0, color: "#000000", fontSize: 24, fontWeight: 900, lineHeight: 1.15, letterSpacing: 0.2 }}>
                 Volunteer Impact Leaderboard
               </h1>
-              <p style={{ margin: "4px 0 0", color: "rgba(255,255,255,0.88)", fontSize: 14.5, fontWeight: 500 }}>
-                Top student contributors across Tamil Nadu 🌟
-              </p>
             </div>
           </div>
 
@@ -716,38 +708,38 @@ export default function LeaderboardPage() {
               width: "100%",
               display: "grid",
               gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
-              gap: 14,
-              paddingTop: 20,
-              borderTop: "1px solid rgba(255,255,255,0.18)",
+              gap: 10,
+              paddingTop: 12,
+              borderTop: "1px solid rgba(51,51,51,0.15)",
             }}
           >
             {[
-              { label: "College", value: myCollegeLabel || "Not set", icon: <Building2 size={16} color="#C7D2FE" />, span: 2, small: true },
-              { label: "Zone", value: myZoneLabel, icon: <MapPin size={16} color="#FCD34D" />, gold: true },
-              { label: "My Rank", value: `#${myRank}`, icon: <Trophy size={16} color="#FCD34D" /> },
-              { label: "Points", value: `${myPoints} pts`, icon: <Zap size={16} color="#C4B5FD" /> },
-              { label: "Hours", value: `${myHours} hrs`, icon: <Clock size={16} color="#34D399" /> },
-              { label: "Events", value: `${myEvents} joined`, icon: <Star size={16} color="#FB923C" /> },
+              { label: "College", value: myCollegeLabel || "Not set", icon: <Building2 size={16} color="#78350F" />, span: 2, small: true },
+              { label: "Zone", value: myZoneLabel, icon: <MapPin size={16} color="#B45309" />, gold: true },
+              { label: "My Rank", value: `#${myRank}`, icon: <Trophy size={16} color="#B45309" /> },
+              { label: "Points", value: `${myPoints} pts`, icon: <Zap size={16} color="#7C3AED" /> },
+              { label: "Hours", value: `${myHours} hrs`, icon: <Clock size={16} color="#047857" /> },
+              { label: "Events", value: `${myEvents} joined`, icon: <Star size={16} color="#C2410C" /> },
             ].map((tile) => (
               <div
                 key={tile.label}
                 style={{
                   gridColumn: tile.span ? `span ${tile.span}` : undefined,
-                  minHeight: 94,
-                  padding: "14px 16px",
+                  minHeight: 64,
+                  padding: "8px 12px",
                   display: "flex",
                   flexDirection: "column",
                   alignItems: "center",
                   justifyContent: "center",
-                  gap: 8,
+                  gap: 4,
                   textAlign: "center",
-                  borderRadius: 14,
-                  background: tile.gold ? "rgba(252,211,77,0.16)" : "rgba(255,255,255,0.12)",
+                  borderRadius: 12,
+                  background: tile.gold ? "rgba(255,255,255,0.65)" : "rgba(255,255,255,0.4)",
                   border: tile.gold
-                    ? "1px solid rgba(252,211,77,0.6)"
-                    : "1px solid rgba(255,255,255,0.22)",
+                    ? "1px solid rgba(180,83,9,0.45)"
+                    : "1px solid rgba(255,255,255,0.6)",
                   backdropFilter: "blur(10px)",
-                  color: "#fff",
+                  color: "#000000",
                 }}
               >
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
@@ -755,7 +747,7 @@ export default function LeaderboardPage() {
                   <span
                     style={{
                       fontSize: 12,
-                      color: "rgba(255,255,255,0.88)",
+                      color: "#000000",
                       fontWeight: 700,
                       textTransform: "uppercase",
                       letterSpacing: 0.6,
@@ -766,10 +758,10 @@ export default function LeaderboardPage() {
                 </div>
                 <span
                   style={{
-                    fontSize: tile.small ? 16 : 22,
+                    fontSize: tile.small ? 15 : 19,
                     fontWeight: tile.small ? 800 : 900,
                     lineHeight: 1.25,
-                    color: tile.gold ? "#FDE68A" : "#fff",
+                    color: "#000000",
                   }}
                 >
                   {tile.value}
@@ -1042,17 +1034,18 @@ export default function LeaderboardPage() {
           <div
             style={{
               padding: "16px 20px",
-              background: "linear-gradient(90deg,#EFF6FF,#DBEAFE)",
-              borderBottom: "1px solid #BFDBFE",
+              background: "#FDE68A",
+              borderBottom: "1px solid #F5B529",
               display: "flex",
               flexWrap: "wrap",
               gap: 10,
               alignItems: "center",
+              justifyContent: "flex-end",
             }}
           >
             {/* College filter */}
             <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              <Building2 size={14} color="#1D4ED8" />
+              <Building2 size={14} color="#78350F" />
               <select
                 value={selectedCollege}
                 onChange={(e) => setSelectedCollege(e.target.value)}
@@ -1067,7 +1060,7 @@ export default function LeaderboardPage() {
 
             {/* Zone filter */}
             <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              <MapPin size={14} color="#1D4ED8" />
+              <MapPin size={14} color="#78350F" />
               <select
                 value={selectedZone}
                 onChange={(e) => setSelectedZone(e.target.value)}
@@ -1081,7 +1074,7 @@ export default function LeaderboardPage() {
 
             {/* Year-wise filter */}
             <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              <Clock size={14} color="#1D4ED8" />
+              <Clock size={14} color="#78350F" />
               <select
                 value={selectedYear}
                 onChange={(e) => setSelectedYear(e.target.value)}
@@ -1101,7 +1094,7 @@ export default function LeaderboardPage() {
 
             {/* Event filter */}
             <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              <Calendar size={14} color="#1D4ED8" />
+              <Calendar size={14} color="#78350F" />
               <select
                 value={selectedEvent}
                 onChange={(e) => setSelectedEvent(e.target.value)}
@@ -1124,8 +1117,8 @@ export default function LeaderboardPage() {
                   gap: 6,
                   padding: "5px 14px",
                   borderRadius: 20,
-                  border: "1.5px solid #1D4ED8",
-                  background: "linear-gradient(135deg,#0F172A,#1D4ED8)",
+                  border: "1.5px solid #181A3D",
+                  background: "linear-gradient(135deg,#10172C,#181A3D)",
                   color: "#fff",
                   fontSize: 12.5,
                   fontWeight: 700,
@@ -1187,8 +1180,8 @@ export default function LeaderboardPage() {
               gridTemplateColumns: STUDENT_GRID,
               columnGap: 10,
               padding: "16px 20px",
-              background: "linear-gradient(90deg,#0F172A 0%,#1E3A8A 100%)",
-              borderBottom: "3px solid #3B82F6",
+              background: TABLE_HEAD_BG,
+              borderBottom: TABLE_HEAD_BORDER,
               fontWeight: 800,
               fontSize: 12.5,
               color: "#FFFFFF",
@@ -1197,8 +1190,8 @@ export default function LeaderboardPage() {
             }}
           >
             <span>Rank</span>
-            <span>Volunteer</span>
-            <span className="desktop-only">College</span>
+            <span style={{ textAlign: "center" }}>Volunteer</span>
+            <span className="desktop-only" style={{ textAlign: "center" }}>College</span>
             <span className="desktop-only" style={{ textAlign: "center" }}>Zone</span>
             <span className="desktop-only" style={{ textAlign: "center" }}>Events</span>
             <span className="desktop-only" style={{ textAlign: "right" }}>Hours</span>
@@ -1261,7 +1254,7 @@ export default function LeaderboardPage() {
                   </div>
 
                   {/* Volunteer info */}
-                  <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 12, minWidth: 0 }}>
                     <img
                       src={u.avatar}
                       alt={u.name}
@@ -1274,7 +1267,7 @@ export default function LeaderboardPage() {
                         border: `2px solid ${isMe ? "#F59E0B" : "#BFDBFE"}`,
                       }}
                     />
-                    <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-start", gap: 6, minWidth: 0, width: 180 }}>
                       <strong
                         style={{
                           color: "#0F172A",
@@ -1306,7 +1299,7 @@ export default function LeaderboardPage() {
                   </div>
 
                   {/* College */}
-                  <div className="desktop-only" style={{ color: "#334155", fontSize: 13.5, fontWeight: 600 }}>
+                  <div className="desktop-only" style={{ color: "#334155", fontSize: 13.5, fontWeight: 600, textAlign: "center" }}>
                     {u.college}
                   </div>
 
@@ -1547,8 +1540,8 @@ export default function LeaderboardPage() {
                   gridTemplateColumns: COLLEGE_STUDENT_GRID,
                   columnGap: 10,
                   padding: "15px 20px",
-                  background: "linear-gradient(90deg,#0F172A,#4C1D95)",
-                  borderBottom: "3px solid #C026D3",
+                  background: TABLE_HEAD_BG,
+                  borderBottom: TABLE_HEAD_BORDER,
                   fontWeight: 800,
                   fontSize: 12,
                   color: "#FFFFFF",
@@ -1557,8 +1550,8 @@ export default function LeaderboardPage() {
                 }}
               >
                 <span>Rank</span>
-                <span>Volunteer</span>
-                <span>College</span>
+                <span style={{ textAlign: "center" }}>Volunteer</span>
+                <span style={{ textAlign: "center" }}>College</span>
                 <span style={{ textAlign: "center" }}>Zone</span>
                 <span style={{ textAlign: "center" }}>Events</span>
                 <span style={{ textAlign: "center" }}>Hours</span>
@@ -1591,7 +1584,7 @@ export default function LeaderboardPage() {
                     }}
                   >
                     <div>{rankMedal(u.rank)}</div>
-                    <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 12, minWidth: 0 }}>
                       <img
                         src={u.avatar}
                         alt={u.name}
@@ -1604,7 +1597,7 @@ export default function LeaderboardPage() {
                         </span>
                       )}
                     </div>
-                    <div style={{ color: "#334155", fontSize: 13.5, fontWeight: 600, lineHeight: 1.3 }}>
+                    <div style={{ color: "#334155", fontSize: 13.5, fontWeight: 600, lineHeight: 1.3, textAlign: "center" }}>
                       {u.college}
                     </div>
                     <div style={{ textAlign: "center", color: "#0F172A", fontSize: 13.5, fontWeight: 800 }}>
@@ -1744,8 +1737,8 @@ export default function LeaderboardPage() {
                   gridTemplateColumns: ZONE_COLLEGE_GRID,
                   columnGap: 10,
                   padding: "15px 20px",
-                  background: "linear-gradient(90deg,#022C22,#047857)",
-                  borderBottom: "3px solid #14B8A6",
+                  background: TABLE_HEAD_BG,
+                  borderBottom: TABLE_HEAD_BORDER,
                   fontWeight: 800,
                   fontSize: 12,
                   color: "#FFFFFF",
@@ -1754,7 +1747,7 @@ export default function LeaderboardPage() {
                 }}
               >
                 <span>Rank</span>
-                <span>College</span>
+                <span style={{ textAlign: "center" }}>College</span>
                 <span style={{ textAlign: "center" }}>Zone</span>
                 <span style={{ textAlign: "center" }}>Volunteers</span>
                 <span style={{ textAlign: "center" }}>Hours</span>
@@ -1789,7 +1782,7 @@ export default function LeaderboardPage() {
                     }}
                   >
                     <div>{rankMedal(idx + 1)}</div>
-                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}>
                       <div
                         style={{
                           width: 36,

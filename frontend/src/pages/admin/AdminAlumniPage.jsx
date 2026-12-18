@@ -3,26 +3,44 @@ import React, { useState, useEffect } from "react";
 import {
   GraduationCap,
   Briefcase,
-  Calendar,
   CheckCircle2,
-  Edit2,
   Trash2,
   Check,
   X,
   Eye,
   Plus,
   Users,
-  Trophy,
   Ban,
   RotateCcw,
   Mail,
   Phone,
+  Heart,
 } from "lucide-react";
 import { useApp } from "../../context/AppContext";
 import { adminAPI } from "../../api/adminAPI";
 import { eventsAPI } from "../../api/eventsAPI";
 import authService from "../../services/authService";
 import "./AdminAlumniPage.css";
+
+const initialsOf = (name = "") =>
+  name.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "AL";
+
+const handleAvatarError = (e) => {
+  e.currentTarget.style.display = "none";
+  if (e.currentTarget.nextSibling) e.currentTarget.nextSibling.style.display = "flex";
+};
+
+const Avatar = ({ alum, size = 44 }) => (
+  <span className="alm-avatar-wrap" style={{ width: size, height: size }}>
+    <img src={alum.avatar} alt={alum.fullName} onError={handleAvatarError} />
+    <span className="alm-avatar-fallback" style={{ display: "none" }}>
+      {initialsOf(alum.fullName)}
+    </span>
+  </span>
+);
+
+const statusClass = (s) => (s === "active" ? "green" : s === "pending_approval" ? "amber" : "gray");
+const statusLabel = (s) => (s === "pending_approval" ? "PENDING" : s === "inactive" ? "INACTIVE" : "ACTIVE");
 
 export default function AdminAlumniPage() {
   const { opportunities = [], updateOpportunity, showToast } = useApp();
@@ -33,9 +51,6 @@ export default function AdminAlumniPage() {
   const [selectedStatus, setSelectedStatus] = useState("All");
   const [sortBy, setSortBy] = useState("newest"); // newest | oldest | name
   const [deptFilter, setDeptFilter] = useState("All");
-
-  // Tab state: "roster" | "assigned"
-  const [pageTab, setPageTab] = useState("roster");
 
   const loadAlumni = async (silent = false) => {
     try {
@@ -61,7 +76,9 @@ export default function AdminAlumniPage() {
         department: u.department || "Engineering",
         company: u.organization || u.company || "Maatram Alumni Network",
         role: u.designation || u.role || "Alumni Leader",
-        avatar: u.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(u.fullName || "Alumni")}`,
+        avatar:
+          u.avatar ||
+          `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(u.fullName || "Alumni")}`,
         status: u.status || "active",
         createdAt: u.createdAt || u.created_at || null,
         assignedEvent: u.assignedEvent || null,
@@ -145,16 +162,10 @@ export default function AdminAlumniPage() {
       return sortBy === "oldest" ? ta - tb : tb - ta;
     });
 
-  const initialsOf = (name = "") =>
-    name.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "AL";
-  const handleAvatarError = (e) => {
-    e.currentTarget.style.display = "none";
-    if (e.currentTarget.nextSibling) e.currentTarget.nextSibling.style.display = "flex";
-  };
-
-  const assignedAlumniList = (alumniList || []).filter(
+  const assignedCount = (alumniList || []).filter(
     (a) => a && a.assignedEvent && a.assignedEvent !== "Unassigned"
-  );
+  ).length;
+  const activeCount = alumniList.filter((a) => a.status === "active").length;
 
   const handleOpenAssignModal = (alumnus) => {
     setAssignModal(alumnus);
@@ -191,25 +202,27 @@ export default function AdminAlumniPage() {
         const displayStr = `${assignModal.fullName} (${targetRole} @ ${assignModal.company})`;
         const existingList = Array.isArray(matchedOpp.assignedAlumniList) ? matchedOpp.assignedAlumniList : [];
         const alreadyIn = existingList.some(
-          (item) => String(item.alumniId || "") === String(assignModal.id) || (item.email || "").toLowerCase() === (assignModal.email || "").toLowerCase()
+          (item) =>
+            String(item.alumniId || "") === String(assignModal.id) ||
+            (item.email || "").toLowerCase() === (assignModal.email || "").toLowerCase()
         );
         const updatedList = alreadyIn
           ? existingList
           : [
-              ...existingList,
-              {
-                alumniId: assignModal.id,
-                name: assignModal.fullName,
-                email: assignModal.email,
-                role: targetRole,
-              },
-            ];
+            ...existingList,
+            {
+              alumniId: assignModal.id,
+              name: assignModal.fullName,
+              email: assignModal.email,
+              role: targetRole,
+            },
+          ];
         try {
           await eventsAPI.update(matchedEventId, {
             assignedAlumni: displayStr,
             assignedAlumniList: updatedList,
           });
-        } catch (_) {}
+        } catch (_) { }
         updateOpportunity(matchedEventId, {
           assignedAlumni: displayStr,
           assignedAlumniList: updatedList,
@@ -241,23 +254,6 @@ export default function AdminAlumniPage() {
       loadAlumni();
     } catch (err) {
       showToast(err.message || "Failed to update alumni status", "error");
-    }
-  };
-
-  const handleRemoveAssignment = async (alumnus) => {
-    if (window.confirm(`Remove work assignment for ${alumnus.fullName}?`)) {
-      try {
-        await adminAPI.assignWork(alumnus.id, {
-          targetEvent: "Unassigned",
-          targetRole: "Available for Event Assignment",
-          targetDate: "None",
-          targetDesc: "",
-        });
-        showToast(`Removed event assignment for ${alumnus.fullName}.`);
-        loadAlumni();
-      } catch (err) {
-        showToast(err.message || "Failed to remove assignment", "error");
-      }
     }
   };
 
@@ -308,289 +304,232 @@ export default function AdminAlumniPage() {
     }
   };
 
-  const Avatar = ({ alum, size = 44 }) => (
-    <span className="alm-avatar-wrap" style={{ width: size, height: size }}>
-      <img src={alum.avatar} alt={alum.fullName} onError={handleAvatarError} />
-      <span className="alm-avatar-fallback" style={{ display: "none" }}>{initialsOf(alum.fullName)}</span>
-    </span>
-  );
+  const statusTabs = [
+    { key: "All", label: "ALL", cls: "yellow", n: alumniList.length },
+    { key: "active", label: "ACTIVE", cls: "green", n: activeCount },
+    { key: "pending_approval", label: "PENDING", cls: "amber", n: alumniList.filter((a) => a.status === "pending_approval").length },
+    { key: "inactive", label: "INACTIVE", cls: "gray", n: alumniList.filter((a) => a.status === "inactive").length },
+  ];
 
   return (
     <div className="adm-alumni-page">
       {/* ── HERO BANNER ────────────────────────────────────────── */}
       <div className="alm-hero">
-        <div className="alm-hero-text">
-          <h1>
-            Alumni Leadership &amp; <span>Work Assignment</span>
+        <div className="alm-hero-left">
+          <h1 className="alm-hero-title">
+            <Heart size={30} strokeWidth={2.2} />
+            Alumni Leadership &amp; Work Assignment
           </h1>
+          <div className="alm-hero-row">
+            <button type="button" className="alm-hero-btn" onClick={() => setShowAddModal(true)}>
+              <Plus size={18} strokeWidth={2.6} /> Register New Alumni
+            </button>
+          </div>
         </div>
-        <button type="button" className="alm-hero-btn" onClick={() => setShowAddModal(true)}>
-          <Plus size={18} strokeWidth={2.6} /> Register New Alumni
-        </button>
+
+        <div className="alm-hero-stats">
+          <div>
+            <b>{alumniList.length}</b>
+            <small>Total Alumni</small>
+          </div>
+          <div>
+            <b>{activeCount}</b>
+            <small>Active</small>
+          </div>
+          <div>
+            <b>{assignedCount}</b>
+            <small>Assigned</small>
+          </div>
+        </div>
       </div>
 
-      {/* ── VIEW SWITCH: ROSTER / ASSIGNED WORKS ───────────────── */}
-      <div className="alm-view-switch">
-        <button type="button" className={pageTab === "roster" ? "on" : ""} onClick={() => setPageTab("roster")}>
-          <GraduationCap size={15} /> Alumni Roster ({alumniList.length})
-        </button>
-        <button type="button" className={pageTab === "assigned" ? "on" : ""} onClick={() => setPageTab("assigned")}>
-          <Trophy size={15} /> Assigned Works ({assignedAlumniList.length})
-        </button>
-      </div>
-
-      {pageTab === "assigned" ? (
-        /* ── ASSIGNED ALUMNI WORKS & EVENT LEADERSHIP ───────────── */
-        <div className="alm-card">
-          <div className="alm-card-head">
-            <div className="alm-title-box">
-              <span className="alm-title-pill">
-                <Trophy size={18} /> Assigned Alumni Works &amp; Event Leadership ({assignedAlumniList.length})
-              </span>
-            </div>
+      {/* ── ALUMNI DIRECTORY ───────────────────────────────────── */}
+      <div className="alm-dir">
+        <div className="alm-dir-head">
+          <div className="alm-title-box">
+            <span className="alm-title-pill">
+              <GraduationCap size={18} /> Alumni Directory
+            </span>
           </div>
 
-          <div className="alm-table-wrap">
-            <table className="alm-table compact fixed">
-              <colgroup>
-                <col style={{ width: "4%" }} />
-                <col style={{ width: "18%" }} />
-                <col style={{ width: "18%" }} />
-                <col style={{ width: "20%" }} />
-                <col style={{ width: "12%" }} />
-                <col style={{ width: "10%" }} />
-                <col style={{ width: "18%" }} />
-              </colgroup>
-              <thead>
+          <div className="alm-dir-badges">
+            {statusTabs.map((t) => (
+              <button
+                key={t.key}
+                type="button"
+                className={`alm-tag ${t.cls} ${selectedStatus === t.key ? "on" : ""}`}
+                onClick={() => setSelectedStatus(t.key)}
+                title={`Show ${t.label.toLowerCase()} alumni`}
+              >
+                {t.label} {t.n}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="alm-dir-filters">
+          <div className="alm-f">
+            <label>STATUS</label>
+            <select value={selectedStatus} onChange={(e) => setSelectedStatus(e.target.value)}>
+              <option value="All">All Alumni</option>
+              <option value="active">Active</option>
+              <option value="pending_approval">Pending Approval</option>
+              <option value="inactive">Inactive</option>
+            </select>
+          </div>
+          <div className="alm-f">
+            <label>DEPARTMENT</label>
+            <select value={deptFilter} onChange={(e) => setDeptFilter(e.target.value)}>
+              {departments.map((d) => (
+                <option key={d} value={d}>
+                  {d}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="alm-f">
+            <label>SORT</label>
+            <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+              <option value="newest">Newest First</option>
+              <option value="oldest">Oldest First</option>
+              <option value="name">Name (A–Z)</option>
+            </select>
+          </div>
+          <div className="alm-f grow">
+            <label>SEARCH</label>
+            <input
+              type="text"
+              placeholder="Name, company, college, department..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+        </div>
+
+        <div className="alm-table-wrap">
+          <table className="alm-table compact fixed">
+            <colgroup>
+              <col style={{ width: "9%" }} />
+              <col style={{ width: "16%" }} />
+              <col style={{ width: "14%" }} />
+              <col style={{ width: "10%" }} />
+              <col style={{ width: "10%" }} />
+              <col style={{ width: "14%" }} />
+              <col style={{ width: "11%" }} />
+              <col style={{ width: "16%" }} />
+            </colgroup>
+            <thead>
+              <tr>
+                <th>ALUMNI ID</th>
+                <th>NAME</th>
+                <th>COLLEGE</th>
+                <th>BATCH</th>
+                <th>DEPT</th>
+                <th>COMPANY &amp; DESIGNATION</th>
+                <th>STATUS</th>
+                <th>ACTIONS</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading ? (
                 <tr>
-                  <th className="num">#</th>
-                  <th>Alumni Leader</th>
-                  <th>Assigned Event Drive</th>
-                  <th>Delegated Role &amp; Scope</th>
-                  <th>Assignment Date</th>
-                  <th>Status</th>
-                  <th>Actions</th>
+                  <td colSpan={8} className="alm-empty">
+                    Loading alumni...
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {assignedAlumniList.length === 0 ? (
-                  <tr><td colSpan={7} className="alm-empty">No alumni currently assigned to event works.</td></tr>
-                ) : (
-                  assignedAlumniList.map((alum, idx) => (
-                    <tr key={alum.id}>
-                      <td className="num">{idx + 1}</td>
-                      <td>
-                        <div className="alm-person">
-                          <Avatar alum={alum} size={32} />
-                          <div>
-                            <div className="alm-strong">{alum.fullName}</div>
-                            <div className="alm-sub">{alum.email}</div>
-                          </div>
-                        </div>
-                      </td>
-                      <td><span className="alm-event-link">{alum.assignedEvent}</span></td>
-                      <td>
-                        <div className="alm-strong">{alum.assignedRole}</div>
-                        {alum.workDescription && <div className="alm-role">({alum.workDescription})</div>}
-                      </td>
-                      <td>
-                        <span className="alm-date">
-                          <Calendar size={14} /> {alum.assignedDate || "Active"}
-                        </span>
-                      </td>
-                      <td><span className="alm-status active"><i /> Active Lead</span></td>
-                      <td>
-                        <div className="alm-actions">
-                          <button type="button" className="alm-reassign" onClick={() => handleOpenAssignModal(alum)}>
-                            Reassign
-                          </button>
-                          <button type="button" className="alm-ico view" title="View details" onClick={() => setViewAlum(alum)}>
-                            <Eye size={16} />
-                          </button>
-                          <button type="button" className="alm-ico del" title="Remove event assignment" onClick={() => handleRemoveAssignment(alum)}>
-                            <Trash2 size={15} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      ) : (
-        <>
-          {/* ── ALUMNI DIRECTORY ─────────────────────────────────── */}
-          <div className="alm-dir">
-            <div className="alm-dir-head">
-              <div className="alm-title-box">
-                <span className="alm-title-pill"><GraduationCap size={18} /> Alumni Directory</span>
-              </div>
-              <div className="alm-dir-badges">
-                {[
-                  { key: "All", label: "ALL", cls: "yellow", n: alumniList.length },
-                  { key: "active", label: "ACTIVE", cls: "green", n: alumniList.filter((a) => a.status === "active").length },
-                  { key: "pending_approval", label: "PENDING", cls: "amber", n: alumniList.filter((a) => a.status === "pending_approval").length },
-                  { key: "inactive", label: "INACTIVE", cls: "gray", n: alumniList.filter((a) => a.status === "inactive").length },
-                ].map((t) => (
-                  <button
-                    key={t.key}
-                    type="button"
-                    className={`alm-tag ${t.cls} ${selectedStatus === t.key ? "on" : ""}`}
-                    onClick={() => setSelectedStatus(t.key)}
-                    title={`Show ${t.label.toLowerCase()} alumni`}
-                  >
-                    {t.label} {t.n}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="alm-dir-filters">
-              <div className="alm-f">
-                <label>STATUS</label>
-                <select value={selectedStatus} onChange={(e) => setSelectedStatus(e.target.value)}>
-                  <option value="All">All Alumni</option>
-                  <option value="active">Active</option>
-                  <option value="pending_approval">Pending Approval</option>
-                  <option value="inactive">Inactive</option>
-                </select>
-              </div>
-              <div className="alm-f">
-                <label>DEPARTMENT</label>
-                <select value={deptFilter} onChange={(e) => setDeptFilter(e.target.value)}>
-                  {departments.map((d) => <option key={d} value={d}>{d}</option>)}
-                </select>
-              </div>
-              <div className="alm-f">
-                <label>SORT</label>
-                <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
-                  <option value="newest">Newest First</option>
-                  <option value="oldest">Oldest First</option>
-                  <option value="name">Name (A–Z)</option>
-                </select>
-              </div>
-              <div className="alm-f grow">
-                <label>SEARCH</label>
-                <input
-                  type="text"
-                  placeholder="Name, company, college, department..."
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                />
-              </div>
-            </div>
-
-            <div className="alm-table-wrap">
-              <table className="alm-table compact fixed">
-                <colgroup>
-                  <col style={{ width: "8%" }} />
-                  <col style={{ width: "12%" }} />
-                  <col style={{ width: "15%" }} />
-                  <col style={{ width: "8%" }} />
-                  <col style={{ width: "9%" }} />
-                  <col style={{ width: "14%" }} />
-                  <col style={{ width: "9%" }} />
-                  <col style={{ width: "9%" }} />
-                  <col style={{ width: "16%" }} />
-                </colgroup>
-                <thead>
-                  <tr>
-                    <th>ALUMNI ID</th>
-                    <th>NAME</th>
-                    <th>COLLEGE</th>
-                    <th>BATCH</th>
-                    <th>DEPT</th>
-                    <th>COMPANY &amp; DESIGNATION</th>
-                    <th>STATUS</th>
-                    <th>ASSIGNED</th>
-                    <th>ACTIONS</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {loading ? (
-                    <tr><td colSpan={9} className="alm-empty">Loading alumni...</td></tr>
-                  ) : visibleAlumni.length === 0 ? (
-                    <tr>
-                      <td colSpan={9} className="alm-empty">
-                        <div className="alm-empty-box">
-                          <Users size={28} />
-                          <strong>No alumni records found</strong>
-                          <button type="button" className="alm-empty-btn" onClick={() => setShowAddModal(true)}>
-                            <Plus size={15} /> Register New Alumni
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ) : (
-                    visibleAlumni.map((alum) => (
-                      <tr key={alum.id}>
-                        <td className="mono">{alum.applicationId}</td>
-                        <td>
-                          <button type="button" className="alm-name-link" onClick={() => handleOpenAssignModal(alum)}>
-                            {alum.fullName}
-                          </button>
-                        </td>
-                        <td>{alum.college}</td>
-                        <td>{alum.batch}</td>
-                        <td>{alum.department}</td>
-                        <td>
-                          <div className="alm-strong">{alum.company}</div>
-                          <div className="alm-sub">{alum.role}</div>
-                        </td>
-                        <td>
-                          <span className={`alm-mini ${alum.status === "active" ? "green" : alum.status === "pending_approval" ? "amber" : "gray"}`}>
-                            {alum.status === "pending_approval" ? "PENDING" : alum.status === "inactive" ? "INACTIVE" : "ACTIVE"}
-                          </span>
-                        </td>
-                        <td>
-                          {alum.assignedEvent && alum.assignedEvent !== "Unassigned" ? (
-                            <span className="alm-mini yellow">ASSIGNED</span>
-                          ) : (
-                            <span className="alm-dash">—</span>
-                          )}
-                        </td>
-                        <td>
-                          <div className="alm-actions">
-                            {alum.status === "pending_approval" && (
-                              <>
-                                <button type="button" className="alm-sq ok" title="Approve" onClick={() => handleApproveAlumni(alum)}><Check size={14} /></button>
-                                <button type="button" className="alm-sq warn" title="Reject" onClick={() => handleRejectAlumni(alum)}><X size={14} /></button>
-                              </>
-                            )}
-                            <button type="button" className="alm-sq view" title="View details" onClick={() => setViewAlum(alum)}><Eye size={14} /></button>
-                            <button type="button" className="alm-sq edit" title="Edit / assign work" onClick={() => handleOpenAssignModal(alum)}><Edit2 size={13} /></button>
-                            {alum.status === "active" && (
-                              <button type="button" className="alm-sq warn" title="Deactivate" onClick={() => handleToggleAlumniStatus(alum, "inactive")}><Ban size={13} /></button>
-                            )}
-                            {alum.status === "inactive" && (
-                              <button type="button" className="alm-sq ok" title="Reactivate" onClick={() => handleToggleAlumniStatus(alum, "active")}><RotateCcw size={13} /></button>
-                            )}
-                            <button
-                              type="button"
-                              className="alm-sq del"
-                              title="Remove alumni"
-                              onClick={() => {
-                                if (window.confirm(`Remove ${alum.fullName} from active alumni list?`)) {
-                                  setAlumniList(alumniList.filter((a) => a.id !== alum.id));
-                                  showToast(`Alumni ${alum.fullName} removed.`);
-                                }
-                              }}
-                            >
-                              <Trash2 size={13} />
+              ) : visibleAlumni.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="alm-empty">
+                    <div className="alm-empty-box">
+                      <Users size={28} />
+                      <strong>No alumni records found</strong>
+                      <button type="button" className="alm-empty-btn" onClick={() => setShowAddModal(true)}>
+                        <Plus size={15} /> Register New Alumni
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ) : (
+                visibleAlumni.map((alum) => (
+                  <tr key={alum.id}>
+                    <td className="mono">{alum.applicationId}</td>
+                    <td>
+                      <div className="alm-person">
+                        <Avatar alum={alum} size={34} />
+                        <button type="button" className="alm-name-link" onClick={() => handleOpenAssignModal(alum)}>
+                          {alum.fullName}
+                        </button>
+                      </div>
+                    </td>
+                    <td>{alum.college}</td>
+                    <td>{alum.batch}</td>
+                    <td>
+                      <span className="alm-dept">{alum.department}</span>
+                    </td>
+                    <td>
+                      <div className="alm-strong">{alum.company}</div>
+                      <div className="alm-sub">{alum.role}</div>
+                    </td>
+                    <td>
+                      <span className={`alm-mini ${statusClass(alum.status)}`}>{statusLabel(alum.status)}</span>
+                    </td>
+                    <td>
+                      <div className="alm-actions">
+                        {alum.status === "pending_approval" && (
+                          <>
+                            <button type="button" className="alm-sq ok" title="Approve" onClick={() => handleApproveAlumni(alum)}>
+                              <Check size={14} />
                             </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </>
-      )}
+                            <button type="button" className="alm-sq warn" title="Reject" onClick={() => handleRejectAlumni(alum)}>
+                              <X size={14} />
+                            </button>
+                          </>
+                        )}
+                        <button type="button" className="alm-sq view" title="View details" onClick={() => setViewAlum(alum)}>
+                          <Eye size={14} />
+                        </button>
+                        {alum.status === "active" && (
+                          <button
+                            type="button"
+                            className="alm-sq warn"
+                            title="Deactivate"
+                            onClick={() => handleToggleAlumniStatus(alum, "inactive")}
+                          >
+                            <Ban size={13} />
+                          </button>
+                        )}
+                        {alum.status === "inactive" && (
+                          <button
+                            type="button"
+                            className="alm-sq ok"
+                            title="Reactivate"
+                            onClick={() => handleToggleAlumniStatus(alum, "active")}
+                          >
+                            <RotateCcw size={13} />
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="alm-sq del"
+                          title="Remove alumni"
+                          onClick={() => {
+                            if (window.confirm(`Remove ${alum.fullName} from active alumni list?`)) {
+                              setAlumniList(alumniList.filter((a) => a.id !== alum.id));
+                              showToast(`Alumni ${alum.fullName} removed.`);
+                            }
+                          }}
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
 
       {/* ── VIEW ALUMNI DETAILS MODAL ──────────────────────────── */}
       {viewAlum && (
@@ -600,20 +539,44 @@ export default function AdminAlumniPage() {
               <Avatar alum={viewAlum} size={48} />
               <div>
                 <h3>{viewAlum.fullName}</h3>
-                <p>{viewAlum.role} &bull; {viewAlum.company}</p>
+                <p>
+                  {viewAlum.role} &bull; {viewAlum.company}
+                </p>
               </div>
-              <span className={`alm-mini ${viewAlum.status === "active" ? "green" : viewAlum.status === "pending_approval" ? "amber" : "gray"}`}>
-                {viewAlum.status === "pending_approval" ? "PENDING" : viewAlum.status === "inactive" ? "INACTIVE" : "ACTIVE"}
-              </span>
-              <button type="button" className="alm-sq del" onClick={() => setViewAlum(null)} title="Close"><X size={14} /></button>
+              <span className={`alm-mini ${statusClass(viewAlum.status)}`}>{statusLabel(viewAlum.status)}</span>
+              <button type="button" className="alm-sq del" onClick={() => setViewAlum(null)} title="Close">
+                <X size={14} />
+              </button>
             </div>
             <div className="alm-view-grid">
-              <div><label>ALUMNI ID</label><b>{viewAlum.applicationId}</b></div>
-              <div><label>BATCH</label><b>{viewAlum.batch}</b></div>
-              <div><label><Mail size={11} /> EMAIL</label><b>{viewAlum.email || "—"}</b></div>
-              <div><label><Phone size={11} /> PHONE</label><b>{viewAlum.phone || "—"}</b></div>
-              <div><label>COLLEGE</label><b>{viewAlum.college}</b></div>
-              <div><label>DEPARTMENT</label><b>{viewAlum.department}</b></div>
+              <div>
+                <label>ALUMNI ID</label>
+                <b>{viewAlum.applicationId}</b>
+              </div>
+              <div>
+                <label>BATCH</label>
+                <b>{viewAlum.batch}</b>
+              </div>
+              <div>
+                <label>
+                  <Mail size={11} /> EMAIL
+                </label>
+                <b>{viewAlum.email || "—"}</b>
+              </div>
+              <div>
+                <label>
+                  <Phone size={11} /> PHONE
+                </label>
+                <b>{viewAlum.phone || "—"}</b>
+              </div>
+              <div>
+                <label>COLLEGE</label>
+                <b>{viewAlum.college}</b>
+              </div>
+              <div>
+                <label>DEPARTMENT</label>
+                <b>{viewAlum.department}</b>
+              </div>
               <div className="wide">
                 <label>CURRENT ASSIGNMENT</label>
                 <b>
@@ -624,11 +587,17 @@ export default function AdminAlumniPage() {
               </div>
             </div>
             <div className="alm-view-foot">
-              <button type="button" className="alm-btn-soft" onClick={() => setViewAlum(null)}>Close</button>
+              <button type="button" className="alm-btn-soft" onClick={() => setViewAlum(null)}>
+                Close
+              </button>
               <button
                 type="button"
                 className="alm-btn-yellow"
-                onClick={() => { const a = viewAlum; setViewAlum(null); handleOpenAssignModal(a); }}
+                onClick={() => {
+                  const a = viewAlum;
+                  setViewAlum(null);
+                  handleOpenAssignModal(a);
+                }}
               >
                 <Briefcase size={14} /> Assign Work
               </button>
@@ -739,9 +708,7 @@ export default function AdminAlumniPage() {
         <div className="modal-backdrop" onClick={() => setShowAddModal(false)}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 580 }}>
             <div className="modal-header">
-              <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800 }}>
-                Register New Maatram Alumnus
-              </h3>
+              <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800 }}>Register New Maatram Alumnus</h3>
               <button type="button" className="close-btn" onClick={() => setShowAddModal(false)}>
                 <X size={18} />
               </button>
