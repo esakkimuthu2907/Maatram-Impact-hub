@@ -15,6 +15,7 @@ export default function MobileNav() {
   const location = useLocation();
   const { user, applications = [] } = useApp();
   const isAdmin = user?.role === "admin";
+  const isAlumni = user?.role === "alumni";
 
   const pendingCount = (applications || []).filter((a) => a?.status === "Pending").length;
 
@@ -31,15 +32,23 @@ export default function MobileNav() {
     { label: "Profile", path: "/profile", icon: User },
   ];
 
-  const adminNavItems = [
+  const alumniNavItems = [
     { label: "Home", path: "/dashboard", icon: LayoutDashboard },
-    { label: "Admin Portal", path: "/admin/events", icon: ShieldCheck, badge: "CRUD" },
     { label: "Opportunities", path: "/opportunities", icon: Compass },
+    { label: "Impact", path: "/contributions", icon: HeartHandshake },
     { label: "Leaderboard", path: "/leaderboard", icon: Trophy },
-    { label: "Settings", path: "/settings", icon: User },
+    { label: "Profile", path: "/profile", icon: User },
   ];
 
-  const navItems = isAdmin ? adminNavItems : studentNavItems;
+  const adminNavItems = [
+    { label: "Home", path: "/admin/dashboard", icon: LayoutDashboard },
+    { label: "Events", path: "/admin/events", icon: ShieldCheck, badge: "CRUD" },
+    { label: "Users", path: "/admin/users", icon: User },
+    { label: "Leaderboard", path: "/leaderboard", icon: Trophy },
+    { label: "Settings", path: "/settings", icon: FileText },
+  ];
+
+  const navItems = isAdmin ? adminNavItems : isAlumni ? alumniNavItems : studentNavItems;
 
   return (
     <nav className="mobile-bottom-nav" aria-label="Mobile Navigation">

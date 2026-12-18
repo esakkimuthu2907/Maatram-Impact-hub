@@ -389,10 +389,13 @@
 }
 
 @media (max-width: 768px) {
-  .mh-sidebar { position: fixed; left: -270px; transition: left 0.22s ease; }
-  .mh-sidebar.open { left: 0; }
+  .mh-sidebar { position: fixed; left: -270px; transition: left 0.22s ease; height: 100dvh; z-index: 200; }
+  .mh-sidebar.open { left: 0; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.22); }
   .mh-mobile-toggle { display: inline-flex; }
-  .mh-sih-cards, .mh-card-grid-4, .mh-card-grid-3, .mh-card-grid-2, .mh-form-grid { grid-template-columns: 1fr; }
+  .mh-topbar { flex-wrap: wrap; gap: 10px; padding: 12px 14px; height: auto; }
+  .mh-sih-cards, .mh-card-grid-4, .mh-card-grid-3, .mh-card-grid-2, .mh-form-grid, .mh-stepper { grid-template-columns: 1fr; }
+  .mh-book-cover-footer { grid-template-columns: repeat(2, 1fr); }
+  .mh-book-sheet { padding: 16px; }
   .mh-pub-links { display: none; }
   .mh-content { padding: 14px; }
 }

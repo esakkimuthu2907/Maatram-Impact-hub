@@ -100,6 +100,36 @@
   margin-bottom: -6px;
 }
 
+@media (max-width: 640px) {
+  .games-lb-page {
+    padding: 16px 10px 48px;
+  }
+  .lb-header h1 {
+    font-size: 22px;
+  }
+  .lb-podium-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .podium-slot {
+    max-width: none;
+  }
+  .podium-slot.rank-1 {
+    transform: none;
+    order: -1;
+  }
+  .lb-tabs-group {
+    width: 100%;
+    overflow-x: auto;
+  }
+  .lb-tab-btn {
+    padding: 7px 12px;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+}
+}
+
 .podium-avatar {
   width: 58px;
   height: 58px;

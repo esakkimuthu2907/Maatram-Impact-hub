@@ -506,3 +506,24 @@ input:checked + .slider-round:before {
   align-items: center;
   justify-content: center;
 }
+
+@media (max-width: 640px) {
+  .games-hub-container {
+    padding: 14px 10px 48px;
+  }
+  .games-header-banner {
+    padding: 20px 18px;
+    border-radius: 18px;
+  }
+  .games-banner-left h1 {
+    font-size: 22px;
+  }
+  .games-quick-stats {
+    width: 100%;
+  }
+  .quick-stat-chip {
+    flex: 1;
+    min-width: 90px;
+    padding: 10px 12px;
+  }
+}
