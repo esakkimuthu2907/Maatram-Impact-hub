@@ -32,12 +32,18 @@ function resolveCandidateUrls() {
         "http://127.0.0.1:5001/api",
       ];
     }
+    if (/\.vercel\.app$/i.test(host)) {
+      return [
+        "/api",
+        "https://maatram-impact-hub-7yjt-esakkimuthu-s-s-projects.vercel.app/api",
+      ];
+    }
   }
   const envUrl = (import.meta.env.VITE_API_URL || "").replace(/\/+$/, "");
   if (envUrl && !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(envUrl)) {
     return [
-      `${envUrl}/api`,
       "/api",
+      `${envUrl}/api`,
     ];
   }
   return [
