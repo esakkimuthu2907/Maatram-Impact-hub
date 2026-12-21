@@ -71,11 +71,6 @@ export default function Sidebar({ collapsed, onToggleCollapse, isMobile, onClose
       icon: Calendar,
     },
     {
-      title: "AI Learning Hub",
-      path: "/admin/learning",
-      icon: Sparkles,
-    },
-    {
       title: "AI Chatbot Manager",
       path: "/admin/chatbot",
       icon: Sparkles,
@@ -105,11 +100,6 @@ export default function Sidebar({ collapsed, onToggleCollapse, isMobile, onClose
       title: "Opportunities & Leads",
       path: "/opportunities",
       icon: Compass,
-    },
-    {
-      title: "AI Learning Hub",
-      path: "/learning",
-      icon: Sparkles,
     },
     {
       title: "Maatram Connect",
