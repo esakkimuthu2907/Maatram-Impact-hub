@@ -22,8 +22,17 @@ try {
 // ======================================================
 
 const FRONTEND_URL = (
-  process.env.FRONTEND_URL || "http://localhost:5173"
+  process.env.FRONTEND_URL || "https://maatram-impact-hub.vercel.app"
 ).replace(/\/+$/, "");
+
+const EMAIL_LOGO_URL = (
+  process.env.EMAIL_LOGO_URL ||
+  "https://maatram-impact-hub.vercel.app/images/maatram-email-logo.png"
+).trim();
+
+function buildLogoBannerHtml() {
+  return `<div style="background:#ffffff;padding:16px 24px 12px;text-align:center;border-bottom:1px solid #e2e8f0;"><img src="${EMAIL_LOGO_URL}" alt="Maatram Foundation" style="max-height:58px;width:auto;display:block;margin:0 auto;" /></div>`;
+}
 
 function getSmtpTransporter() {
   const user = process.env.MAIL_USERNAME?.trim();
@@ -339,6 +348,7 @@ function buildSelectionEmailHtml({ studentName, eventName, eventDate, eventTime,
 </head>
 <body>
   <div class="container">
+    ${buildLogoBannerHtml()}
     <div class="header">
       <h1>Maatram Foundation</h1>
       <p>Volunteer Selection Confirmation</p>
@@ -357,8 +367,8 @@ function buildSelectionEmailHtml({ studentName, eventName, eventDate, eventTime,
       <p>Please arrive on time and follow the event instructions.</p>
       
       <p style="margin-top: 28px;">
-        Regards,<br/>
-        <strong>Maatram Foundation</strong>
+        With regards,<br/>
+        <strong>Marvel Minds</strong>
       </p>
     </div>
     <div class="footer">
@@ -394,6 +404,7 @@ function buildCompletionEmailHtml({ studentName, eventName, verifiedHours, point
 </head>
 <body>
   <div class="container">
+    ${buildLogoBannerHtml()}
     <div class="header">
       <h1>Maatram Foundation</h1>
       <p>Thank You for Volunteering!</p>
@@ -433,8 +444,8 @@ function buildCompletionEmailHtml({ studentName, eventName, verifiedHours, point
       </div>
       
       <p style="margin-top: 28px;">
-        Regards,<br/>
-        <strong>Maatram Foundation</strong>
+        With regards,<br/>
+        <strong>Marvel Minds</strong>
       </p>
     </div>
     <div class="footer">
@@ -469,6 +480,7 @@ function buildAccountApprovedEmailHtml({ studentName, email, applicationId }) {
 </head>
 <body>
   <div class="container">
+    ${buildLogoBannerHtml()}
     <div class="header">
       <h1>Maatram Foundation</h1>
       <p>Volunteer Account Approved & Activated</p>
@@ -491,8 +503,8 @@ function buildAccountApprovedEmailHtml({ studentName, email, applicationId }) {
       </div>
       
       <p style="margin-top: 28px;">
-        Regards,<br/>
-        <strong>Maatram Foundation</strong>
+        With regards,<br/>
+        <strong>Marvel Minds</strong>
       </p>
     </div>
     <div class="footer">
@@ -527,6 +539,7 @@ function buildEventRegistrationReceivedHtml({ studentName, eventName, eventDate,
 </head>
 <body>
   <div class="container">
+    ${buildLogoBannerHtml()}
     <div class="header">
       <h1>Maatram Foundation</h1>
       <p>Event Registration Received</p>
@@ -547,8 +560,8 @@ function buildEventRegistrationReceivedHtml({ studentName, eventName, eventDate,
       <p>Once the administrator reviews and approves your participation, you will automatically receive an official selection confirmation email with arrival instructions.</p>
       
       <p style="margin-top: 28px;">
-        Regards,<br/>
-        <strong>Maatram Foundation</strong>
+        With regards,<br/>
+        <strong>Marvel Minds</strong>
       </p>
     </div>
     <div class="footer">
@@ -780,14 +793,14 @@ Maatram Foundation`;
     const studentName = user.fullName || "Volunteer";
     const eventName = event?.title || "Volunteering Event";
     const subject = `Update Regarding Your Application: ${eventName}`;
-    const text = `Hello ${studentName},\n\nThank you for your interest in volunteering for "${eventName}". Unfortunately, we are unable to accept your application at this time due to limited capacity.\n\nReason: ${reason || "High volume of applicants"}\n\nWe encourage you to apply for upcoming events!\n\nRegards,\nMaatram Foundation`;
+    const text = `Hello ${studentName},\n\nThank you for your interest in volunteering for "${eventName}". Unfortunately, we are unable to accept your application at this time due to limited capacity.\n\nReason: ${reason || "High volume of applicants"}\n\nWe encourage you to apply for upcoming events!\n\nWith regards,\nMarvel Minds`;
 
     return dispatchEmail({
       to: user.email,
       recipientName: studentName,
       subject,
       text,
-      html: `<p>Hello <strong>${escapeHtml(studentName)}</strong>,</p><p>Thank you for your interest in volunteering for "${escapeHtml(eventName)}". Unfortunately, we are unable to accept your application at this time due to limited capacity.</p><p><strong>Reason:</strong> ${escapeHtml(reason || "High volume of applicants")}</p><p>We encourage you to apply for upcoming events!</p><p>Regards,<br/><strong>Maatram Foundation</strong></p>`,
+      html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;background:#ffffff;">${buildLogoBannerHtml()}<div style="padding:24px;color:#1e293b;line-height:1.6;"><p>Hello <strong>${escapeHtml(studentName)}</strong>,</p><p>Thank you for your interest in volunteering for "${escapeHtml(eventName)}". Unfortunately, we are unable to accept your application at this time due to limited capacity.</p><p><strong>Reason:</strong> ${escapeHtml(reason || "High volume of applicants")}</p><p>We encourage you to apply for upcoming events!</p><p style="margin-top:20px;">With regards,<br/><strong>Marvel Minds</strong></p></div></div>`,
       triggerType: "application_rejection",
       relatedEventId: event?._id || event?.id,
       relatedEventTitle: eventName,
@@ -799,14 +812,14 @@ Maatram Foundation`;
   async sendRegistrationConfirmation({ user }) {
     const studentName = user.fullName || "Volunteer";
     const subject = "Welcome to Maatram Impact Hub! Account Created";
-    const text = `Hello ${studentName},\n\nWelcome to Maatram Impact Hub! Your volunteer account has been created successfully.\nApplication ID: ${user.applicationId || "Pending"}\n\nYou can now browse and apply for social impact events.\n\nRegards,\nMaatram Foundation`;
+    const text = `Hello ${studentName},\n\nWelcome to Maatram Impact Hub! Your volunteer account has been created successfully.\nApplication ID: ${user.applicationId || "Pending"}\n\nYou can now browse and apply for social impact events.\n\nWith regards,\nMarvel Minds`;
 
     return dispatchEmail({
       to: user.email,
       recipientName: studentName,
       subject,
       text,
-      html: `<p>Hello <strong>${escapeHtml(studentName)}</strong>,</p><p>Welcome to Maatram Impact Hub! Your volunteer account has been created successfully.</p><p><strong>Application ID:</strong> ${escapeHtml(user.applicationId || "Pending")}</p><p>You can now browse and apply for social impact events.</p><p>Regards,<br/><strong>Maatram Foundation</strong></p>`,
+      html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;background:#ffffff;">${buildLogoBannerHtml()}<div style="padding:24px;color:#1e293b;line-height:1.6;"><p>Hello <strong>${escapeHtml(studentName)}</strong>,</p><p>Welcome to Maatram Impact Hub! Your volunteer account has been created successfully.</p><p><strong>Application ID:</strong> ${escapeHtml(user.applicationId || "Pending")}</p><p>You can now browse and apply for social impact events.</p><p style="margin-top:20px;">With regards,<br/><strong>Marvel Minds</strong></p></div></div>`,
       triggerType: "registration_confirmation",
       userId: user._id || user.id,
       applicationId: user.applicationId,
@@ -936,14 +949,14 @@ Maatram Foundation`;
     const studentName = user.fullName || "Volunteer";
     const eventName = event?.title || "Volunteering Event";
     const subject = `Reminder: Upcoming Event "${eventName}" – Maatram Foundation`;
-    const text = `Hello ${studentName},\n\nThis is a reminder for your upcoming volunteering event:\n\nEvent: ${eventName}\nDate: ${event?.date || "Soon"}\nTime: ${event?.time || "Scheduled"}\nLocation: ${event?.location || "Designated venue"}\n\nPlease arrive 15 minutes before the scheduled time.\n\nRegards,\nMaatram Foundation`;
+    const text = `Hello ${studentName},\n\nThis is a reminder for your upcoming volunteering event:\n\nEvent: ${eventName}\nDate: ${event?.date || "Soon"}\nTime: ${event?.time || "Scheduled"}\nLocation: ${event?.location || "Designated venue"}\n\nPlease arrive 15 minutes before the scheduled time.\n\nWith regards,\nMarvel Minds`;
 
     return dispatchEmail({
       to: user.email,
       recipientName: studentName,
       subject,
       text,
-      html: `<p>Hello <strong>${escapeHtml(studentName)}</strong>,</p><p>This is a reminder for your upcoming volunteering event:</p><p><strong>Event:</strong> ${escapeHtml(eventName)}<br/><strong>Date:</strong> ${escapeHtml(event?.date || "")}<br/><strong>Time:</strong> ${escapeHtml(event?.time || "")}<br/><strong>Location:</strong> ${escapeHtml(event?.location || "")}</p><p>Please arrive 15 minutes before the scheduled time.</p><p>Regards,<br/><strong>Maatram Foundation</strong></p>`,
+      html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;background:#ffffff;">${buildLogoBannerHtml()}<div style="padding:24px;color:#1e293b;line-height:1.6;"><p>Hello <strong>${escapeHtml(studentName)}</strong>,</p><p>This is a reminder for your upcoming volunteering event:</p><p><strong>Event:</strong> ${escapeHtml(eventName)}<br/><strong>Date:</strong> ${escapeHtml(event?.date || "")}<br/><strong>Time:</strong> ${escapeHtml(event?.time || "")}<br/><strong>Location:</strong> ${escapeHtml(event?.location || "")}</p><p>Please arrive 15 minutes before the scheduled time.</p><p style="margin-top:20px;">With regards,<br/><strong>Marvel Minds</strong></p></div></div>`,
       triggerType: "event_reminder",
       relatedEventId: event?._id || event?.id,
       relatedEventTitle: eventName,

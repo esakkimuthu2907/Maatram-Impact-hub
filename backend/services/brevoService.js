@@ -132,17 +132,29 @@ async function sendViaBrevo({ to, toName = "", subject, htmlContent, textContent
   return { success: false, error: "BREVO_API_KEY missing and SMTP fallback unavailable" };
 }
 
+const EMAIL_LOGO_URL = (
+  process.env.EMAIL_LOGO_URL ||
+  "https://maatram-impact-hub.vercel.app/images/maatram-email-logo.png"
+).trim();
+
 function wrapCard(title, bodyHtml) {
   return `
     <div style="font-family:Arial,sans-serif;max-width:620px;margin:0 auto;border:1px solid #E5E7EB;border-radius:12px;overflow:hidden;background:#FFFFFF;">
-      <div style="background:#171717;padding:18px 24px;border-bottom:4px solid #F5C518;">
-        <div style="font-size:18px;font-weight:800;color:#F5C518;">MAATRAM IMPACT HUB</div>
+      <div style="background:#FFFFFF;padding:18px 24px 12px;text-align:center;border-bottom:1px solid #F3F4F6;">
+        <img src="${EMAIL_LOGO_URL}" alt="Maatram Foundation" style="max-height:58px;width:auto;display:block;margin:0 auto;" />
+      </div>
+      <div style="background:#171717;padding:14px 24px;border-bottom:4px solid #F5C518;text-align:center;">
+        <div style="font-size:17px;font-weight:800;color:#F5C518;">MAATRAM IMPACT HUB</div>
         <div style="font-size:12px;color:#E5E7EB;">${title}</div>
       </div>
       <div style="padding:24px;color:#1F2937;font-size:14px;line-height:1.6;">
         ${bodyHtml}
+        <p style="margin-top:22px;margin-bottom:0;color:#171717;">
+          With regards,<br/>
+          <b>Marvel Minds</b>
+        </p>
       </div>
-      <div style="background:#F9FAFB;padding:14px 24px;font-size:12px;color:#6B7280;border-top:1px solid #E5E7EB;">
+      <div style="background:#F9FAFB;padding:14px 24px;font-size:12px;color:#6B7280;border-top:1px solid #E5E7EB;text-align:center;">
         Maatram Foundation · Innovate. Collaborate. Transform.
       </div>
     </div>
