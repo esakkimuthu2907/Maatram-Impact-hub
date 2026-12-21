@@ -7,14 +7,16 @@ require("dotenv").config();
 const dns = require("node:dns");
 const express = require("express");
 const cors = require("cors");
-const { connectDB } = require("./config/db");
+const { connectDB, getIsConnected, getDBStatus } = require("./config/db");
 
-// Configure DNS for MongoDB Atlas
-try {
-  dns.setServers(["8.8.8.8", "8.8.4.4"]);
-  console.log("✅ Google DNS configured for MongoDB Atlas");
-} catch (error) {
-  console.warn("⚠️ DNS configuration notice:", error.message);
+// Configure DNS for MongoDB Atlas (local dev only — Vercel provides its own DNS)
+if (!process.env.VERCEL) {
+  try {
+    dns.setServers(["8.8.8.8", "8.8.4.4"]);
+    console.log("✅ Google DNS configured for MongoDB Atlas");
+  } catch (error) {
+    console.warn("⚠️ DNS configuration notice:", error.message);
+  }
 }
 
 const app = express();
@@ -87,13 +89,23 @@ app.use((req, res, next) => {
   next();
 });
 
+// Ensure MongoDB is connected before handling API requests (critical for Vercel serverless cold starts)
+app.use("/api", async (req, res, next) => {
+  if (!getIsConnected()) {
+    await connectDB();
+  }
+  next();
+});
+
 // Health check
 const startupErrors = [];
 app.get("/api/health", async (req, res) => {
+  const dbStatus = getDBStatus();
   res.json({
     status: "OK",
     service: "Maatram Foundation API",
-    database: "Check backend database logs",
+    database: dbStatus.connected ? "connected" : "disconnected",
+    db: dbStatus,
     time: new Date().toISOString(),
     ...(startupErrors.length ? { startupErrors } : {}),
   });

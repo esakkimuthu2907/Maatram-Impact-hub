@@ -24,6 +24,7 @@ function readDB() {
 }
 
 function writeDB(data) {
+  if (process.env.VERCEL) return;
   try {
     fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2), "utf8");
   } catch (err) {
@@ -207,8 +208,20 @@ const Storage = {
         const doc = await User.create(newUser);
         userObj = { ...doc.toObject(), id: doc._id.toString() };
       } catch (err) {
-        console.warn("Mongo createUser error, falling back to db.json:", err.message);
+        // Retry once if applicationId collided in MongoDB under concurrent signups
+        if (err && err.code === 11000 && err.keyPattern && err.keyPattern.applicationId) {
+          const retryPayload = { ...newUser };
+          delete retryPayload.applicationId;
+          const doc = await User.create(retryPayload);
+          userObj = { ...doc.toObject(), id: doc._id.toString() };
+        } else if (process.env.VERCEL || (err && err.code === 11000)) {
+          throw err;
+        } else {
+          console.warn("Mongo createUser error, falling back to db.json:", err.message);
+        }
       }
+    } else if (process.env.VERCEL) {
+      throw new Error("Database connection unavailable. Please try again in a moment.");
     }
 
     const localId = (userObj?.id || data.id || data._id || "user_" + Date.now() + "_" + Math.floor(Math.random() * 1000)).toString();

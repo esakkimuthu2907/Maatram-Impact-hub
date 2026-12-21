@@ -256,19 +256,34 @@ router.post("/auth/send-register-otp", async (req, res) => {
     if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       return res.status(400).json({ success: false, message: "Valid email address is required." });
     }
-    const db = readDb();
-    db.otpRecords = (db.otpRecords || []).filter(
-      (r) => !(r.email === cleanEmail && r.purpose === "register")
-    );
     const otp = generate6DigitOtp();
-    db.otpRecords.unshift({
-      id: uid("otp"),
-      email: cleanEmail,
-      purpose: "register",
-      otp,
-      expiresAt: Date.now() + 10 * 60 * 1000,
-    });
-    writeDb(db);
+    const expiresAtMs = Date.now() + 10 * 60 * 1000;
+
+    // Persist OTP in MongoDB so verification works across all Vercel serverless instances
+    const { getIsConnected } = require("../config/db");
+    if (getIsConnected()) {
+      const OtpRecord = require("../models/OtpRecord");
+      await OtpRecord.deleteMany({ email: cleanEmail, purpose: "register" });
+      await OtpRecord.create({
+        email: cleanEmail,
+        purpose: "register",
+        otp,
+        expiresAt: new Date(expiresAtMs),
+      });
+    } else {
+      const db = readDb();
+      db.otpRecords = (db.otpRecords || []).filter(
+        (r) => !(r.email === cleanEmail && r.purpose === "register")
+      );
+      db.otpRecords.unshift({
+        id: uid("otp"),
+        email: cleanEmail,
+        purpose: "register",
+        otp,
+        expiresAt: expiresAtMs,
+      });
+      writeDb(db);
+    }
 
     const mailRes = await Brevo.sendRegisterOtpEmail({ email: cleanEmail, fullName, otp });
     if (!mailRes.success) {
@@ -285,6 +300,18 @@ router.post("/auth/verify-register-otp", async (req, res) => {
   try {
     const cleanEmail = String(req.body.email || "").trim().toLowerCase();
     const cleanOtp = String(req.body.otp || "").trim();
+    const { getIsConnected } = require("../config/db");
+
+    if (getIsConnected()) {
+      const OtpRecord = require("../models/OtpRecord");
+      const rec = await OtpRecord.findOne({ email: cleanEmail, purpose: "register" }).sort({ createdAt: -1 });
+      if (!rec || rec.otp !== cleanOtp || Date.now() > new Date(rec.expiresAt).getTime()) {
+        return res.status(400).json({ success: false, message: "Invalid or expired verification OTP." });
+      }
+      await OtpRecord.deleteMany({ email: cleanEmail, purpose: "register" });
+      return res.json({ success: true, verified: true, message: "Email verified successfully!" });
+    }
+
     const db = readDb();
     const rec = (db.otpRecords || []).find(
       (r) => r.email === cleanEmail && r.purpose === "register"
