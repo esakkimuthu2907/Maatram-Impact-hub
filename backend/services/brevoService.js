@@ -139,23 +139,25 @@ const EMAIL_LOGO_URL = (
 
 function wrapCard(title, bodyHtml) {
   return `
-    <div style="font-family:Arial,sans-serif;max-width:620px;margin:0 auto;border:1px solid #E5E7EB;border-radius:12px;overflow:hidden;background:#FFFFFF;">
-      <div style="background:#FFFFFF;padding:18px 24px 12px;text-align:center;border-bottom:1px solid #F3F4F6;">
-        <img src="${EMAIL_LOGO_URL}" alt="Maatram Foundation" style="max-height:58px;width:auto;display:block;margin:0 auto;" />
-      </div>
-      <div style="background:#171717;padding:14px 24px;border-bottom:4px solid #F5C518;text-align:center;">
-        <div style="font-size:17px;font-weight:800;color:#F5C518;">MAATRAM IMPACT HUB</div>
-        <div style="font-size:12px;color:#E5E7EB;">${title}</div>
-      </div>
-      <div style="padding:24px;color:#1F2937;font-size:14px;line-height:1.6;">
-        ${bodyHtml}
-        <p style="margin-top:22px;margin-bottom:0;color:#171717;">
-          With regards,<br/>
-          <b>Marvel Minds</b>
-        </p>
-      </div>
-      <div style="background:#F9FAFB;padding:14px 24px;font-size:12px;color:#6B7280;border-top:1px solid #E5E7EB;text-align:center;">
-        Maatram Foundation · Innovate. Collaborate. Transform.
+    <div style="background:#F8FAFC;padding:24px 12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+      <div style="max-width:600px;margin:0 auto;border:1px solid #DBEAFE;border-radius:12px;overflow:hidden;background:#FFFFFF;box-shadow:0 4px 16px rgba(30,64,175,0.06);">
+        <div style="background:#FFFFFF;padding:18px 24px 14px;text-align:center;border-bottom:1px solid #E2E8F0;">
+          <img src="${EMAIL_LOGO_URL}" alt="Maatram Foundation" style="max-height:56px;width:auto;display:block;margin:0 auto;" />
+        </div>
+        <div style="background:linear-gradient(135deg,#004D99,#1D4ED8);padding:20px 24px;text-align:center;color:#FFFFFF;">
+          <div style="font-size:18px;font-weight:700;letter-spacing:0.3px;">Maatram Impact Hub</div>
+          <div style="font-size:13px;color:#DBEAFE;margin-top:4px;">${title}</div>
+        </div>
+        <div style="padding:26px 24px;color:#1E293B;font-size:14.5px;line-height:1.65;background:#FFFFFF;">
+          ${bodyHtml}
+          <p style="margin-top:24px;margin-bottom:0;color:#1E293B;">
+            With regards,<br/>
+            <strong style="color:#004D99;">Marvel Minds</strong>
+          </p>
+        </div>
+        <div style="background:#F1F5F9;padding:14px 24px;font-size:12px;color:#64748B;border-top:1px solid #E2E8F0;text-align:center;">
+          &copy; ${new Date().getFullYear()} Maatram Foundation &bull; Empowering Youth through Impactful Volunteering
+        </div>
       </div>
     </div>
   `;
@@ -168,14 +170,14 @@ async function sendLoginOtpEmail({ email, fullName, otp }) {
     subject: `${otp} is your Maatram HackForge Login OTP`,
     htmlContent: wrapCard(
       "Secure Login Verification",
-      `<p>Hi <b>${fullName || "Participant"}</b>,</p>
-       <p>Use the one-time password below to complete your secure login to <b>Maatram HackForge 2026–27</b>:</p>
-       <div style="margin:18px 0;padding:16px;background:#FFFBEB;border:2px solid #F5C518;border-radius:10px;text-align:center;font-size:28px;font-weight:900;letter-spacing:8px;color:#171717;">
+      `<p>Hi <strong>${fullName || "Participant"}</strong>,</p>
+       <p>Use the one-time password below to complete your sign-in to <strong>Maatram HackForge</strong>:</p>
+       <div style="margin:18px 0;padding:16px;background:#EFF6FF;border:2px solid #2563EB;border-radius:10px;text-align:center;font-size:28px;font-weight:800;letter-spacing:8px;color:#004D99;">
          ${otp}
        </div>
-       <p>This OTP is valid for <b>10 minutes</b>. Do not share this code with anyone.</p>`
+       <p>This code is valid for <strong>10 minutes</strong>. Do not share it with anyone.</p>`
     ),
-    textContent: `Your Maatram HackForge Login OTP is ${otp}. Valid for 10 minutes.`,
+    textContent: `Your Maatram HackForge Login OTP is ${otp}. Valid for 10 minutes. With regards, Marvel Minds.`,
   });
 }
 
@@ -185,15 +187,15 @@ async function sendPasswordResetOtpEmail({ email, fullName, otp }) {
     toName: fullName,
     subject: `${otp} — Reset Your Maatram Impact Hub Password`,
     htmlContent: wrapCard(
-      "Account Recovery & Password Reset",
-      `<p>Hi <b>${fullName || "User"}</b>,</p>
-       <p>We received a request to reset your password for <b>Maatram Impact Hub</b>. Enter this verification code to set a new password:</p>
-       <div style="margin:18px 0;padding:16px;background:#FEF2F2;border:2px solid #F5C518;border-radius:10px;text-align:center;font-size:28px;font-weight:900;letter-spacing:8px;color:#171717;">
+      "Password Reset Verification",
+      `<p>Hi <strong>${fullName || "User"}</strong>,</p>
+       <p>Use the verification code below to reset your <strong>Maatram Impact Hub</strong> password:</p>
+       <div style="margin:18px 0;padding:16px;background:#EFF6FF;border:2px solid #2563EB;border-radius:10px;text-align:center;font-size:28px;font-weight:800;letter-spacing:8px;color:#004D99;">
          ${otp}
        </div>
-       <p>This recovery OTP expires in <b>15 minutes</b>. If you did not request this, you can safely ignore this email.</p>`
+       <p>This code expires in <strong>15 minutes</strong>. If you did not request a reset, please ignore this email.</p>`
     ),
-    textContent: `Your Maatram Impact Hub password reset OTP is ${otp}. Valid for 15 minutes.`,
+    textContent: `Your Maatram Impact Hub password reset OTP is ${otp}. Valid for 15 minutes. With regards, Marvel Minds.`,
   });
 }
 
@@ -204,14 +206,14 @@ async function sendRegisterOtpEmail({ email, fullName, otp }) {
     subject: `${otp} is your Maatram Impact Hub Registration OTP`,
     htmlContent: wrapCard(
       "Email Verification OTP",
-      `<p>Hi <b>${fullName || "Student"}</b>,</p>
-       <p>Use this one-time password to verify your email and complete your <b>Maatram Impact Hub</b> registration:</p>
-       <div style="margin:18px 0;padding:16px;background:#FFFBEB;border:2px solid #F5C518;border-radius:10px;text-align:center;font-size:28px;font-weight:900;letter-spacing:8px;color:#171717;">
+      `<p>Hi <strong>${fullName || "Student"}</strong>,</p>
+       <p>Use the verification code below to verify your email address and complete your <strong>Maatram Impact Hub</strong> registration:</p>
+       <div style="margin:18px 0;padding:16px;background:#EFF6FF;border:2px solid #2563EB;border-radius:10px;text-align:center;font-size:28px;font-weight:800;letter-spacing:8px;color:#004D99;">
          ${otp}
        </div>
-       <p>This OTP is valid for <b>10 minutes</b>.</p>`
+       <p>This OTP is valid for <strong>10 minutes</strong>.</p>`
     ),
-    textContent: `Your Maatram Impact Hub registration OTP is ${otp}. Valid for 10 minutes.`,
+    textContent: `Your Maatram Impact Hub registration OTP is ${otp}. Valid for 10 minutes. With regards, Marvel Minds.`,
   });
 }
 
@@ -232,21 +234,20 @@ async function sendHackathonRegisteredToTeam({ team, members = [], settings = {}
       subject: `Team ${team.teamId} (${team.teamName}) Registered — Maatram HackForge 2026–27`,
       htmlContent: wrapCard(
         "Team Registration Confirmed & Further Instructions",
-        `<p>Hi <b>${m.name}</b>,</p>
-         <p>Your team <b>${team.teamName}</b> (<b>${team.teamId}</b>) is officially registered for <b>${settings.title || "Maatram HackForge 2026–27"}</b>!</p>
-         <div style="background:#FFFBEB;border-left:4px solid #F5C518;padding:12px 14px;border-radius:6px;margin:14px 0;">
-           <div><b>Team ID:</b> ${team.teamId}</div>
-           <div><b>College:</b> ${team.collegeName}</div>
-           <div><b>Team Leader:</b> ${team.leaderName}</div>
-           <div><b>Phase 1 Deadline:</b> ${deadline}</div>
+        `<p>Hi <strong>${m.name}</strong>,</p>
+         <p>Your team <strong>${team.teamName}</strong> (<strong>${team.teamId}</strong>) is officially registered for <strong>${settings.title || "Maatram HackForge 2026–27"}</strong>.</p>
+         <div style="background:#EFF6FF;border-left:4px solid #2563EB;padding:14px 16px;border-radius:8px;margin:16px 0;">
+           <div><strong style="color:#004D99;">Team ID:</strong> ${team.teamId}</div>
+           <div><strong style="color:#004D99;">College:</strong> ${team.collegeName}</div>
+           <div><strong style="color:#004D99;">Team Leader:</strong> ${team.leaderName}</div>
+           <div><strong style="color:#004D99;">Phase 1 Deadline:</strong> ${deadline}</div>
          </div>
-         <p><b>Registered Teammates:</b></p>
+         <p><strong>Teammates:</strong></p>
          <ul>${memberListHtml}</ul>
-         <p><b>Further Instructions:</b></p>
+         <p><strong>Next Steps:</strong></p>
          <ol>
-           <li>Open the <b>Problem Statements Catalogue</b> (MH26-01 to MH26-29) and pick one challenge.</li>
-           <li>Your Team Leader should complete and submit the <b>Phase 1 Idea Submission</b> (with PDF/PPTX) before <b>${deadline}</b>.</li>
-           <li>Submit your team&apos;s <b>Availability Slot</b> in <i>Schedules &amp; Slots</i> for Phase 1 presentations.</li>
+           <li>Select a problem statement from the catalogue and submit your Phase 1 proposal before <strong>${deadline}</strong>.</li>
+           <li>Book your presentation slot under <em>Schedules &amp; Slots</em>.</li>
          </ol>`
       ),
       textContent: `Team ${team.teamId} (${team.teamName}) registered for Maatram HackForge! Phase 1 deadline: ${deadline}.`,

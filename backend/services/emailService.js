@@ -31,7 +31,51 @@ const EMAIL_LOGO_URL = (
 ).trim();
 
 function buildLogoBannerHtml() {
-  return `<div style="background:#ffffff;padding:16px 24px 12px;text-align:center;border-bottom:1px solid #e2e8f0;"><img src="${EMAIL_LOGO_URL}" alt="Maatram Foundation" style="max-height:58px;width:auto;display:block;margin:0 auto;" /></div>`;
+  return `<div style="background:#ffffff;padding:18px 24px 14px;text-align:center;border-bottom:1px solid #e2e8f0;"><img src="${EMAIL_LOGO_URL}" alt="Maatram Foundation" style="max-height:56px;width:auto;display:block;margin:0 auto;" /></div>`;
+}
+
+function wrapWhiteBlueEmail({ subtitle, bodyHtml }) {
+  return `
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.65; color: #1e293b; margin: 0; padding: 24px 12px; background: #f8fafc; }
+    .container { max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 12px; overflow: hidden; border: 1px solid #dbeafe; box-shadow: 0 4px 16px rgba(30, 64, 175, 0.06); }
+    .header { background: linear-gradient(135deg, #004D99, #1d4ed8); color: #ffffff; padding: 20px 24px; text-align: center; }
+    .header h1 { margin: 0; font-size: 19px; font-weight: 700; }
+    .header p { margin: 4px 0 0; font-size: 13px; color: #dbeafe; }
+    .content { padding: 26px 24px; background: #ffffff; font-size: 14.5px; }
+    .info-card { background: #eff6ff; border-left: 4px solid #2563eb; padding: 16px 18px; border-radius: 8px; margin: 18px 0; }
+    .info-row { margin-bottom: 8px; font-size: 14px; }
+    .info-row:last-child { margin-bottom: 0; }
+    .info-label { font-weight: 600; color: #004D99; min-width: 105px; display: inline-block; }
+    .cta-btn { display: inline-block; background: #2563eb; color: #ffffff !important; padding: 11px 22px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 14px; }
+    .footer { background: #f1f5f9; padding: 14px 24px; text-align: center; font-size: 12px; color: #64748b; border-top: 1px solid #e2e8f0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    ${buildLogoBannerHtml()}
+    <div class="header">
+      <h1>Maatram Impact Hub</h1>
+      <p>${escapeHtml(subtitle)}</p>
+    </div>
+    <div class="content">
+      ${bodyHtml}
+      <p style="margin-top: 24px; margin-bottom: 0;">
+        With regards,<br/>
+        <strong style="color: #004D99;">Marvel Minds</strong>
+      </p>
+    </div>
+    <div class="footer">
+      &copy; ${new Date().getFullYear()} Maatram Foundation &bull; Empowering Youth through Impactful Volunteering
+    </div>
+  </div>
+</body>
+</html>
+  `.trim();
 }
 
 function getSmtpTransporter() {
@@ -327,57 +371,20 @@ async function dispatchEmail({
 // ======================================================
 
 function buildSelectionEmailHtml({ studentName, eventName, eventDate, eventTime, eventLocation }) {
-  return `
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; line-height: 1.6; color: #1e293b; margin: 0; padding: 0; background: #f8fafc; }
-    .container { max-width: 600px; margin: 20px auto; background: #ffffff; border-radius: 12px; overflow: hidden; border: 1px solid #e2e8f0; }
-    .header { background: #004D99; color: #ffffff; padding: 28px 24px; text-align: center; }
-    .header h1 { margin: 0; font-size: 22px; font-weight: 700; }
-    .header p { margin: 6px 0 0; font-size: 14px; opacity: 0.9; }
-    .content { padding: 32px 24px; }
-    .event-card { background: #f0f7ff; border-left: 4px solid #0066CC; padding: 20px; border-radius: 8px; margin: 24px 0; }
-    .event-field { margin-bottom: 10px; font-size: 15px; }
-    .event-field:last-child { margin-bottom: 0; }
-    .event-label { font-weight: 600; color: #004D99; min-width: 90px; display: inline-block; }
-    .footer { background: #f1f5f9; padding: 20px 24px; text-align: center; font-size: 13px; color: #64748b; border-top: 1px solid #e2e8f0; }
-  </style>
-</head>
-<body>
-  <div class="container">
-    ${buildLogoBannerHtml()}
-    <div class="header">
-      <h1>Maatram Foundation</h1>
-      <p>Volunteer Selection Confirmation</p>
-    </div>
-    <div class="content">
+  return wrapWhiteBlueEmail({
+    subtitle: "Volunteer Selection Confirmation",
+    bodyHtml: `
       <p>Hello <strong>${escapeHtml(studentName)}</strong>,</p>
-      <p>Congratulations! You have been selected for volunteering.</p>
-      
-      <div class="event-card">
-        <div class="event-field"><span class="event-label">Event:</span> <strong>${escapeHtml(eventName)}</strong></div>
-        <div class="event-field"><span class="event-label">Date:</span> ${escapeHtml(eventDate)}</div>
-        <div class="event-field"><span class="event-label">Time:</span> ${escapeHtml(eventTime)}</div>
-        <div class="event-field"><span class="event-label">Location:</span> ${escapeHtml(eventLocation)}</div>
+      <p>Congratulations! You have been selected to volunteer for the following Maatram drive:</p>
+      <div class="info-card">
+        <div class="info-row"><span class="info-label">Event:</span> <strong>${escapeHtml(eventName)}</strong></div>
+        <div class="info-row"><span class="info-label">Date:</span> ${escapeHtml(eventDate)}</div>
+        <div class="info-row"><span class="info-label">Time:</span> ${escapeHtml(eventTime)}</div>
+        <div class="info-row"><span class="info-label">Location:</span> ${escapeHtml(eventLocation)}</div>
       </div>
-      
-      <p>Please arrive on time and follow the event instructions.</p>
-      
-      <p style="margin-top: 28px;">
-        With regards,<br/>
-        <strong>Marvel Minds</strong>
-      </p>
-    </div>
-    <div class="footer">
-      &copy; ${new Date().getFullYear()} Maatram Foundation &bull; Empowering Youth through Impactful Volunteering
-    </div>
-  </div>
-</body>
-</html>
-  `.trim();
+      <p>Please arrive 15 minutes before the scheduled start time and check in with your event QR pass.</p>
+    `,
+  });
 }
 
 function buildCompletionEmailHtml({ studentName, eventName, verifiedHours, pointsEarned, certificateId, certificateUrl }) {
@@ -800,7 +807,19 @@ Maatram Foundation`;
       recipientName: studentName,
       subject,
       text,
-      html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;background:#ffffff;">${buildLogoBannerHtml()}<div style="padding:24px;color:#1e293b;line-height:1.6;"><p>Hello <strong>${escapeHtml(studentName)}</strong>,</p><p>Thank you for your interest in volunteering for "${escapeHtml(eventName)}". Unfortunately, we are unable to accept your application at this time due to limited capacity.</p><p><strong>Reason:</strong> ${escapeHtml(reason || "High volume of applicants")}</p><p>We encourage you to apply for upcoming events!</p><p style="margin-top:20px;">With regards,<br/><strong>Marvel Minds</strong></p></div></div>`,
+      html: wrapWhiteBlueEmail({
+        subtitle: "Application Status Update",
+        bodyHtml: `
+          <p>Hello <strong>${escapeHtml(studentName)}</strong>,</p>
+          <p>Thank you for applying to volunteer for <strong>${escapeHtml(eventName)}</strong>. Due to limited capacity, we are unable to include your application in this drive.</p>
+          <div class="info-card">
+            <div class="info-row"><span class="info-label">Event:</span> ${escapeHtml(eventName)}</div>
+            <div class="info-row"><span class="info-label">Status:</span> Not Selected</div>
+            <div class="info-row"><span class="info-label">Reason:</span> ${escapeHtml(reason || "High volume of applicants")}</div>
+          </div>
+          <p>We appreciate your enthusiasm and encourage you to apply for upcoming volunteering drives on Maatram Impact Hub.</p>
+        `,
+      }),
       triggerType: "application_rejection",
       relatedEventId: event?._id || event?.id,
       relatedEventTitle: eventName,
@@ -819,7 +838,19 @@ Maatram Foundation`;
       recipientName: studentName,
       subject,
       text,
-      html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;background:#ffffff;">${buildLogoBannerHtml()}<div style="padding:24px;color:#1e293b;line-height:1.6;"><p>Hello <strong>${escapeHtml(studentName)}</strong>,</p><p>Welcome to Maatram Impact Hub! Your volunteer account has been created successfully.</p><p><strong>Application ID:</strong> ${escapeHtml(user.applicationId || "Pending")}</p><p>You can now browse and apply for social impact events.</p><p style="margin-top:20px;">With regards,<br/><strong>Marvel Minds</strong></p></div></div>`,
+      html: wrapWhiteBlueEmail({
+        subtitle: "Registration Received",
+        bodyHtml: `
+          <p>Hello <strong>${escapeHtml(studentName)}</strong>,</p>
+          <p>Welcome to <strong>Maatram Impact Hub</strong>! Your account registration has been submitted and is currently awaiting administrator verification.</p>
+          <div class="info-card">
+            <div class="info-row"><span class="info-label">Application ID:</span> <strong>${escapeHtml(user.applicationId || "Pending")}</strong></div>
+            <div class="info-row"><span class="info-label">Email:</span> ${escapeHtml(user.email)}</div>
+            <div class="info-row"><span class="info-label">Status:</span> Pending Admin Approval</div>
+          </div>
+          <p>You will receive an activation email as soon as an administrator approves your profile.</p>
+        `,
+      }),
       triggerType: "registration_confirmation",
       userId: user._id || user.id,
       applicationId: user.applicationId,
@@ -956,7 +987,20 @@ Maatram Foundation`;
       recipientName: studentName,
       subject,
       text,
-      html: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;background:#ffffff;">${buildLogoBannerHtml()}<div style="padding:24px;color:#1e293b;line-height:1.6;"><p>Hello <strong>${escapeHtml(studentName)}</strong>,</p><p>This is a reminder for your upcoming volunteering event:</p><p><strong>Event:</strong> ${escapeHtml(eventName)}<br/><strong>Date:</strong> ${escapeHtml(event?.date || "")}<br/><strong>Time:</strong> ${escapeHtml(event?.time || "")}<br/><strong>Location:</strong> ${escapeHtml(event?.location || "")}</p><p>Please arrive 15 minutes before the scheduled time.</p><p style="margin-top:20px;">With regards,<br/><strong>Marvel Minds</strong></p></div></div>`,
+      html: wrapWhiteBlueEmail({
+        subtitle: "Upcoming Event Reminder",
+        bodyHtml: `
+          <p>Hello <strong>${escapeHtml(studentName)}</strong>,</p>
+          <p>This is a friendly reminder for your upcoming Maatram volunteering drive:</p>
+          <div class="info-card">
+            <div class="info-row"><span class="info-label">Event:</span> <strong>${escapeHtml(eventName)}</strong></div>
+            <div class="info-row"><span class="info-label">Date:</span> ${escapeHtml(event?.date || "Scheduled Date")}</div>
+            <div class="info-row"><span class="info-label">Time:</span> ${escapeHtml(event?.time || "Scheduled Time")}</div>
+            <div class="info-row"><span class="info-label">Location:</span> ${escapeHtml(event?.location || "Designated Venue")}</div>
+          </div>
+          <p>Please arrive 15 minutes early and carry your student ID / QR pass.</p>
+        `,
+      }),
       triggerType: "event_reminder",
       relatedEventId: event?._id || event?.id,
       relatedEventTitle: eventName,
