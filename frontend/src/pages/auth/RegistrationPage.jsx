@@ -231,6 +231,7 @@ export default function RegistrationPage() {
   const [regOtpVerified, setRegOtpVerified] = useState(false);
   const [otpBusy, setOtpBusy] = useState(false);
   const [otpNotice, setOtpNotice] = useState("");
+  const [otpError, setOtpError] = useState("");
   const [apiError, setApiError] = useState("");
   const [registeredData, setRegisteredData] = useState(null);
   const [copied, setCopied] = useState(false);
@@ -267,6 +268,13 @@ export default function RegistrationPage() {
     let next = type === "checkbox" ? checked : value;
     if (name === "phone") next = value.replace(/\D/g, "").slice(0, 10);
     if (name === "pincode") next = value.replace(/\D/g, "").slice(0, 6);
+    if (name === "email" && (regOtpSent || regOtpVerified)) {
+      setRegOtpSent(false);
+      setRegOtpVerified(false);
+      setRegOtp("");
+      setOtpNotice("");
+      setOtpError("");
+    }
     setFormData((p) => ({ ...p, [name]: next }));
     setErrors((p) => ({ ...p, [name]: "" }));
     setApiError("");
@@ -311,17 +319,22 @@ export default function RegistrationPage() {
   const handleSendRegOtp = async () => {
     setApiError("");
     setOtpNotice("");
+    setOtpError("");
     if (!formData.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
-      setApiError("Please enter a valid Email Address first to receive the OTP.");
+      const msg = "Please enter a valid Email Address first to receive the OTP.";
+      setOtpError(msg);
+      setApiError(msg);
       return;
     }
     try {
       setOtpBusy(true);
       const res = await hackathonAPI.sendRegisterOtp({ email: formData.email.trim(), fullName: formData.fullName.trim() });
       setRegOtpSent(true);
-      setOtpNotice(res.message || "6-digit OTP sent to your email via Brevo.");
+      setOtpNotice(res.message || "6-digit OTP sent to your email. Please check your inbox and spam folder.");
     } catch (err) {
-      setApiError(err.message || "Failed to send verification OTP.");
+      const msg = err.message || "Failed to send verification OTP.";
+      setOtpError(msg);
+      setApiError(msg);
     } finally {
       setOtpBusy(false);
     }
@@ -330,8 +343,11 @@ export default function RegistrationPage() {
   const handleVerifyRegOtp = async () => {
     setApiError("");
     setOtpNotice("");
+    setOtpError("");
     if (!regOtp.trim()) {
-      setApiError("Please enter the 6-digit OTP sent to your email.");
+      const msg = "Please enter the 6-digit OTP sent to your email.";
+      setOtpError(msg);
+      setApiError(msg);
       return;
     }
     try {
@@ -339,10 +355,12 @@ export default function RegistrationPage() {
       const res = await hackathonAPI.verifyRegisterOtp({ email: formData.email.trim(), otp: regOtp.trim() });
       if (res?.verified) {
         setRegOtpVerified(true);
-        setOtpNotice("Email verified via Brevo OTP!");
+        setOtpNotice("Email verified successfully!");
       }
     } catch (err) {
-      setApiError(err.message || "Invalid or expired OTP.");
+      const msg = err.message || "Invalid or expired OTP.";
+      setOtpError(msg);
+      setApiError(msg);
     } finally {
       setOtpBusy(false);
     }
@@ -351,9 +369,21 @@ export default function RegistrationPage() {
   const handleSubmit = async (event) => {
     event.preventDefault();
     setApiError("");
-    if (!validateForm()) return;
+    if (!validateForm()) {
+      setApiError("Please complete all required highlighted fields above before creating your account.");
+      setTimeout(() => {
+        const firstInvalid = document.querySelector('[aria-invalid="true"]');
+        if (firstInvalid?.scrollIntoView) {
+          firstInvalid.scrollIntoView({ behavior: "smooth", block: "center" });
+          firstInvalid.focus?.();
+        }
+      }, 50);
+      return;
+    }
     if (!regOtpVerified) {
-      setApiError("Please verify your Email Address using the Brevo OTP at the bottom before submitting.");
+      const msg = "Please click 'Send Verification OTP' and verify your Email Address before submitting.";
+      setOtpError(msg);
+      setApiError(msg);
       return;
     }
     setIsSubmitting(true);
@@ -676,6 +706,11 @@ export default function RegistrationPage() {
                           {otpNotice}
                         </div>
                       )}
+                      {otpError && (
+                        <div style={{ marginTop: 8, fontSize: 12.5, fontWeight: 700, color: "#DC2626" }}>
+                          {otpError}
+                        </div>
+                      )}
                     </div>
 
                     <div className="register-consent-wrap">
@@ -687,6 +722,12 @@ export default function RegistrationPage() {
                       </label>
                       {errorText("agreeTerms")}
                     </div>
+
+                    {apiError && (
+                      <div className="register-alert register-alert-error" role="alert" style={{ marginBottom: 12 }}>
+                        {apiError}
+                      </div>
+                    )}
 
                     <button type="submit" className="register-submit" disabled={isSubmitting} aria-busy={isSubmitting}>
                       {isSubmitting ? "Submitting..." : (

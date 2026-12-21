@@ -289,7 +289,11 @@ router.post("/auth/send-register-otp", async (req, res) => {
     if (!mailRes.success) {
       return res.status(502).json({ success: false, message: `Failed to send verification OTP: ${mailRes.error}` });
     }
-    res.json({ success: true, message: `6-digit verification OTP sent to your email ${cleanEmail}.` });
+    res.json({
+      success: true,
+      provider: mailRes.provider || "brevo",
+      message: `6-digit verification OTP sent to ${cleanEmail}. Please check your Inbox and Spam/Junk folder.`,
+    });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message || "Failed to send OTP" });
   }
