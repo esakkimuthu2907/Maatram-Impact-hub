@@ -1,43 +1,13 @@
 // backend/services/rag/ragChain.js
 // LangChain.js + ChatGroq RAG Chain with contextual follow-up query rewriting and strict PDF grounding
 
-const { ChatGroq } = require("@langchain/groq");
-const { ChatPromptTemplate, MessagesPlaceholder } = require("@langchain/core/prompts");
-const { HumanMessage, AIMessage } = require("@langchain/core/messages");
-const { StringOutputParser } = require("@langchain/core/output_parsers");
-
-const PRIMARY_GROQ_MODEL = process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
-const FALLBACK_GROQ_MODEL = process.env.GROQ_FALLBACK_MODEL || "llama-3.1-8b-instant";
+const {
+  PRIMARY_GROQ_MODEL,
+  detectResponseLength,
+  getLengthInstruction,
+  generateWithAvailableLLM,
+} = require("./llmProvider");
 const SIMILARITY_THRESHOLD = 0.28;
-
-function getGroqClient(modelName = PRIMARY_GROQ_MODEL) {
-  const apiKey = process.env.GROQ_API_KEY;
-  if (!apiKey || apiKey.includes("Dummy") || apiKey.includes("your_key")) {
-    return null;
-  }
-  return new ChatGroq({
-    apiKey,
-    model: modelName,
-    temperature: 0.2,
-    maxTokens: 900,
-    maxRetries: 0,
-  });
-}
-
-function buildLangChainHistory(conversationHistory = []) {
-  const recent = Array.isArray(conversationHistory) ? conversationHistory.slice(-8) : [];
-  const msgs = [];
-  for (const turn of recent) {
-    const content = String(turn?.content || "").trim();
-    if (!content) continue;
-    if (turn.role === "user") {
-      msgs.push(new HumanMessage(content));
-    } else {
-      msgs.push(new AIMessage(content));
-    }
-  }
-  return msgs;
-}
 
 /**
  * Rewrites a follow-up question (e.g. "What should I wear for it?") into a standalone
@@ -49,35 +19,20 @@ async function buildContextualRetrievalQuery(query, conversationHistory = []) {
   const recent = Array.isArray(conversationHistory) ? conversationHistory.slice(-4) : [];
   if (recent.length === 0) return cleanQuery;
 
-  // Quick heuristic: if the query already has rich specific terms and no pronoun ambiguity,
-  // we can still enrich lightly or rewrite via fast Groq model.
-  const llm = getGroqClient(FALLBACK_GROQ_MODEL);
-  if (!llm) {
-    const lastUser = [...recent].reverse().find(m => m.role === "user")?.content || "";
-    return lastUser ? `${lastUser} ${cleanQuery}` : cleanQuery;
-  }
+  const llmRes = await generateWithAvailableLLM({
+    systemPrompt:
+      "Given the chat history and the latest user question, rewrite the latest question into a concise standalone search query for retrieving relevant sections from Maatram Foundation PDF guides. If already standalone, return it unchanged. Output ONLY the search query.",
+    query: cleanQuery,
+    conversationHistory: recent,
+    maxTokens: 100,
+  });
 
-  try {
-    const rewritePrompt = ChatPromptTemplate.fromMessages([
-      [
-        "system",
-        "Given the chat history and the latest user question, rewrite the latest question into a concise standalone search query for retrieving relevant sections from Maatram Foundation PDF guides. If it is already standalone, return it unchanged. Output ONLY the search query.",
-      ],
-      new MessagesPlaceholder("history"),
-      ["human", "{question}"],
-    ]);
-    const chain = rewritePrompt.pipe(llm).pipe(new StringOutputParser());
-    const rewritten = await chain.invoke({
-      history: buildLangChainHistory(recent),
-      question: cleanQuery,
-    });
-    return rewritten?.trim() || cleanQuery;
-  } catch {
-    return cleanQuery;
-  }
+  if (llmRes?.text) return llmRes.text;
+  const lastUser = [...recent].reverse().find((m) => m.role === "user")?.content || "";
+  return lastUser ? `${lastUser} ${cleanQuery}` : cleanQuery;
 }
 
-function buildSmartExtractiveAnswer(query, relevant = []) {
+function buildSmartExtractiveAnswer(query, relevant = [], maxBullets = 5) {
   const stop = new Set(["what", "when", "where", "which", "who", "whom", "whose", "why", "how", "is", "are", "was", "were", "the", "a", "an", "and", "or", "for", "to", "in", "on", "of", "with", "do", "does", "did", "can", "could", "should", "would", "it", "this", "that", "my", "me", "i", "we", "you", "about", "tell", "give", "please"]);
   const qWords = String(query || "")
     .toLowerCase()
@@ -123,7 +78,7 @@ function buildSmartExtractiveAnswer(query, relevant = []) {
     if (seen.has(norm)) continue;
     seen.add(norm);
     picked.push(c);
-    if (picked.length >= 5) break;
+    if (picked.length >= maxBullets) break;
   }
 
   if (picked.length === 0) {
@@ -183,63 +138,36 @@ async function generateRagAnswer({
       ? `Active Volunteer Maatram ID: ${maatramId}`
       : "";
 
+  const lengthMode = detectResponseLength(query);
+  const lengthInstruction = getLengthInstruction(lengthMode);
+
   const systemPrompt = `You are the Maatram Foundation PDF Doubt Clarification Assistant.
 ${userInfo ? userInfo + "\n" : ""}
 STRICT GROUNDING RULES:
 1. Answer the user's question using ONLY the PDF CONTEXT EXCERPTS provided below and the active conversation history.
-2. Explain your answer in simple, clear, easy-to-understand language (use short paragraphs or bullet points when helpful).
-3. If the answer is NOT present in the provided PDF CONTEXT EXCERPTS, do NOT guess or invent details. Clearly say: "This information is not available in the provided PDF documents."
-4. Support contextual follow-up questions naturally based on the active chat history.
+2. ${lengthInstruction}
+3. Use clear, easy-to-understand language (short paragraphs, bullet points, or a Markdown table when comparing items).
+4. If the answer is NOT present in the provided PDF CONTEXT EXCERPTS, do NOT guess or invent details. Clearly say: "This information is not available in the provided PDF documents."
+5. Support contextual follow-up questions naturally based on the active chat history.
 
 PDF CONTEXT EXCERPTS:
 ${contextText}`;
 
-  const prompt = ChatPromptTemplate.fromMessages([
-    ["system", systemPrompt],
-    new MessagesPlaceholder("history"),
-    ["human", "{question}"],
-  ]);
+  const llmRes = await generateWithAvailableLLM({
+    systemPrompt,
+    query,
+    conversationHistory,
+    maxTokens: lengthMode === "short" ? 350 : lengthMode === "large" ? 1500 : 900,
+  });
 
-  const historyMessages = buildLangChainHistory(conversationHistory);
-
-  // Try primary Groq model, then fallback Groq model
-  for (const modelName of [PRIMARY_GROQ_MODEL, FALLBACK_GROQ_MODEL]) {
-    const llm = getGroqClient(modelName);
-    if (!llm) break;
-    try {
-      const chain = prompt.pipe(llm).pipe(new StringOutputParser());
-      const text = await chain.invoke({
-        history: historyMessages,
-        question: query,
-      });
-      if (text && text.trim()) {
-        return { text: text.trim(), sources };
-      }
-    } catch (err) {
-      console.warn(`[RAG:Groq:${modelName}] failed:`, err.message);
-    }
+  if (llmRes?.text) {
+    return { text: llmRes.text, sources };
   }
 
-  // Gemini fallback if GROQ_API_KEY is missing/expired and GEMINI_API_KEY is configured
-  const geminiKey = process.env.GEMINI_API_KEY;
-  if (geminiKey && !geminiKey.includes("your_key")) {
-    try {
-      const { GoogleGenerativeAI } = require("@google/generative-ai");
-      const genAI = new GoogleGenerativeAI(geminiKey);
-      const model = genAI.getGenerativeModel({ model: "gemini-2.0-flash" });
-      const geminiRes = await model.generateContent(`${systemPrompt}\n\nUser Question: ${query}`);
-      const gText = geminiRes?.response?.text?.();
-      if (gText && gText.trim()) {
-        return { text: gText.trim(), sources };
-      }
-    } catch (err) {
-      console.warn("[RAG:Gemini] fallback failed:", err.message);
-    }
-  }
-
-  // Smart sentence-level extractive fallback if LLM API key is unavailable/expired
+  // Smart sentence-level extractive fallback if LLM API keys are unavailable/exhausted
+  const maxBullets = lengthMode === "short" ? 2 : lengthMode === "large" ? 8 : 5;
   return {
-    text: buildSmartExtractiveAnswer(query, relevant),
+    text: buildSmartExtractiveAnswer(query, relevant, maxBullets),
     sources,
   };
 }

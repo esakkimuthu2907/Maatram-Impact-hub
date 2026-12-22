@@ -3,40 +3,13 @@
 // Retrieves live records from MongoDB (or Storage fallback), computes tie-aware rankings
 // and multi-dimensional analytics, and formats accurate structured Markdown tables.
 
-const { ChatGroq } = require("@langchain/groq");
-const { ChatPromptTemplate, MessagesPlaceholder } = require("@langchain/core/prompts");
-const { HumanMessage, AIMessage } = require("@langchain/core/messages");
-const { StringOutputParser } = require("@langchain/core/output_parsers");
 const { getIsConnected } = require("../../config/db");
 const Storage = require("../storage");
-
-const PRIMARY_GROQ_MODEL = process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
-const FALLBACK_GROQ_MODEL = process.env.GROQ_FALLBACK_MODEL || "llama-3.1-8b-instant";
-
-function getGroqClient(modelName = PRIMARY_GROQ_MODEL) {
-  const apiKey = process.env.GROQ_API_KEY;
-  if (!apiKey || apiKey.includes("Dummy") || apiKey.includes("your_key")) {
-    return null;
-  }
-  return new ChatGroq({
-    apiKey,
-    model: modelName,
-    temperature: 0.1,
-    maxTokens: 1800,
-    maxRetries: 0,
-  });
-}
-
-function buildLangChainHistory(conversationHistory = []) {
-  const recent = Array.isArray(conversationHistory) ? conversationHistory.slice(-6) : [];
-  const msgs = [];
-  for (const turn of recent) {
-    const content = String(turn?.content || "").trim();
-    if (!content) continue;
-    msgs.push(turn.role === "user" ? new HumanMessage(content) : new AIMessage(content));
-  }
-  return msgs;
-}
+const {
+  detectResponseLength,
+  getLengthInstruction,
+  generateWithAvailableLLM,
+} = require("./llmProvider");
 
 async function fetchLiveDatabaseSnapshot() {
   let users = [];
@@ -412,6 +385,21 @@ function buildFocusedQueryAnswer(query, snapshot, analytics) {
     );
     return `**ACTIVE VOLUNTEERS (${analytics.activeVolunteers.length} active total):**\n${formatUserTable(sorted.slice(0, 20), ["id", "name", "role", "college", "dept", "points", "hours", "events", "status"])}`;
   }
+  if (/\bmost completed|completed.*most\b/i.test(q)) {
+    return `**MOST COMPLETED EVENTS (${analytics.maxCompletedUsers.length} tied at ${analytics.maxCompletedUsers[0]?.completedEventsCount ?? 0} completed):**\n${formatUserTable(analytics.maxCompletedUsers, ["id", "name", "role", "college", "dept", "completed", "points", "hours"])}`;
+  }
+  if (/highest and lowest participation|participation.*highest|highest.*participation|lowest.*participation/i.test(q)) {
+    return [
+      `**HIGHEST EVENT PARTICIPATION (${analytics.maxParticipationUsers.length} tied at ${analytics.maxParticipationUsers[0]?.eventsJoined ?? 0} events):**`,
+      formatUserTable(analytics.maxParticipationUsers, ["id", "name", "role", "college", "events", "points", "hours"]),
+      "",
+      `**LOWEST EVENT PARTICIPATION (${analytics.minParticipationUsers.length} tied at ${analytics.minParticipationUsers[0]?.eventsJoined ?? 0} events):**`,
+      formatUserTable(analytics.minParticipationUsers.slice(0, 20), ["id", "name", "role", "college", "events", "points", "hours"]),
+    ].join("\n");
+  }
+  if (/total volunteering hours|total hours/i.test(q)) {
+    return `**TOTAL VOLUNTEERING HOURS:** **${analytics.totalHoursSum} hrs** across ${analytics.nonAdminCount} volunteers (${analytics.totalPointsSum} total points).`;
+  }
   if (/\bevents?\b/i.test(q)) {
     const header = "| Event Title | Category | Mode | Date | Location | Needed | Slots Left | Points | Status |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |";
     const rows = analytics.events.slice(0, 25).map(
@@ -504,14 +492,17 @@ async function answerAdminDatabaseQuery({ query, conversationHistory = [], admin
     },
   ];
 
+  const lengthMode = detectResponseLength(query);
+  const lengthInstruction = getLengthInstruction(lengthMode);
+
   const systemPrompt = `You are the **Maatram Impact Hub Admin Database Intelligence AI**.
 Logged-in Admin: ${adminUser?.fullName || "Administrator"} (${adminUser?.email || ""})
 
 CRITICAL INSTRUCTIONS:
 1. Use ONLY the live database facts, aggregates, pre-filtered tables, and RAG records below. Never fabricate any value.
-2. When the admin asks for lists, rankings, comparisons, or structured tables (e.g. top 10, college-wise, department-wise, student details), ALWAYS output a clean **Markdown table** (\`| Col | ... |\`) with all requested columns.
-3. Always include ALL tied records for highest/lowest questions.
-4. Be concise, accurate, and complete.
+2. ${lengthInstruction}
+3. When the admin asks for lists, rankings, comparisons, or structured tables (e.g. top 10, college-wise, department-wise, student details), ALWAYS output a clean **Markdown table** (\`| Col | ... |\`) with all requested columns.
+4. Always include ALL tied records for highest/lowest questions.
 
 === LIVE DATABASE OVERVIEW ===
 ${aggregates}
@@ -520,26 +511,15 @@ ${focusedContext ? `=== EXACT QUERY-MATCHED LIVE RESULTS ===\n${focusedContext}\
 === RETRIEVED RAG RECORDS ===
 ${retrieved.map((r, i) => `[${i + 1}] ${r.text}`).join("\n")}`;
 
-  const prompt = ChatPromptTemplate.fromMessages([
-    ["system", systemPrompt],
-    new MessagesPlaceholder("history"),
-    ["human", "{question}"],
-  ]);
+  const llmRes = await generateWithAvailableLLM({
+    systemPrompt,
+    query,
+    conversationHistory,
+    maxTokens: lengthMode === "short" ? 450 : lengthMode === "large" ? 1800 : 1100,
+  });
 
-  const historyMessages = buildLangChainHistory(conversationHistory);
-
-  for (const modelName of [PRIMARY_GROQ_MODEL, FALLBACK_GROQ_MODEL]) {
-    const llm = getGroqClient(modelName);
-    if (!llm) break;
-    try {
-      const chain = prompt.pipe(llm).pipe(new StringOutputParser());
-      const text = await chain.invoke({ history: historyMessages, question: query });
-      if (text && text.trim()) {
-        return { text: text.trim(), sources, mode: "admin-db-rag" };
-      }
-    } catch (err) {
-      console.warn(`[AdminDbRag:Groq:${modelName}] failed:`, err.message);
-    }
+  if (llmRes?.text) {
+    return { text: llmRes.text, sources, mode: `admin-db-rag:${llmRes.provider}` };
   }
 
   return {
