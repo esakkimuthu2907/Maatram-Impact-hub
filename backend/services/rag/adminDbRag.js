@@ -246,7 +246,62 @@ function buildFocusedQueryAnswer(query, snapshot, analytics) {
   const q = String(query || "").toLowerCase();
   const nonAdmins = snapshot.users.filter((u) => u.role !== "admin");
 
-  // 1. Dynamic Year + Department / College filter (e.g., "4th-year Mechanical Engineering students", "3rd year")
+  // 0. Specific User lookup (e.g. "events done by vignesh s", "details of MAA037")
+  const matchedUsers = nonAdmins.filter((u) => {
+    const idMatch = u.applicationId && u.applicationId !== "N/A" && q.includes(u.applicationId.toLowerCase());
+    const emailMatch = u.email && q.includes(u.email.toLowerCase());
+    const nameClean = u.fullName.toLowerCase().trim();
+    const firstWord = nameClean.split(/\s+/)[0];
+    const nameMatch =
+      (nameClean.length >= 3 && q.includes(nameClean)) ||
+      (firstWord.length >= 4 && new RegExp(`\\b${firstWord}\\b`, "i").test(q));
+    return idMatch || emailMatch || nameMatch;
+  });
+
+  if (matchedUsers.length > 0 && matchedUsers.length <= 3 && !/all students|all users|compare/i.test(q)) {
+    const sections = [];
+    for (const u of matchedUsers) {
+      sections.push(
+        `**USER PROFILE — ${u.fullName} (${u.applicationId})**`,
+        formatUserTable([u], ["id", "name", "role", "college", "dept", "year", "points", "hours", "events", "completed", "email", "phone", "status"])
+      );
+
+      const userApps = snapshot.applications.filter(
+        (a) =>
+          (a.studentId && String(a.studentId) === u.id) ||
+          (a.userId && String(a.userId) === u.id) ||
+          (a.applicationId && a.applicationId === u.applicationId) ||
+          (a.studentEmail && u.email && a.studentEmail.toLowerCase() === u.email.toLowerCase()) ||
+          (a.studentName && a.studentName.toLowerCase() === u.fullName.toLowerCase())
+      );
+
+      if (userApps.length > 0) {
+        const appHeader = "| # | Event Title | Category | Date | Status | Attendance | Hours | Points |\n| --- | --- | --- | --- | --- | --- | --- | --- |";
+        const appRows = userApps.map((a, idx) => {
+          const ev = snapshot.events.find((e) => String(e._id || e.id) === String(a.eventId));
+          return `| ${idx + 1} | ${a.eventTitle || ev?.title || "N/A"} | ${a.category || ev?.category || "N/A"} | ${ev?.date || (a.createdAt ? new Date(a.createdAt).toLocaleDateString("en-IN") : "N/A")} | ${a.status || "N/A"} | ${a.attendanceStatus || "N/A"} | ${a.hoursCredited || ev?.durationHours || 0} | ${a.pointsAwarded || 0} |`;
+        });
+        sections.push("", `**EVENTS PARTICIPATED / APPLIED BY ${u.fullName.toUpperCase()} (${userApps.length}):**`, appHeader, ...appRows);
+      } else {
+        sections.push("", `**EVENTS FOR ${u.fullName.toUpperCase()}:** No event applications recorded yet.`);
+      }
+
+      const userCerts = snapshot.certificates.filter(
+        (c) =>
+          (c.userId && String(c.userId) === u.id) ||
+          (c.studentEmail && u.email && c.studentEmail.toLowerCase() === u.email.toLowerCase()) ||
+          (c.studentName && c.studentName.toLowerCase() === u.fullName.toLowerCase())
+      );
+      if (userCerts.length > 0) {
+        const cHeader = "| Certificate ID | Event | Verified Hours | Points |\n| --- | --- | --- | --- |";
+        const cRows = userCerts.map((c) => `| ${c.certificateId || "N/A"} | ${c.eventName || "N/A"} | ${c.verifiedHours || 0} | ${c.pointsEarned || 0} |`);
+        sections.push("", `**CERTIFICATES ISSUED (${userCerts.length}):**`, cHeader, ...cRows);
+      }
+    }
+    return sections.join("\n");
+  }
+
+  // 1. Dynamic Year + Department filter (e.g., "4th-year Mechanical Engineering students", "3rd year")
   const yearMatch = q.match(/\b(1st|2nd|3rd|4th|first|second|third|fourth)\s*[- ]*\s*year\b/i);
   const yearNormMap = { first: "1st", second: "2nd", third: "3rd", fourth: "4th" };
   const targetYear = yearMatch ? (yearNormMap[yearMatch[1].toLowerCase()] || yearMatch[1].toLowerCase()) : null;
@@ -262,70 +317,81 @@ function buildFocusedQueryAnswer(query, snapshot, analytics) {
     if (matchedDept) {
       filtered = filtered.filter((u) => (u.department || "").toLowerCase().includes(matchedDept));
     }
-    return `MATCHING STUDENTS (${filtered.length} found):\n${formatUserTable(filtered, ["id", "name", "college", "dept", "year", "points", "hours", "status"])}`;
+    return `**MATCHING STUDENTS (${filtered.length} found):**\n${formatUserTable(filtered, ["id", "name", "college", "dept", "year", "points", "hours", "status"])}`;
   }
 
-  // 2. College-specific query (e.g., "highest points in velammal")
+  // 2. Alumni / Alumini queries (must run before generic college/user checks)
+  if (/\b(alumni|alumini|alumnus)\b/i.test(q) && !/compare/i.test(q)) {
+    if (!analytics.alumni.length) return "There are currently **0 alumni** registered in the database.";
+    const sortedAlu = [...analytics.alumni].sort((a, b) => b.totalHours - a.totalHours || b.points - a.points);
+    const header = "| Maatram ID | Name | College | Organization | Designation | Grad Year | Email | Phone | Points | Hours | Status |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |";
+    const rows = sortedAlu.map(
+      (u) => `| ${u.applicationId} | ${u.fullName} | ${u.college || "N/A"} | ${u.organization || "N/A"} | ${u.designation || "N/A"} | ${u.graduationYear || "N/A"} | ${u.email} | ${u.phone || "N/A"} | ${u.points} | ${u.totalHours} | ${u.status} |`
+    );
+    return `**REGISTERED ALUMNI (${sortedAlu.length} found):**\n${header}\n${rows.join("\n")}`;
+  }
+
+  // 3. College-specific query (e.g., "highest points in velammal")
   const matchedCollegeStat = analytics.collegeStats.find((c) => {
     const firstWord = c.college.toLowerCase().split(/\s+/)[0];
     return firstWord.length >= 4 && q.includes(firstWord);
   });
-  if (matchedCollegeStat) {
+  if (matchedCollegeStat && !/\bcolleges\b/i.test(q)) {
     const sorted = [...matchedCollegeStat.users].sort((a, b) => b.points - a.points || b.totalHours - a.totalHours);
     const maxPts = sorted.length ? sorted[0].points : 0;
     const tiedTop = sorted.filter((u) => u.points === maxPts);
     return [
-      `COLLEGE: ${matchedCollegeStat.college} (${matchedCollegeStat.volunteers} volunteers, ${matchedCollegeStat.totalPoints} total pts, ${matchedCollegeStat.totalHours} total hrs)`,
-      `HIGHEST POINTS IN ${matchedCollegeStat.college.toUpperCase()} (${tiedTop.length} tied at ${maxPts} pts):`,
+      `**COLLEGE:** ${matchedCollegeStat.college} (${matchedCollegeStat.volunteers} volunteers, ${matchedCollegeStat.totalPoints} total pts, ${matchedCollegeStat.totalHours} total hrs)`,
+      `**HIGHEST POINTS IN ${matchedCollegeStat.college.toUpperCase()} (${tiedTop.length} tied at ${maxPts} pts):**`,
       formatUserTable(tiedTop, ["id", "name", "role", "dept", "year", "points", "hours", "events", "email", "phone", "status"]),
       "",
-      `ALL TOP VOLUNTEERS IN ${matchedCollegeStat.college.toUpperCase()}:`,
-      formatUserTable(sorted.slice(0, 15), ["id", "name", "role", "dept", "year", "points", "hours", "status"]),
+      `**ALL VOLUNTEERS IN ${matchedCollegeStat.college.toUpperCase()}:**`,
+      formatUserTable(sorted.slice(0, 20), ["id", "name", "role", "dept", "year", "points", "hours", "status"]),
     ].join("\n");
   }
 
-  // 3. Specific pattern matches for all 20 admin questions
+  // 4. Specific pattern matches for all admin questions (handles singular/plural & typos)
   if (/top\s*10.*student|student.*top\s*10/i.test(q)) {
-    return `TOP 10 STUDENTS BY POINTS:\n${formatUserTable(analytics.top10StudentsByPoints, ["id", "name", "college", "dept", "year", "points", "hours", "events"])}`;
+    return `**TOP 10 STUDENTS BY POINTS:**\n${formatUserTable(analytics.top10StudentsByPoints, ["id", "name", "college", "dept", "year", "points", "hours", "events"])}`;
   }
-  if (/top\s*10.*alumni|alumni.*hours/i.test(q)) {
-    return `TOP 10 ALUMNI BY VOLUNTEERING HOURS:\n${formatUserTable(analytics.top10AlumniByHours, ["id", "name", "college", "dept", "hours", "points", "events", "status"])}`;
+  if (/top\s*10.*(alumni|alumini)|(alumni|alumini).*hours/i.test(q)) {
+    return `**TOP 10 ALUMNI BY VOLUNTEERING HOURS:**\n${formatUserTable(analytics.top10AlumniByHours, ["id", "name", "college", "dept", "hours", "points", "events", "status"])}`;
   }
-  if (/highest points|max points|most points/i.test(q)) {
-    return `HIGHEST POINTS (${analytics.maxPointsUsers.length} tied record(s) at ${analytics.maxPointsUsers[0]?.points ?? 0} pts):\n${formatUserTable(analytics.maxPointsUsers, ["id", "name", "role", "college", "dept", "year", "points", "hours", "status"])}`;
+  if (/highest\s*points?|max\s*points?|most\s*points?|leaderboard.*top|top.*leaderboard/i.test(q)) {
+    return `**HIGHEST POINTS IN LEADERBOARD (${analytics.maxPointsUsers.length} tied at ${analytics.maxPointsUsers[0]?.points ?? 0} pts):**\n${formatUserTable(analytics.maxPointsUsers, ["id", "name", "role", "college", "dept", "year", "points", "hours", "events", "status"])}`;
   }
-  if (/lowest points|min points|least points/i.test(q)) {
-    return `LOWEST POINTS (${analytics.minPointsUsers.length} tied record(s) at ${analytics.minPointsUsers[0]?.points ?? 0} pts):\n${formatUserTable(analytics.minPointsUsers.slice(0, 30), ["id", "name", "role", "college", "dept", "year", "points", "hours", "status"])}`;
+  if (/lowest\s*points?|min\s*points?|least\s*points?/i.test(q)) {
+    return `**LOWEST POINTS (${analytics.minPointsUsers.length} tied at ${analytics.minPointsUsers[0]?.points ?? 0} pts):**\n${formatUserTable(analytics.minPointsUsers.slice(0, 30), ["id", "name", "role", "college", "dept", "year", "points", "hours", "status"])}`;
   }
   if (/zero.*hour|0.*hour/i.test(q)) {
-    return `VOLUNTEERS WITH ZERO VOLUNTEERING HOURS (${analytics.zeroHoursUsers.length} total):\n${formatUserTable(analytics.zeroHoursUsers.slice(0, 40), ["id", "name", "role", "college", "dept", "year", "hours", "points", "status"])}`;
+    return `**VOLUNTEERS WITH ZERO VOLUNTEERING HOURS (${analytics.zeroHoursUsers.length} total):**\n${formatUserTable(analytics.zeroHoursUsers.slice(0, 40), ["id", "name", "role", "college", "dept", "year", "hours", "points", "status"])}`;
   }
   if (/not participated|no event|zero event/i.test(q)) {
-    return `STUDENTS WITH ZERO EVENT PARTICIPATION (${analytics.zeroEventStudents.length} total):\n${formatUserTable(analytics.zeroEventStudents.slice(0, 40), ["id", "name", "college", "dept", "year", "events", "points", "status"])}`;
+    return `**STUDENTS WITH ZERO EVENT PARTICIPATION (${analytics.zeroEventStudents.length} total):**\n${formatUserTable(analytics.zeroEventStudents.slice(0, 40), ["id", "name", "college", "dept", "year", "events", "points", "status"])}`;
   }
   if (/pending application/i.test(q)) {
-    if (!analytics.pendingApps.length) return "PENDING APPLICATIONS: 0 pending applications found.";
+    if (!analytics.pendingApps.length) return "**PENDING APPLICATIONS:** 0 pending applications found.";
     const header = "| Student | Maatram ID | Event | College | Status | Applied At |\n| --- | --- | --- | --- | --- | --- |";
     const rows = analytics.pendingApps.slice(0, 35).map(
       (a) => `| ${a.studentName || "N/A"} | ${a.applicationId || "N/A"} | ${a.eventTitle || "N/A"} | ${a.college || "N/A"} | ${a.status} | ${a.createdAt ? new Date(a.createdAt).toLocaleDateString("en-IN") : "N/A"} |`
     );
-    return `PENDING APPLICATIONS (${analytics.pendingApps.length} total):\n${header}\n${rows.join("\n")}`;
+    return `**PENDING APPLICATIONS (${analytics.pendingApps.length} total):**\n${header}\n${rows.join("\n")}`;
   }
-  if (/college.*highest|college-wise|college wise/i.test(q)) {
+  if (/\bcolleges?\b/i.test(q)) {
     const header = "| Rank | College | Volunteers | Students | Alumni | Total Points | Total Hours |\n| --- | --- | --- | --- | --- | --- | --- |";
     const rows = analytics.collegeStats.slice(0, 25).map(
       (c, i) => `| ${i + 1} | ${c.college} | ${c.volunteers} | ${c.students} | ${c.alumni} | ${c.totalPoints} | ${c.totalHours} |`
     );
-    return `COLLEGE-WISE VOLUNTEER & POINTS STATISTICS:\n${header}\n${rows.join("\n")}`;
+    return `**COLLEGES IN DATABASE (${analytics.collegeStats.length} total):**\n${header}\n${rows.join("\n")}`;
   }
   if (/department/i.test(q)) {
     const header = "| Department | Volunteers | Total Hours | Total Points | Events Joined |\n| --- | --- | --- | --- | --- |";
     const rows = analytics.departmentStats.slice(0, 25).map(
       (d) => `| ${d.department} | ${d.volunteers} | ${d.totalHours} | ${d.totalPoints} | ${d.eventsJoined} |`
     );
-    return `DEPARTMENT-WISE VOLUNTEERING STATISTICS:\n${header}\n${rows.join("\n")}`;
+    return `**DEPARTMENT-WISE VOLUNTEERING STATISTICS:**\n${header}\n${rows.join("\n")}`;
   }
-  if (/compare.*student.*alumni|student.*alumni/i.test(q)) {
+  if (/compare.*student.*(alumni|alumini)|student.*(alumni|alumini)/i.test(q)) {
     const stuHrs = analytics.students.reduce((s, u) => s + u.totalHours, 0);
     const stuPts = analytics.students.reduce((s, u) => s + u.points, 0);
     const stuEv = analytics.students.reduce((s, u) => s + u.eventsJoined, 0);
@@ -344,10 +410,17 @@ function buildFocusedQueryAnswer(query, snapshot, analytics) {
       (a, b) => (b.eventsJoined * 10 + b.completedEventsCount * 15 + b.streakDays * 2 + b.points * 0.1) -
         (a.eventsJoined * 10 + a.completedEventsCount * 15 + a.streakDays * 2 + a.points * 0.1)
     );
-    return `ACTIVE VOLUNTEERS (${analytics.activeVolunteers.length} active total, showing top 20):\n${formatUserTable(sorted.slice(0, 20), ["id", "name", "role", "college", "dept", "points", "hours", "events", "status"])}`;
+    return `**ACTIVE VOLUNTEERS (${analytics.activeVolunteers.length} active total):**\n${formatUserTable(sorted.slice(0, 20), ["id", "name", "role", "college", "dept", "points", "hours", "events", "status"])}`;
+  }
+  if (/\bevents?\b/i.test(q)) {
+    const header = "| Event Title | Category | Mode | Date | Location | Needed | Slots Left | Points | Status |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- |";
+    const rows = analytics.events.slice(0, 25).map(
+      (e) => `| ${e.title} | ${e.category} | ${e.mode} | ${e.date} | ${e.location} | ${e.volunteersNeeded || 0} | ${e.slotsAvailable ?? 0} | ${e.points || 0} | ${e.status || e.eventStatus || "Open"} |`
+    );
+    return `**EVENTS IN DATABASE (${analytics.events.length} total):**\n${header}\n${rows.join("\n")}`;
   }
   if (/student details|all students/i.test(q)) {
-    return `STUDENT DETAILS (${analytics.students.length} total, showing top 30):\n${formatUserTable(analytics.students.slice(0, 30), ["id", "name", "college", "dept", "year", "points", "hours", "status"])}`;
+    return `**STUDENT DETAILS (${analytics.students.length} total):**\n${formatUserTable(analytics.students.slice(0, 30), ["id", "name", "college", "dept", "year", "points", "hours", "status"])}`;
   }
 
   return "";
