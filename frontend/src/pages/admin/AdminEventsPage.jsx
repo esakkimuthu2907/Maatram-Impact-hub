@@ -327,6 +327,7 @@ export default function AdminEventsPage() {
   const [customVerifiedHours, setCustomVerifiedHours] = useState({});
   const [customPointsAward, setCustomPointsAward] = useState({});
   const [viewingHourEvidence, setViewingHourEvidence] = useState(null);
+  const [verifyingLogId, setVerifyingLogId] = useState(null);
 
   // Modals state
   const [showEventModal, setShowEventModal] = useState(false);
@@ -537,6 +538,7 @@ export default function AdminEventsPage() {
 
   // Hours verification actions
   const handleVerifyHourLog = async (logId, action, defaultHours) => {
+    if (verifyingLogId === logId) return;
     const hoursToVerify = customVerifiedHours[logId] !== undefined ? customVerifiedHours[logId] : defaultHours;
     const finalHours = Number(hoursToVerify) || Number(defaultHours) || 1;
     const pointsToAward =
@@ -553,6 +555,7 @@ export default function AdminEventsPage() {
     }
 
     try {
+      setVerifyingLogId(logId);
       await verifyHourLog(logId, {
         action,
         verifiedHours: finalHours,
@@ -562,6 +565,8 @@ export default function AdminEventsPage() {
       fetchHourLogs?.();
     } catch (err) {
       showToast(err.message || "Failed to update hour verification status", "error");
+    } finally {
+      setVerifyingLogId(null);
     }
   };
 
@@ -1660,10 +1665,12 @@ export default function AdminEventsPage() {
                           <div className="admin-actions-cell">
                             <button
                               className="action-btn-approve"
+                              disabled={status === "Verified" || verifyingLogId === logId}
                               onClick={() => handleVerifyHourLog(logId, "Verify", baseHrs)}
-                              title="Verify & Award Hours + Points"
+                              title={status === "Verified" ? "Already verified & points awarded" : "Verify & Award Hours + Points"}
+                              style={status === "Verified" ? { opacity: 0.6, cursor: "not-allowed" } : undefined}
                             >
-                              <Check size={14} /> Verify
+                              <Check size={14} /> {status === "Verified" ? "Verified" : verifyingLogId === logId ? "Saving..." : "Verify"}
                             </button>
 
                             <button

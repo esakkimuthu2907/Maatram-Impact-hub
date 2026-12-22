@@ -3027,44 +3027,70 @@ const Storage = {
         newStatus = "Correction Requested";
       }
 
-      const alreadyAwarded = Number(log.pointsAwarded || 0) > 0;
+      if (newStatus === "Verified") {
+        if (Number(log.pointsAwarded || 0) > 0 || log.verificationStatus === "Verified") {
+          return { ...log.toObject(), id: log._id.toString(), alreadyVerified: true };
+        }
+        // Atomic claim: guarantees only ONE concurrent Verify request can award points for this hour log
+        const claimed = await HourLog.findOneAndUpdate(
+          { _id: id, verificationStatus: { $ne: "Verified" }, pointsAwarded: { $lte: 0 } },
+          {
+            $set: {
+              verificationStatus: "Verified",
+              verifiedHours: finalVerifiedHours,
+              pointsAwarded: pointsToAdd,
+              adminRemarks: adminRemarks || log.adminRemarks,
+              verifiedByName: adminUser?.fullName || "Admin Coordinator",
+              verifiedAt: new Date(),
+            },
+          },
+          { new: true }
+        );
+        if (!claimed) {
+          const latest = await HourLog.findById(id);
+          return { ...latest.toObject(), id: latest._id.toString(), alreadyVerified: true };
+        }
+
+        const vIdStr = (claimed.volunteerId || "").toString();
+        const txKey = `hourlog_${claimed._id.toString()}_CREDIT`;
+        const existingTx = await PointsTransaction.findOne({ transactionKey: txKey }).lean();
+        if (!existingTx && pointsToAdd > 0) {
+          let targetUser = null;
+          if (mongoose.isValidObjectId(vIdStr)) {
+            targetUser = await User.findByIdAndUpdate(
+              vIdStr,
+              { $inc: { totalHours: finalVerifiedHours, points: pointsToAdd } },
+              { new: true }
+            );
+          }
+          await PointsTransaction.create({
+            userId: targetUser ? targetUser._id : vIdStr,
+            applicationId: targetUser?.applicationId || "",
+            studentName: claimed.volunteerName,
+            type: "CREDIT",
+            points: pointsToAdd,
+            reason: `Verified field hours for "${claimed.eventTitle}" (${finalVerifiedHours} hrs)`,
+            adminRemarks: adminRemarks || `Audited & Approved by ${adminUser?.fullName || "Admin"}`,
+            transactionKey: txKey,
+          }).catch(() => {});
+
+          await this.createNotification({
+            userId: vIdStr,
+            type: "points",
+            title: `Field Hours Approved (+${pointsToAdd} pts)`,
+            message: `Your ${finalVerifiedHours} volunteer hours for "${claimed.eventTitle}" have been verified! ${pointsToAdd} points added to your profile.`,
+            link: "/contributions",
+          });
+        }
+
+        return { ...claimed.toObject(), id: claimed._id.toString() };
+      }
+
       log.verificationStatus = newStatus;
       log.verifiedHours = finalVerifiedHours;
       log.adminRemarks = adminRemarks || log.adminRemarks;
       log.verifiedByName = adminUser?.fullName || "Admin Coordinator";
       log.verifiedAt = new Date();
-
-      if (newStatus === "Verified" && pointsToAdd > 0 && !alreadyAwarded) {
-        log.pointsAwarded = pointsToAdd;
-        const vIdStr = (log.volunteerId || "").toString();
-        let targetUser = null;
-        if (mongoose.isValidObjectId(vIdStr)) {
-          targetUser = await User.findByIdAndUpdate(
-            vIdStr,
-            { $inc: { totalHours: finalVerifiedHours, points: pointsToAdd } },
-            { new: true }
-          );
-        }
-        if (targetUser) {
-          await PointsTransaction.create({
-            userId: targetUser._id,
-            applicationId: targetUser.applicationId || "",
-            studentName: log.volunteerName,
-            type: "CREDIT",
-            points: pointsToAdd,
-            reason: `Verified field hours for "${log.eventTitle}" (${finalVerifiedHours} hrs)`,
-            adminRemarks: adminRemarks || `Audited & Approved by ${adminUser?.fullName || "Admin"}`,
-          }).catch(() => {});
-        }
-        await this.createNotification({
-          userId: vIdStr,
-          type: "points",
-          title: `Field Hours Approved (+${pointsToAdd} pts)`,
-          message: `Your ${finalVerifiedHours} volunteer hours for "${log.eventTitle}" have been verified! ${pointsToAdd} points added to your profile.`,
-          link: "/contributions",
-        });
-      }
-
       await log.save();
       return { ...log.toObject(), id: log._id.toString() };
     }
@@ -3097,6 +3123,11 @@ const Storage = {
       newStatus = "Correction Requested";
     }
 
+    const txKey = `hourlog_${(log.id || log._id || id).toString()}_CREDIT`;
+    if (newStatus === "Verified" && (Number(log.pointsAwarded || 0) > 0 || log.verificationStatus === "Verified")) {
+      return { ...log, alreadyVerified: true };
+    }
+
     log.verificationStatus = newStatus;
     log.verifiedHours = finalVerifiedHours;
     log.adminRemarks = adminRemarks || log.adminRemarks;
@@ -3104,14 +3135,16 @@ const Storage = {
 
     if (newStatus === "Verified" && pointsToAdd > 0 && !log.pointsAwarded) {
       log.pointsAwarded = pointsToAdd;
+      if (!Array.isArray(db.pointsTransactions)) db.pointsTransactions = [];
+      const alreadyHasTx = db.pointsTransactions.some((t) => t.transactionKey === txKey);
       const uIdx = (db.users || []).findIndex((u) => (u.id || u._id || "").toString() === (log.volunteerId || "").toString());
-      if (uIdx !== -1) {
+      if (uIdx !== -1 && !alreadyHasTx) {
         db.users[uIdx].totalHours = (Number(db.users[uIdx].totalHours) || 0) + finalVerifiedHours;
         db.users[uIdx].points = (Number(db.users[uIdx].points) || 0) + pointsToAdd;
 
-        if (!Array.isArray(db.pointsTransactions)) db.pointsTransactions = [];
         db.pointsTransactions.unshift({
           id: "tx_" + Date.now(),
+          transactionKey: txKey,
           userId: log.volunteerId,
           applicationId: db.users[uIdx].applicationId,
           studentName: log.volunteerName,
