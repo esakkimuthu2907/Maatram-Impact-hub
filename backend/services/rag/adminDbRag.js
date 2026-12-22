@@ -1,7 +1,7 @@
 // backend/services/rag/adminDbRag.js
 // Admin-Only Real-Time Database RAG + Groq API Service
-// Retrieves live records from MongoDB (or Storage fallback), ranks relevant documents,
-// and answers natural-language admin queries with zero hallucination.
+// Retrieves live records from MongoDB (or Storage fallback), computes tie-aware rankings
+// and multi-dimensional analytics, and formats accurate structured Markdown tables.
 
 const { ChatGroq } = require("@langchain/groq");
 const { ChatPromptTemplate, MessagesPlaceholder } = require("@langchain/core/prompts");
@@ -22,7 +22,7 @@ function getGroqClient(modelName = PRIMARY_GROQ_MODEL) {
     apiKey,
     model: modelName,
     temperature: 0.1,
-    maxTokens: 1400,
+    maxTokens: 1800,
     maxRetries: 0,
   });
 }
@@ -57,9 +57,9 @@ async function fetchLiveDatabaseSnapshot() {
     const [uDocs, eDocs, aDocs, hDocs, cDocs, pDocs] = await Promise.all([
       User.find({ isDeleted: { $ne: true } }).select("-password").lean().catch(() => []),
       Event.find({}).lean().catch(() => []),
-      Application.find({}).sort({ createdAt: -1 }).limit(300).lean().catch(() => []),
-      HourLog.find({}).sort({ createdAt: -1 }).limit(200).lean().catch(() => []),
-      Certificate.find({}).sort({ createdAt: -1 }).limit(200).lean().catch(() => []),
+      Application.find({}).sort({ createdAt: -1 }).lean().catch(() => []),
+      HourLog.find({}).sort({ createdAt: -1 }).lean().catch(() => []),
+      Certificate.find({}).sort({ createdAt: -1 }).lean().catch(() => []),
       PointsTransaction.find({}).sort({ createdAt: -1 }).limit(150).lean().catch(() => []),
     ]);
 
@@ -79,20 +79,19 @@ async function fetchLiveDatabaseSnapshot() {
     pointsTx = db.pointsTransactions || [];
   }
 
-  // Strip any sensitive fields defensively
   const safeUsers = users.map((u) => {
     const { password, plainPassword, ...rest } = u;
     return {
       id: (rest._id || rest.id || "").toString(),
-      applicationId: rest.applicationId || "",
-      fullName: rest.fullName || rest.name || "",
+      applicationId: rest.applicationId || "N/A",
+      fullName: rest.fullName || rest.name || "Unknown",
       email: rest.email || "",
       phone: rest.phone || "",
-      role: rest.role || "student",
+      role: (rest.role || "student").toLowerCase(),
       status: rest.status || "active",
-      college: rest.college || "",
-      department: rest.department || "",
-      academicYear: rest.academicYear || "",
+      college: rest.college || "Unspecified",
+      department: rest.department || "Unspecified",
+      academicYear: rest.academicYear || (rest.role === "alumni" ? "Alumni" : "Unspecified"),
       zone: rest.zone || "",
       batch: rest.batch || "",
       graduationYear: rest.graduationYear || "",
@@ -122,158 +121,280 @@ async function fetchLiveDatabaseSnapshot() {
   };
 }
 
-function buildAggregatesSummary(snapshot) {
+function getAllTiedBy(list, getter, mode = "max") {
+  if (!list.length) return [];
+  const extreme = mode === "max"
+    ? Math.max(...list.map(getter))
+    : Math.min(...list.map(getter));
+  return list.filter((item) => getter(item) === extreme);
+}
+
+function formatUserTable(list, includeFields = ["id", "name", "role", "college", "dept", "year", "points", "hours", "events", "status"]) {
+  if (!list.length) return "_No matching records found._";
+  const cols = {
+    id: { h: "Maatram ID", v: (u) => u.applicationId || "N/A" },
+    name: { h: "Name", v: (u) => u.fullName },
+    role: { h: "Role", v: (u) => u.role },
+    college: { h: "College", v: (u) => u.college || "N/A" },
+    dept: { h: "Department", v: (u) => u.department || "N/A" },
+    year: { h: "Year", v: (u) => u.academicYear || "N/A" },
+    points: { h: "Points", v: (u) => u.points },
+    hours: { h: "Hours", v: (u) => u.totalHours },
+    events: { h: "Events Joined", v: (u) => u.eventsJoined },
+    completed: { h: "Completed", v: (u) => u.completedEventsCount },
+    status: { h: "Status", v: (u) => u.status },
+    email: { h: "Email", v: (u) => u.email },
+    phone: { h: "Phone", v: (u) => u.phone || "N/A" },
+  };
+  const activeCols = includeFields.map((k) => cols[k]).filter(Boolean);
+  const header = `| ${activeCols.map((c) => c.h).join(" | ")} |`;
+  const sep = `| ${activeCols.map(() => "---").join(" | ")} |`;
+  const rows = list.map((u) => `| ${activeCols.map((c) => String(c.v(u)).replace(/\|/g, "/")).join(" | ")} |`);
+  return [header, sep, ...rows].join("\n");
+}
+
+function computeDatabaseAnalytics(snapshot) {
   const { users, events, applications, hourLogs, certificates } = snapshot;
-  const students = users.filter((u) => u.role === "student");
-  const alumni = users.filter((u) => u.role === "alumni");
-  const admins = users.filter((u) => u.role === "admin");
-  const activeUsers = users.filter((u) => u.status === "active" && u.role !== "admin");
-  const pendingApprovalUsers = users.filter((u) => u.status === "pending_approval");
+  const nonAdmins = users.filter((u) => u.role !== "admin");
+  const students = nonAdmins.filter((u) => u.role === "student");
+  const alumni = nonAdmins.filter((u) => u.role === "alumni");
+  const activeVolunteers = nonAdmins.filter((u) => u.status === "active");
+  const pendingUsers = nonAdmins.filter((u) => u.status === "pending_approval");
 
-  const nonAdminUsers = users.filter((u) => u.role !== "admin");
-  const topByPoints = [...nonAdminUsers].sort((a, b) => b.points - a.points).slice(0, 15);
-  const topByHours = [...nonAdminUsers].sort((a, b) => b.totalHours - a.totalHours).slice(0, 15);
-  const mostActive = [...nonAdminUsers]
-    .sort((a, b) => {
-      const scoreA = a.eventsJoined * 10 + a.completedEventsCount * 15 + a.streakDays * 2 + a.points * 0.1;
-      const scoreB = b.eventsJoined * 10 + b.completedEventsCount * 15 + b.streakDays * 2 + b.points * 0.1;
-      if (scoreB !== scoreA) return scoreB - scoreA;
-      return new Date(b.lastActiveAt || 0).getTime() - new Date(a.lastActiveAt || 0).getTime();
-    })
-    .slice(0, 15);
+  const maxPointsUsers = getAllTiedBy(nonAdmins, (u) => u.points, "max");
+  const minPointsUsers = getAllTiedBy(nonAdmins, (u) => u.points, "min");
+  const maxCompletedUsers = getAllTiedBy(nonAdmins, (u) => u.completedEventsCount, "max");
+  const maxParticipationUsers = getAllTiedBy(nonAdmins, (u) => u.eventsJoined, "max");
+  const minParticipationUsers = getAllTiedBy(nonAdmins, (u) => u.eventsJoined, "min");
+  const zeroHoursUsers = nonAdmins.filter((u) => u.totalHours === 0);
+  const zeroEventStudents = students.filter((u) => u.eventsJoined === 0);
 
-  // Group by college with top scorer per college
+  const top10StudentsByPoints = [...students].sort((a, b) => b.points - a.points || b.totalHours - a.totalHours).slice(0, 10);
+  const top10AlumniByHours = [...alumni].sort((a, b) => b.totalHours - a.totalHours || b.points - a.points).slice(0, 10);
+
+  // College stats
   const collegeMap = new Map();
-  for (const u of nonAdminUsers) {
-    const col = (u.college || "Unspecified").trim();
-    if (!collegeMap.has(col)) collegeMap.set(col, []);
-    collegeMap.get(col).push(u);
+  for (const u of nonAdmins) {
+    const key = (u.college || "Unspecified").trim();
+    if (!collegeMap.has(key)) collegeMap.set(key, { college: key, volunteers: 0, students: 0, alumni: 0, totalPoints: 0, totalHours: 0, users: [] });
+    const c = collegeMap.get(key);
+    c.volunteers += 1;
+    if (u.role === "student") c.students += 1;
+    if (u.role === "alumni") c.alumni += 1;
+    c.totalPoints += u.points;
+    c.totalHours += u.totalHours;
+    c.users.push(u);
   }
-  const collegeSummaries = [...collegeMap.entries()]
-    .map(([college, list]) => {
-      const sorted = [...list].sort((a, b) => b.points - a.points);
-      const totalPts = list.reduce((s, x) => s + x.points, 0);
-      const totalHrs = list.reduce((s, x) => s + x.totalHours, 0);
-      const top = sorted[0];
-      return `- ${college}: ${list.length} users, ${totalPts} total pts, ${totalHrs} total hrs | Top: ${top.fullName} (${top.applicationId}, ${top.points} pts, ${top.totalHours} hrs, ${top.department || "N/A"})`;
-    })
-    .slice(0, 25);
+  const collegeStats = [...collegeMap.values()].sort((a, b) => b.volunteers - a.volunteers || b.totalPoints - a.totalPoints);
 
+  // Department stats
+  const deptMap = new Map();
+  for (const u of nonAdmins) {
+    const key = (u.department || "Unspecified").trim();
+    if (!deptMap.has(key)) deptMap.set(key, { department: key, volunteers: 0, totalPoints: 0, totalHours: 0, eventsJoined: 0 });
+    const d = deptMap.get(key);
+    d.volunteers += 1;
+    d.totalPoints += u.points;
+    d.totalHours += u.totalHours;
+    d.eventsJoined += u.eventsJoined;
+  }
+  const departmentStats = [...deptMap.values()].sort((a, b) => b.volunteers - a.volunteers || b.totalHours - a.totalHours);
+
+  // Year stats
+  const yearMap = new Map();
+  for (const u of students) {
+    const key = (u.academicYear || "Unspecified").trim();
+    yearMap.set(key, (yearMap.get(key) || 0) + 1);
+  }
+
+  const totalHoursSum = nonAdmins.reduce((s, u) => s + u.totalHours, 0);
+  const totalPointsSum = nonAdmins.reduce((s, u) => s + u.points, 0);
   const pendingApps = applications.filter((a) => a.status === "Pending");
-  const pendingHours = hourLogs.filter((h) => h.verificationStatus === "Pending");
+  const approvedApps = applications.filter((a) => a.status === "Approved" || a.status === "Selected" || a.status === "Completed");
 
+  return {
+    totalUsers: users.length,
+    nonAdminCount: nonAdmins.length,
+    students,
+    alumni,
+    activeVolunteers,
+    pendingUsers,
+    maxPointsUsers,
+    minPointsUsers,
+    maxCompletedUsers,
+    maxParticipationUsers,
+    minParticipationUsers,
+    zeroHoursUsers,
+    zeroEventStudents,
+    top10StudentsByPoints,
+    top10AlumniByHours,
+    collegeStats,
+    departmentStats,
+    yearStats: [...yearMap.entries()],
+    totalHoursSum,
+    totalPointsSum,
+    events,
+    applications,
+    pendingApps,
+    approvedApps,
+    hourLogs,
+    certificates,
+  };
+}
+
+function buildFocusedQueryAnswer(query, snapshot, analytics) {
+  const q = String(query || "").toLowerCase();
+  const nonAdmins = snapshot.users.filter((u) => u.role !== "admin");
+
+  // 1. Dynamic Year + Department / College filter (e.g., "4th-year Mechanical Engineering students", "3rd year")
+  const yearMatch = q.match(/\b(1st|2nd|3rd|4th|first|second|third|fourth)\s*[- ]*\s*year\b/i);
+  const yearNormMap = { first: "1st", second: "2nd", third: "3rd", fourth: "4th" };
+  const targetYear = yearMatch ? (yearNormMap[yearMatch[1].toLowerCase()] || yearMatch[1].toLowerCase()) : null;
+
+  const deptKeywords = ["mechanical", "computer science", "cse", "ece", "eee", "civil", "it", "ai&ds", "aids", "biotech", "chemical"];
+  const matchedDept = deptKeywords.find((d) => q.includes(d));
+
+  if (targetYear || matchedDept) {
+    let filtered = analytics.students;
+    if (targetYear) {
+      filtered = filtered.filter((u) => (u.academicYear || "").toLowerCase().includes(targetYear));
+    }
+    if (matchedDept) {
+      filtered = filtered.filter((u) => (u.department || "").toLowerCase().includes(matchedDept));
+    }
+    return `MATCHING STUDENTS (${filtered.length} found):\n${formatUserTable(filtered, ["id", "name", "college", "dept", "year", "points", "hours", "status"])}`;
+  }
+
+  // 2. College-specific query (e.g., "highest points in velammal")
+  const matchedCollegeStat = analytics.collegeStats.find((c) => {
+    const firstWord = c.college.toLowerCase().split(/\s+/)[0];
+    return firstWord.length >= 4 && q.includes(firstWord);
+  });
+  if (matchedCollegeStat) {
+    const sorted = [...matchedCollegeStat.users].sort((a, b) => b.points - a.points || b.totalHours - a.totalHours);
+    const maxPts = sorted.length ? sorted[0].points : 0;
+    const tiedTop = sorted.filter((u) => u.points === maxPts);
+    return [
+      `COLLEGE: ${matchedCollegeStat.college} (${matchedCollegeStat.volunteers} volunteers, ${matchedCollegeStat.totalPoints} total pts, ${matchedCollegeStat.totalHours} total hrs)`,
+      `HIGHEST POINTS IN ${matchedCollegeStat.college.toUpperCase()} (${tiedTop.length} tied at ${maxPts} pts):`,
+      formatUserTable(tiedTop, ["id", "name", "role", "dept", "year", "points", "hours", "events", "email", "phone", "status"]),
+      "",
+      `ALL TOP VOLUNTEERS IN ${matchedCollegeStat.college.toUpperCase()}:`,
+      formatUserTable(sorted.slice(0, 15), ["id", "name", "role", "dept", "year", "points", "hours", "status"]),
+    ].join("\n");
+  }
+
+  // 3. Specific pattern matches for all 20 admin questions
+  if (/top\s*10.*student|student.*top\s*10/i.test(q)) {
+    return `TOP 10 STUDENTS BY POINTS:\n${formatUserTable(analytics.top10StudentsByPoints, ["id", "name", "college", "dept", "year", "points", "hours", "events"])}`;
+  }
+  if (/top\s*10.*alumni|alumni.*hours/i.test(q)) {
+    return `TOP 10 ALUMNI BY VOLUNTEERING HOURS:\n${formatUserTable(analytics.top10AlumniByHours, ["id", "name", "college", "dept", "hours", "points", "events", "status"])}`;
+  }
+  if (/highest points|max points|most points/i.test(q)) {
+    return `HIGHEST POINTS (${analytics.maxPointsUsers.length} tied record(s) at ${analytics.maxPointsUsers[0]?.points ?? 0} pts):\n${formatUserTable(analytics.maxPointsUsers, ["id", "name", "role", "college", "dept", "year", "points", "hours", "status"])}`;
+  }
+  if (/lowest points|min points|least points/i.test(q)) {
+    return `LOWEST POINTS (${analytics.minPointsUsers.length} tied record(s) at ${analytics.minPointsUsers[0]?.points ?? 0} pts):\n${formatUserTable(analytics.minPointsUsers.slice(0, 30), ["id", "name", "role", "college", "dept", "year", "points", "hours", "status"])}`;
+  }
+  if (/zero.*hour|0.*hour/i.test(q)) {
+    return `VOLUNTEERS WITH ZERO VOLUNTEERING HOURS (${analytics.zeroHoursUsers.length} total):\n${formatUserTable(analytics.zeroHoursUsers.slice(0, 40), ["id", "name", "role", "college", "dept", "year", "hours", "points", "status"])}`;
+  }
+  if (/not participated|no event|zero event/i.test(q)) {
+    return `STUDENTS WITH ZERO EVENT PARTICIPATION (${analytics.zeroEventStudents.length} total):\n${formatUserTable(analytics.zeroEventStudents.slice(0, 40), ["id", "name", "college", "dept", "year", "events", "points", "status"])}`;
+  }
+  if (/pending application/i.test(q)) {
+    if (!analytics.pendingApps.length) return "PENDING APPLICATIONS: 0 pending applications found.";
+    const header = "| Student | Maatram ID | Event | College | Status | Applied At |\n| --- | --- | --- | --- | --- | --- |";
+    const rows = analytics.pendingApps.slice(0, 35).map(
+      (a) => `| ${a.studentName || "N/A"} | ${a.applicationId || "N/A"} | ${a.eventTitle || "N/A"} | ${a.college || "N/A"} | ${a.status} | ${a.createdAt ? new Date(a.createdAt).toLocaleDateString("en-IN") : "N/A"} |`
+    );
+    return `PENDING APPLICATIONS (${analytics.pendingApps.length} total):\n${header}\n${rows.join("\n")}`;
+  }
+  if (/college.*highest|college-wise|college wise/i.test(q)) {
+    const header = "| Rank | College | Volunteers | Students | Alumni | Total Points | Total Hours |\n| --- | --- | --- | --- | --- | --- | --- |";
+    const rows = analytics.collegeStats.slice(0, 25).map(
+      (c, i) => `| ${i + 1} | ${c.college} | ${c.volunteers} | ${c.students} | ${c.alumni} | ${c.totalPoints} | ${c.totalHours} |`
+    );
+    return `COLLEGE-WISE VOLUNTEER & POINTS STATISTICS:\n${header}\n${rows.join("\n")}`;
+  }
+  if (/department/i.test(q)) {
+    const header = "| Department | Volunteers | Total Hours | Total Points | Events Joined |\n| --- | --- | --- | --- | --- |";
+    const rows = analytics.departmentStats.slice(0, 25).map(
+      (d) => `| ${d.department} | ${d.volunteers} | ${d.totalHours} | ${d.totalPoints} | ${d.eventsJoined} |`
+    );
+    return `DEPARTMENT-WISE VOLUNTEERING STATISTICS:\n${header}\n${rows.join("\n")}`;
+  }
+  if (/compare.*student.*alumni|student.*alumni/i.test(q)) {
+    const stuHrs = analytics.students.reduce((s, u) => s + u.totalHours, 0);
+    const stuPts = analytics.students.reduce((s, u) => s + u.points, 0);
+    const stuEv = analytics.students.reduce((s, u) => s + u.eventsJoined, 0);
+    const aluHrs = analytics.alumni.reduce((s, u) => s + u.totalHours, 0);
+    const aluPts = analytics.alumni.reduce((s, u) => s + u.points, 0);
+    const aluEv = analytics.alumni.reduce((s, u) => s + u.eventsJoined, 0);
+    return [
+      "| Group | Count | Total Hours | Total Points | Events Joined |",
+      "| --- | --- | --- | --- | --- |",
+      `| Students | ${analytics.students.length} | ${stuHrs} | ${stuPts} | ${stuEv} |`,
+      `| Alumni | ${analytics.alumni.length} | ${aluHrs} | ${aluPts} | ${aluEv} |`,
+    ].join("\n");
+  }
+  if (/currently active|active volunteer|activest|most active/i.test(q)) {
+    const sorted = [...analytics.activeVolunteers].sort(
+      (a, b) => (b.eventsJoined * 10 + b.completedEventsCount * 15 + b.streakDays * 2 + b.points * 0.1) -
+        (a.eventsJoined * 10 + a.completedEventsCount * 15 + a.streakDays * 2 + a.points * 0.1)
+    );
+    return `ACTIVE VOLUNTEERS (${analytics.activeVolunteers.length} active total, showing top 20):\n${formatUserTable(sorted.slice(0, 20), ["id", "name", "role", "college", "dept", "points", "hours", "events", "status"])}`;
+  }
+  if (/student details|all students/i.test(q)) {
+    return `STUDENT DETAILS (${analytics.students.length} total, showing top 30):\n${formatUserTable(analytics.students.slice(0, 30), ["id", "name", "college", "dept", "year", "points", "hours", "status"])}`;
+  }
+
+  return "";
+}
+
+function buildAggregatesSummary(snapshot, analytics) {
   return [
     `LIVE DATABASE OVERVIEW (as of ${snapshot.fetchedAt}):`,
-    `- Total Users: ${users.length} (Students: ${students.length}, Alumni: ${alumni.length}, Admins: ${admins.length})`,
-    `- Active Non-Admin Users: ${activeUsers.length} | Pending Approval: ${pendingApprovalUsers.length}`,
-    `- Total Events: ${events.length} | Total Applications: ${applications.length} (Pending: ${pendingApps.length})`,
-    `- Total Hour Logs: ${hourLogs.length} (Pending Verification: ${pendingHours.length}) | Total Certificates: ${certificates.length}`,
-    "",
-    "TOP 15 USERS BY POINTS:",
-    ...topByPoints.map(
-      (u, i) =>
-        `${i + 1}. ${u.fullName} (${u.applicationId}) | Role: ${u.role} | College: ${u.college || "N/A"} | Dept: ${u.department || "N/A"} | Points: ${u.points} | Hours: ${u.totalHours} | Events: ${u.eventsJoined} | Status: ${u.status}`
-    ),
-    "",
-    "TOP 15 USERS BY HOURS:",
-    ...topByHours.map(
-      (u, i) =>
-        `${i + 1}. ${u.fullName} (${u.applicationId}) | College: ${u.college || "N/A"} | Hours: ${u.totalHours} | Points: ${u.points}`
-    ),
-    "",
-    "MOST ACTIVE VOLUNTEERS (by events joined, completions, streak, points & recent activity):",
-    ...mostActive.map(
-      (u, i) =>
-        `${i + 1}. ${u.fullName} (${u.applicationId}) | College: ${u.college || "N/A"} | Events Joined: ${u.eventsJoined} | Completed: ${u.completedEventsCount} | Streak: ${u.streakDays}d | Hours: ${u.totalHours} | Points: ${u.points} | Last Active: ${u.lastActiveAt ? new Date(u.lastActiveAt).toLocaleDateString("en-IN") : "N/A"}`
-    ),
-    "",
-    "COLLEGE-WISE SUMMARY & HIGHEST SCORER PER COLLEGE:",
-    ...collegeSummaries,
+    `- Total Users: ${analytics.totalUsers} (Students: ${analytics.students.length}, Alumni: ${analytics.alumni.length}, Active Non-Admin: ${analytics.activeVolunteers.length}, Pending Approval: ${analytics.pendingUsers.length})`,
+    `- Total Volunteering Hours across all users: ${analytics.totalHoursSum} hrs | Total Points: ${analytics.totalPointsSum} pts`,
+    `- Total Events: ${analytics.events.length} | Applications: ${analytics.applications.length} (Pending: ${analytics.pendingApps.length}, Approved/Completed: ${analytics.approvedApps.length})`,
+    `- Hour Logs: ${analytics.hourLogs.length} | Certificates Issued: ${analytics.certificates.length}`,
+    `- Highest Points (all tied): ${analytics.maxPointsUsers.map((u) => `${u.fullName} (${u.applicationId}, ${u.college}, ${u.points} pts)`).join("; ") || "None"}`,
+    `- Lowest Points (all tied): ${analytics.minPointsUsers.slice(0, 10).map((u) => `${u.fullName} (${u.applicationId}, ${u.points} pts)`).join("; ") || "None"}`,
+    `- Most Completed Events (all tied): ${analytics.maxCompletedUsers.map((u) => `${u.fullName} (${u.applicationId}, ${u.completedEventsCount} completed)`).join("; ") || "None"}`,
+    `- Highest Event Participation (all tied): ${analytics.maxParticipationUsers.map((u) => `${u.fullName} (${u.eventsJoined} events)`).join("; ") || "None"}`,
+    `- Lowest Event Participation count: ${analytics.minParticipationUsers.length} user(s) at ${analytics.minParticipationUsers[0]?.eventsJoined ?? 0} events`,
+    `- Zero Volunteering Hours count: ${analytics.zeroHoursUsers.length} | Students with Zero Events: ${analytics.zeroEventStudents.length}`,
+    `- Academic Year Breakdown: ${analytics.yearStats.map(([y, c]) => `${y}: ${c}`).join(" | ") || "N/A"}`,
+    `- Top College by Volunteers: ${analytics.collegeStats[0] ? `${analytics.collegeStats[0].college} (${analytics.collegeStats[0].volunteers} volunteers, ${analytics.collegeStats[0].totalPoints} pts)` : "N/A"}`,
   ].join("\n");
 }
 
 function buildSearchableDbChunks(snapshot) {
   const chunks = [];
-
   for (const u of snapshot.users) {
     chunks.push({
       id: `user_${u.id}`,
       type: "User",
-      label: `User: ${u.fullName} (${u.applicationId || u.role})`,
-      text: [
-        `USER RECORD: Name=${u.fullName}`,
-        `MaatramID=${u.applicationId}`,
-        `Role=${u.role}`,
-        `Status=${u.status}`,
-        `Email=${u.email}`,
-        `Phone=${u.phone || "N/A"}`,
-        `College=${u.college || "N/A"}`,
-        `Department=${u.department || "N/A"}`,
-        `Year=${u.academicYear || "N/A"}`,
-        `Zone=${u.zone || "N/A"}`,
-        `Batch=${u.batch || "N/A"}`,
-        u.organization ? `Organization=${u.organization}` : "",
-        u.designation ? `Designation=${u.designation}` : "",
-        `Points=${u.points}`,
-        `TotalHours=${u.totalHours}`,
-        `EventsJoined=${u.eventsJoined}`,
-        `CompletedEvents=${u.completedEventsCount}`,
-        `StreakDays=${u.streakDays}`,
-        `Badges=${u.badgesEarned}`,
-        `Verification=${u.verificationStatus || "N/A"}`,
-        `LastActive=${u.lastActiveAt ? new Date(u.lastActiveAt).toISOString() : "N/A"}`,
-      ]
-        .filter(Boolean)
-        .join(" | "),
+      label: `${u.fullName} (${u.applicationId})`,
+      text: `USER: Name=${u.fullName} | ID=${u.applicationId} | Role=${u.role} | Status=${u.status} | Email=${u.email} | Phone=${u.phone || "N/A"} | College=${u.college} | Dept=${u.department} | Year=${u.academicYear} | Zone=${u.zone} | Points=${u.points} | Hours=${u.totalHours} | Events=${u.eventsJoined} | Completed=${u.completedEventsCount} | Streak=${u.streakDays}`,
       points: u.points,
     });
   }
-
   for (const e of snapshot.events) {
     chunks.push({
       id: `event_${e._id || e.id}`,
       type: "Event",
       label: `Event: ${e.title}`,
-      text: `EVENT RECORD: Title=${e.title} | Category=${e.category} | Mode=${e.mode} | Date=${e.date} | Time=${e.time} | Location=${e.location} | Hours=${e.durationHours} | Points=${e.points} | Needed=${e.volunteersNeeded} | SlotsAvailable=${e.slotsAvailable} | Status=${e.status || e.eventStatus} | Zone=${e.zone} | AssignedAlumni=${e.assignedAlumni || "None"} | FeedbackCount=${(e.feedbacks || []).length}`,
+      text: `EVENT: Title=${e.title} | Category=${e.category} | Mode=${e.mode} | Date=${e.date} | Location=${e.location} | Hours=${e.durationHours} | Points=${e.points} | Needed=${e.volunteersNeeded} | SlotsLeft=${e.slotsAvailable} | Status=${e.status || e.eventStatus} | Feedbacks=${(e.feedbacks || []).length}`,
     });
   }
-
-  for (const a of snapshot.applications.slice(0, 150)) {
-    chunks.push({
-      id: `app_${a._id || a.id}`,
-      type: "Application",
-      label: `Application: ${a.studentName} -> ${a.eventTitle}`,
-      text: `APPLICATION RECORD: Student=${a.studentName} (${a.applicationId || a.studentEmail}) | College=${a.college || "N/A"} | Event=${a.eventTitle} | Status=${a.status} | Attendance=${a.attendanceStatus || "N/A"} | HoursCredited=${a.hoursCredited || 0} | PointsAwarded=${a.pointsAwarded || 0}`,
-    });
-  }
-
-  for (const h of snapshot.hourLogs.slice(0, 120)) {
-    chunks.push({
-      id: `hour_${h._id || h.id}`,
-      type: "HourLog",
-      label: `HourLog: ${h.volunteerName} - ${h.eventTitle}`,
-      text: `HOUR LOG RECORD: Volunteer=${h.volunteerName} (${h.volunteerEmail}) | Event=${h.eventTitle} | School=${h.schoolName || "N/A"} | Location=${h.schoolLocation || "N/A"} | Date=${h.participationDate} | SubmittedHours=${h.submittedHours} | VerifiedHours=${h.verifiedHours} | PointsAwarded=${h.pointsAwarded} | Status=${h.verificationStatus} | TrackedSeconds=${h.trackedDurationSeconds || 0}`,
-    });
-  }
-
-  for (const c of snapshot.certificates.slice(0, 100)) {
-    chunks.push({
-      id: `cert_${c._id || c.id}`,
-      type: "Certificate",
-      label: `Certificate: ${c.studentName} - ${c.eventName}`,
-      text: `CERTIFICATE RECORD: CertificateID=${c.certificateId} | Student=${c.studentName} | Event=${c.eventName} | Hours=${c.verifiedHours} | Points=${c.pointsEarned}`,
-    });
-  }
-
   return chunks;
 }
 
-function retrieveRelevantDbChunks(query, chunks, topK = 28) {
-  const stop = new Set([
-    "the", "is", "are", "was", "were", "who", "what", "which", "when", "where", "how",
-    "give", "all", "details", "about", "from", "with", "for", "and", "in", "of", "to", "me",
-    "tell", "show", "list", "find", "please", "database", "data",
-  ]);
+function retrieveRelevantDbChunks(query, chunks, topK = 25) {
+  const stop = new Set(["the", "is", "are", "who", "what", "which", "how", "give", "all", "details", "about", "from", "with", "for", "and", "in", "of", "to", "show", "list"]);
   const tokens = String(query || "")
     .toLowerCase()
     .replace(/[^a-z0-9\s]/g, " ")
@@ -284,53 +405,47 @@ function retrieveRelevantDbChunks(query, chunks, topK = 28) {
     const lower = ch.text.toLowerCase();
     let score = 0;
     for (const t of tokens) {
-      if (lower.includes(t)) {
-        score += 3;
-        if (ch.label.toLowerCase().includes(t)) score += 2;
-      }
-    }
-    if (ch.type === "User" && typeof ch.points === "number" && score > 0) {
-      score += Math.min(2, ch.points / 1000);
+      if (lower.includes(t)) score += 3;
     }
     return { ...ch, score };
   });
-
-  scored.sort((a, b) => b.score - a.score);
+  scored.sort((a, b) => b.score - a.score || (b.points || 0) - (a.points || 0));
   const matched = scored.filter((s) => s.score > 0).slice(0, topK);
-  if (matched.length > 0) return matched;
-  return chunks.slice(0, Math.min(18, chunks.length));
+  return matched.length ? matched : chunks.slice(0, Math.min(20, chunks.length));
 }
 
 async function answerAdminDatabaseQuery({ query, conversationHistory = [], adminUser = null }) {
   const snapshot = await fetchLiveDatabaseSnapshot();
-  const aggregates = buildAggregatesSummary(snapshot);
-  const allChunks = buildSearchableDbChunks(snapshot);
-  const retrieved = retrieveRelevantDbChunks(query, allChunks, 30);
+  const analytics = computeDatabaseAnalytics(snapshot);
+  const aggregates = buildAggregatesSummary(snapshot, analytics);
+  const focusedContext = buildFocusedQueryAnswer(query, snapshot, analytics);
+  const chunks = buildSearchableDbChunks(snapshot);
+  const retrieved = retrieveRelevantDbChunks(query, chunks, 25);
 
-  const retrievedText = retrieved.map((c, idx) => `[${idx + 1}] ${c.text}`).join("\n");
   const sources = [
     {
-      label: `Live Database (${snapshot.users.length} users, ${snapshot.events.length} events, ${snapshot.hourLogs.length} hour logs)`,
+      label: `Live Database (${snapshot.users.length} users, ${snapshot.events.length} events, ${snapshot.applications.length} apps)`,
       source: "mongodb-realtime-rag",
       page: 1,
       score: 1,
     },
   ];
 
-  const systemPrompt = `You are the **Maatram Impact Hub Admin Database Intelligence Assistant**.
+  const systemPrompt = `You are the **Maatram Impact Hub Admin Database Intelligence AI**.
 Logged-in Admin: ${adminUser?.fullName || "Administrator"} (${adminUser?.email || ""})
 
-STRICT REAL-TIME DATABASE RULES:
-1. Answer the admin's question using ONLY the LIVE DATABASE AGGREGATES and RETRIEVED DATABASE RECORDS provided below.
-2. Never invent names, IDs, emails, colleges, points, hours, or counts. If something is not in the live data, state clearly that no matching record was found.
-3. When asked about users (e.g., highest points in a college, most active volunteers, specific student/alumni details), provide complete accurate details from the records: Full Name, Maatram ID, Email, Phone, College, Department, Role, Status, Points, Total Hours, Events Joined, and Streak.
-4. Present results cleanly with bullet points or numbered rankings.
+CRITICAL INSTRUCTIONS:
+1. Use ONLY the live database facts, aggregates, pre-filtered tables, and RAG records below. Never fabricate any value.
+2. When the admin asks for lists, rankings, comparisons, or structured tables (e.g. top 10, college-wise, department-wise, student details), ALWAYS output a clean **Markdown table** (\`| Col | ... |\`) with all requested columns.
+3. Always include ALL tied records for highest/lowest questions.
+4. Be concise, accurate, and complete.
 
-=== LIVE DATABASE AGGREGATES ===
+=== LIVE DATABASE OVERVIEW ===
 ${aggregates}
 
-=== RETRIEVED DATABASE RECORDS (RAG) ===
-${retrievedText}`;
+${focusedContext ? `=== EXACT QUERY-MATCHED LIVE RESULTS ===\n${focusedContext}\n` : ""}
+=== RETRIEVED RAG RECORDS ===
+${retrieved.map((r, i) => `[${i + 1}] ${r.text}`).join("\n")}`;
 
   const prompt = ChatPromptTemplate.fromMessages([
     ["system", systemPrompt],
@@ -345,10 +460,7 @@ ${retrievedText}`;
     if (!llm) break;
     try {
       const chain = prompt.pipe(llm).pipe(new StringOutputParser());
-      const text = await chain.invoke({
-        history: historyMessages,
-        question: query,
-      });
+      const text = await chain.invoke({ history: historyMessages, question: query });
       if (text && text.trim()) {
         return { text: text.trim(), sources, mode: "admin-db-rag" };
       }
@@ -357,45 +469,8 @@ ${retrievedText}`;
     }
   }
 
-  // Smart deterministic fallback if Groq key is unavailable/expired/rate-limited
-  const qLower = String(query || "").toLowerCase();
-  const isActiveQuery = /active|activest|streak|events joined|recent/i.test(qLower);
-  const isPointsQuery = /highest|top|point|score|rank|leader/i.test(qLower);
-
-  // Filter users if query mentions a college or keyword
-  const matchingUsers = snapshot.users.filter((u) => {
-    if (u.role === "admin") return false;
-    const hay = `${u.fullName} ${u.applicationId} ${u.college} ${u.department} ${u.zone} ${u.email}`.toLowerCase();
-    return qLower
-      .replace(/[^a-z0-9\s]/g, " ")
-      .split(/\s+/)
-      .filter((w) => w.length >= 3 && !["who", "the", "are", "is", "highest", "points", "active", "activest", "most", "give", "all", "details", "about", "user", "users", "from", "with", "for"].includes(w))
-      .some((w) => hay.includes(w));
-  });
-
-  if (matchingUsers.length > 0 && (isPointsQuery || isActiveQuery)) {
-    const sorted = [...matchingUsers].sort((a, b) =>
-      isActiveQuery
-        ? (b.eventsJoined * 10 + b.completedEventsCount * 15 + b.streakDays * 2 + b.points * 0.1) -
-          (a.eventsJoined * 10 + a.completedEventsCount * 15 + a.streakDays * 2 + a.points * 0.1)
-        : b.points - a.points
-    );
-    return {
-      text: [
-        `Matching Real-Time Database Users (${sorted.length} found):`,
-        "",
-        ...sorted.slice(0, 10).map(
-          (u, idx) =>
-            `${idx + 1}. **${u.fullName}** (${u.applicationId}) — ${u.points} pts | ${u.totalHours} hrs | Events: ${u.eventsJoined} | College: ${u.college || "N/A"} | Dept: ${u.department || "N/A"} | Email: ${u.email} | Phone: ${u.phone || "N/A"} | Status: ${u.status}`
-        ),
-      ].join("\n"),
-      sources,
-      mode: "admin-db-rag-fallback",
-    };
-  }
-
   return {
-    text: `${aggregates}\n\nMATCHING RECORDS:\n${retrieved.slice(0, 12).map((r) => `• ${r.text}`).join("\n")}`,
+    text: focusedContext ? `${focusedContext}\n\n**Database Totals:** ${analytics.nonAdminCount} volunteers · ${analytics.totalHoursSum} hrs · ${analytics.totalPointsSum} pts` : aggregates,
     sources,
     mode: "admin-db-rag-fallback",
   };

@@ -24,6 +24,64 @@ const USER_AVATAR = (
   </div>
 );
 
+function renderInlineBold(text) {
+  const parts = String(text || "").split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, idx) =>
+    part.startsWith("**") && part.endsWith("**")
+      ? <strong key={idx}>{part.slice(2, -2)}</strong>
+      : <React.Fragment key={idx}>{part}</React.Fragment>
+  );
+}
+
+function RichMessageContent({ content }) {
+  const lines = String(content || "").split(/\r?\n/);
+  const blocks = [];
+  let i = 0;
+
+  while (i < lines.length) {
+    const line = lines[i];
+    // Detect Markdown table block
+    if (line.trim().startsWith("|") && i + 1 < lines.length && /^\s*\|[\s\-:|]+\|\s*$/.test(lines[i + 1])) {
+      const headerCells = line.trim().replace(/^\|+|\|+$/g, "").split("|").map((c) => c.trim());
+      i += 2; // skip header and separator
+      const bodyRows = [];
+      while (i < lines.length && lines[i].trim().startsWith("|")) {
+        const rowCells = lines[i].trim().replace(/^\|+|\|+$/g, "").split("|").map((c) => c.trim());
+        bodyRows.push(rowCells);
+        i++;
+      }
+      blocks.push(
+        <div key={`tbl_${i}`} className="mchat-table-wrap">
+          <table className="mchat-table">
+            <thead>
+              <tr>{headerCells.map((h, ci) => <th key={ci}>{h}</th>)}</tr>
+            </thead>
+            <tbody>
+              {bodyRows.map((row, ri) => (
+                <tr key={ri}>
+                  {headerCells.map((_, ci) => (
+                    <td key={ci}>{renderInlineBold(row[ci] ?? "")}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+      continue;
+    }
+
+    blocks.push(
+      <div key={`ln_${i}`} style={{ minHeight: line.trim() === "" ? 6 : "auto" }}>
+        {renderInlineBold(line)}
+      </div>
+    );
+    i++;
+  }
+
+  return <>{blocks}</>;
+}
+
 function formatTime(ts) {
   return new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
@@ -239,7 +297,9 @@ export default function MaatramChatbot() {
               <div key={msg.id} className={`mchat-msg ${msg.role}`}>
                 {msg.role === "bot" ? BOT_AVATAR : USER_AVATAR}
                 <div className="mchat-bubble-wrap">
-                  <div className="mchat-bubble">{msg.content}</div>
+                  <div className="mchat-bubble">
+                    <RichMessageContent content={msg.content} />
+                  </div>
                   {msg.sources && msg.sources.length > 0 && (
                     <div className="mchat-sources">
                       {msg.sources.map((s, i) => (
