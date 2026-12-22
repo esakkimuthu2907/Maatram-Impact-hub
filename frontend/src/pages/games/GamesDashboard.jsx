@@ -12,6 +12,8 @@ import {
   Star,
   ChevronDown,
   ChevronUp,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { gamesAPI } from "../../api/gamesAPI";
 import "./GamesDashboard.css";
@@ -73,7 +75,8 @@ function WendIcon() {
 export default function GamesDashboard() {
   const [dailyData, setDailyData] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [showBadgesList, setShowBadgesList] = useState(false);
+  const [showBadgesList, setShowBadgesList] = useState(true);
+  const [badgePage, setBadgePage] = useState(0);
   const [pushReminders, setPushReminders] = useState(true);
   const menuRef = useRef(null);
 
@@ -293,21 +296,49 @@ export default function GamesDashboard() {
           </h2>
         </div>
 
+        <div className="streak-callout-bubble">
+          <p className="callout-text">
+            {streak.currentStreak > 0
+              ? "You won back your streak!"
+              : "Win a puzzle today to start your streak!"}
+          </p>
+          <svg
+            className="callout-flame-svg"
+            viewBox="0 0 36 42"
+            width="32"
+            height="36"
+            aria-hidden="true"
+          >
+            <path
+              d="M19.5 2C19.5 2 29 10.5 29 21.5C29 28.9558 23.6274 35 17 35C10.3726 35 5 28.9558 5 21.5C5 16.5 7.5 12 10.5 9C10.5 9 10 14.5 13 16.5C13 16.5 12 8.5 19.5 2Z"
+              fill="#F59E0B"
+            />
+            <path
+              d="M17.5 16C17.5 16 22.5 20.2 22.5 25.5C22.5 29.0899 19.8137 32 16.5 32C13.1863 32 10.5 29.0899 10.5 25.5C10.5 22.8 11.8 20.5 13.5 19C13.5 19 13.3 21.8 15 22.8C15 22.8 14.4 19 17.5 16Z"
+              fill="#FCD34D"
+            />
+          </svg>
+        </div>
+
         <div className="week-nodes-row">
           <div className="week-nodes-line"></div>
           {weekNodes.map((node, idx) => {
-            const isGift = node.isGift || idx === 6;
+            const isHighlighted =
+              idx === 0 && streak.currentStreak > 0
+                ? true
+                : node.completed && idx > 0;
             return (
               <div key={idx} className="week-node-col">
                 <span className="week-node-day">{node.dayLetter}</span>
                 <div
-                  className={`week-node-circle ${node.completed ? "completed" : ""} ${isGift ? "gift-node" : ""
-                    } ${node.completed && isGift ? "unlocked" : ""}`}
+                  className={`week-node-circle ${
+                    isHighlighted ? "completed" : ""
+                  }`}
                 >
-                  {isGift ? (
-                    "🎁"
+                  {idx === 0 && streak.currentStreak > 0 ? (
+                    streak.currentStreak
                   ) : node.completed ? (
-                    <Check size={20} strokeWidth={3} />
+                    <Check size={18} strokeWidth={3} />
                   ) : (
                     ""
                   )}
@@ -317,41 +348,182 @@ export default function GamesDashboard() {
           })}
         </div>
 
-        <div className="streak-callout-bubble">
-          <div className="callout-gift-img">🎁</div>
-          <p className="callout-text">
-            Unlock a bonus Zip puzzle after 7 wins in a row! Keep your streak burning daily.
-          </p>
-        </div>
-      </div>
+        <div className="streak-section-divider" />
 
-      {/* ─── Badges + Stay tuned (bottom of page) ─── */}
-      <div className="bottom-panel-card">
+        {/* ─── Badges Section ─── */}
         <div
           className="badges-collapsible-row"
           onClick={() => setShowBadgesList((s) => !s)}
         >
           <div className="badges-row-left">Badges</div>
           <div className="badges-row-stars">
-            <Star size={18} fill="#E2E8F0" color="#94A3B8" />
-            <Star size={18} fill="#E2E8F0" color="#94A3B8" />
-            <Trophy size={18} color="#94A3B8" />
-            {showBadgesList ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+            {showBadgesList ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
           </div>
         </div>
 
         {showBadgesList && (
-          <div className="badges-expanded">
-            <div className="badges-expanded-list">
-              <span>🚀 First Step</span> • <span>🔥 3-Day Flame</span> •{" "}
-              <span>⚡ Speed Zipper</span> • <span>🏆 Dual Champion</span>
+          <div className="badges-carousel-wrap">
+            <div className="badges-grid-row">
+              {[
+                {
+                  days: "3 days",
+                  name: "Star",
+                  unlocked: Math.max(streak.currentStreak, streak.longestStreak) >= 3,
+                  icon: "star",
+                },
+                {
+                  days: "5 days",
+                  name: "Superstar",
+                  unlocked: Math.max(streak.currentStreak, streak.longestStreak) >= 5,
+                  icon: "superstar",
+                },
+                {
+                  days: "7 days",
+                  name: "Champion",
+                  unlocked: Math.max(streak.currentStreak, streak.longestStreak) >= 7,
+                  icon: "champion",
+                },
+                {
+                  days: "31 days",
+                  name: "Icon",
+                  unlocked: Math.max(streak.currentStreak, streak.longestStreak) >= 31,
+                  icon: "icon",
+                },
+              ].map((b, i) => (
+                <div
+                  key={b.name}
+                  className={`badge-milestone-item ${
+                    badgePage === i ? "active-dot" : ""
+                  }`}
+                >
+                  <div className="badge-milestone-icon">
+                    {b.icon === "star" && (
+                      <svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true">
+                        <polygon
+                          points="24,4 30,17 44,19 34,29 36,43 24,36 12,43 14,29 4,19 18,17"
+                          fill={b.unlocked ? "#F5B800" : "#D1D5DB"}
+                          stroke={b.unlocked ? "#D97706" : "#9CA3AF"}
+                          strokeWidth="1.5"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    )}
+                    {b.icon === "superstar" && (
+                      <svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true">
+                        <polygon
+                          points="24,4 30,17 44,19 34,29 36,43 24,36 12,43 14,29 4,19 18,17"
+                          fill="none"
+                          stroke={b.unlocked ? "#F59E0B" : "#B8BEC6"}
+                          strokeWidth="2.5"
+                          strokeLinejoin="round"
+                        />
+                        <polygon
+                          points="24,13 27.5,20.5 35.5,21.7 29.8,27.3 31.1,35.2 24,31.5 16.9,35.2 18.2,27.3 12.5,21.7 20.5,20.5"
+                          fill={b.unlocked ? "#FCD34D" : "#E2E6EB"}
+                        />
+                      </svg>
+                    )}
+                    {b.icon === "champion" && (
+                      <svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true">
+                        <path
+                          d="M14 10H34V22C34 27.5 29.5 32 24 32C18.5 32 14 27.5 14 22V10Z"
+                          fill={b.unlocked ? "#F59E0B" : "#D1D5DB"}
+                        />
+                        <path
+                          d="M14 13H9C9 19 11 22 14 22M34 13H39C39 19 37 22 34 22"
+                          fill="none"
+                          stroke={b.unlocked ? "#D97706" : "#B8BEC6"}
+                          strokeWidth="2.5"
+                        />
+                        <rect
+                          x="21"
+                          y="32"
+                          width="6"
+                          height="6"
+                          fill={b.unlocked ? "#D97706" : "#B8BEC6"}
+                        />
+                        <rect
+                          x="16"
+                          y="38"
+                          width="16"
+                          height="4"
+                          rx="1.5"
+                          fill={b.unlocked ? "#B45309" : "#9CA3AF"}
+                        />
+                        <polygon
+                          points="24,15 25.8,19 30,19.5 27,22.4 27.7,26.5 24,24.5 20.3,26.5 21,22.4 18,19.5 22.2,19"
+                          fill="#FFFFFF"
+                        />
+                      </svg>
+                    )}
+                    {b.icon === "icon" && (
+                      <svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true">
+                        <rect
+                          x="14"
+                          y="6"
+                          width="20"
+                          height="14"
+                          rx="2"
+                          fill={b.unlocked ? "#F59E0B" : "#D1D5DB"}
+                        />
+                        <circle
+                          cx="24"
+                          cy="29"
+                          r="12"
+                          fill={b.unlocked ? "#FBBF24" : "#E2E6EB"}
+                          stroke={b.unlocked ? "#D97706" : "#B8BEC6"}
+                          strokeWidth="2"
+                        />
+                        <polygon
+                          points="24,22 26,26.5 31,27 27.3,30.2 28.4,35 24,32.5 19.6,35 20.7,30.2 17,27 22,26.5"
+                          fill="#FFFFFF"
+                        />
+                      </svg>
+                    )}
+                  </div>
+                  <div className="badge-milestone-days">{b.days}</div>
+                  <div className="badge-milestone-name">{b.name}</div>
+                </div>
+              ))}
             </div>
-            <Link to="/games/badges" className="badges-view-all">
-              View All Badges →
-            </Link>
+
+            <div className="badges-pagination-bar">
+              <div className="badges-dots">
+                {[0, 1, 2, 3].map((dot) => (
+                  <button
+                    key={dot}
+                    type="button"
+                    className={`badges-dot ${badgePage === dot ? "active" : ""}`}
+                    onClick={() => setBadgePage(dot)}
+                    aria-label={`Badge page ${dot + 1}`}
+                  />
+                ))}
+              </div>
+              <div className="badges-arrows">
+                <button
+                  type="button"
+                  className="badges-arrow-btn"
+                  onClick={() => setBadgePage((p) => (p > 0 ? p - 1 : 0))}
+                  aria-label="Previous badges"
+                >
+                  <ChevronLeft size={18} />
+                </button>
+                <button
+                  type="button"
+                  className="badges-arrow-btn"
+                  onClick={() => setBadgePage((p) => (p < 3 ? p + 1 : 3))}
+                  aria-label="Next badges"
+                >
+                  <ChevronRight size={18} />
+                </button>
+              </div>
+            </div>
           </div>
         )}
 
+        <div className="streak-section-divider" />
+
+        {/* ─── Stay tuned ─── */}
         <div className="stay-tuned-row">
           <div>
             <h4 className="stay-tuned-title">Stay tuned</h4>

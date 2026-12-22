@@ -522,9 +522,9 @@
 }
 
 .mc2-btn-connected {
-  background: #F0FDF4;
-  color: #15803D;
-  border: 1.5px solid #86EFAC;
+  background: #1D9A6C;
+  color: #FFFFFF;
+  border: 1.5px solid #1D9A6C;
 }
 
 .mc2-btn-connected:disabled {
