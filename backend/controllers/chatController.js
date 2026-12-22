@@ -39,6 +39,23 @@ const sendMessage = async (req, res) => {
       } catch (_) {}
     }
 
+    // Admin-only Real-Time Database RAG + Groq AI
+    if (req.user && String(req.user.role || "").toLowerCase() === "admin") {
+      const adminDbRag = require("../services/rag/adminDbRag");
+      const dbResult = await adminDbRag.answerAdminDatabaseQuery({
+        query: message,
+        conversationHistory,
+        adminUser: req.user,
+      });
+      return res.json({
+        success: true,
+        reply: dbResult.text,
+        sources: dbResult.sources || [],
+        mode: dbResult.mode || "admin-db-rag",
+        timestamp: new Date().toISOString(),
+      });
+    }
+
     // Retrieve relevant chunks from Vector RAG index (contextualized for follow-ups)
     const ragService = getRagService();
     const relevantChunks = await ragService.retrieveRelevantChunks(message, 5, conversationHistory);

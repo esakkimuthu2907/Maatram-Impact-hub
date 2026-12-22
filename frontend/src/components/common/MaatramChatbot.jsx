@@ -28,6 +28,14 @@ function formatTime(ts) {
   return new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
+const ADMIN_QUICK_ACTIONS = [
+  { label: "Highest in Velammal", icon: "🏆", q: "Who has the highest points in Velammal? Give full details." },
+  { label: "Most Active Users", icon: "🔥", q: "Who are the most active volunteers in the database right now? Give full details." },
+  { label: "Database Overview", icon: "📊", q: "Give a complete summary of users, events, applications, and hour logs in the database." },
+  { label: "Pending Approvals", icon: "⏳", q: "List all users and applications currently pending approval." },
+  { label: "Recent Hour Logs", icon: "⏱️", q: "Show recent volunteering hour submissions and their verification status." },
+];
+
 const WELCOME_MSG = {
   id: "welcome",
   role: "bot",
@@ -37,13 +45,23 @@ const WELCOME_MSG = {
   sources: [],
 };
 
+const ADMIN_WELCOME_MSG = {
+  id: "welcome-admin",
+  role: "bot",
+  content:
+    "Hi Admin! I'm connected to your **real-time Maatram database** via RAG + Groq AI. Ask me anything about students, alumni, points, hours, colleges (e.g. Velammal), active volunteers, events, or applications.",
+  timestamp: new Date().toISOString(),
+  sources: [],
+};
+
 export default function MaatramChatbot() {
   const { user, isAuthenticated } = useApp();
   const userRole = (user?.role || "").toLowerCase();
-  const isHiddenRole = userRole === "admin" || userRole === "administrator" || userRole === "alumni";
+  const isAdmin = userRole === "admin" || userRole === "administrator";
+  const isHiddenRole = userRole === "alumni";
 
   const [open, setOpen] = useState(false);
-  const [messages, setMessages] = useState([WELCOME_MSG]);
+  const [messages, setMessages] = useState([isAdmin ? ADMIN_WELCOME_MSG : WELCOME_MSG]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [maatramId, setMaatramId] = useState("");
@@ -160,8 +178,14 @@ export default function MaatramChatbot() {
     }
   };
 
+  useEffect(() => {
+    if (isAdmin) {
+      setMessages((prev) => (prev.length === 1 && prev[0].id === "welcome" ? [ADMIN_WELCOME_MSG] : prev));
+    }
+  }, [isAdmin]);
+
   const clearChat = () => {
-    setMessages([WELCOME_MSG]);
+    setMessages([isAdmin ? ADMIN_WELCOME_MSG : WELCOME_MSG]);
     setMaatramId(user?.applicationId || "");
     setIdPromptDone(!!user?.applicationId);
     setShowIdPrompt(!isAuthenticated && !user?.applicationId);
@@ -193,8 +217,8 @@ export default function MaatramChatbot() {
             </div>
             <div className="mchat-header-divider" />
             <div className="mchat-header-info">
-              <div className="mchat-header-title">Maatram AI Assistant</div>
-              <div className="mchat-header-sub">Ask • Learn • Get Inspired</div>
+              <div className="mchat-header-title">{isAdmin ? "Admin Database AI" : "Maatram AI Assistant"}</div>
+              <div className="mchat-header-sub">{isAdmin ? "Live MongoDB RAG • Groq AI" : "Ask • Learn • Get Inspired"}</div>
             </div>
             <div className="mchat-header-status">
               <span className="mchat-status-dot" />
@@ -264,7 +288,7 @@ export default function MaatramChatbot() {
 
           {/* Quick Action Chips */}
           <div className="mchat-quick-actions">
-            {QUICK_ACTIONS.map((qa) => (
+            {(isAdmin ? ADMIN_QUICK_ACTIONS : QUICK_ACTIONS).map((qa) => (
               <button
                 key={qa.label}
                 className="mchat-chip"
