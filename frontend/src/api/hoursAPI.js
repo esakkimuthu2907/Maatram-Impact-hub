@@ -2,6 +2,8 @@
 import { api } from "./index";
 
 export const hoursAPI = {
+  saveDraft: (data) => api.post("/hours/draft", data),
+  capturePhoto: (id, data) => api.post(`/hours/${id}/capture`, data),
   submit: (data) => api.post("/hours/submit", data),
   getMy: () => api.get("/hours/my"),
   getAll: (params = {}) => {

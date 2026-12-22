@@ -2641,10 +2641,258 @@ const Storage = {
     return cert || null;
   },
 
-  // HOURS VERIFICATION
+  // HOURS VERIFICATION & GPS SCHOOL VISIT TRACKING
+  async saveHourLogDraft(data, user) {
+    const vId = (user._id || user.id || "").toString();
+    const schoolName = (data.schoolName || "").trim();
+    const participationDate = data.date || data.participationDate || new Date().toISOString().split("T")[0];
+    const eventCategory = data.category || data.eventCategory || "School Visits";
+    const eventTitle = (data.eventTitle || schoolName || eventCategory).trim();
+    const draftId = (data.draftId || data.id || data._id || "").toString();
+
+    if (!eventTitle) {
+      throw new Error("Event name is required to save draft.");
+    }
+
+    const fields = {
+      volunteerId: vId,
+      volunteerName: user.fullName || "Volunteer",
+      volunteerEmail: user.email || "",
+      volunteerRole: user.role || "student",
+      college: user.college || "",
+      department: user.department || "",
+      eventId: data.eventId || null,
+      eventTitle,
+      eventCategory,
+      participationDate,
+      timeline: (data.timeline || "09:00 AM - 01:00 PM").trim(),
+      schoolName,
+      schoolLocation: (data.schoolLocation || data.location || "").trim(),
+      schoolContact: (data.schoolContact || data.contactNumber || "").trim(),
+      evidenceRemarks: (data.evidenceRemarks || data.remarks || "").trim(),
+    };
+
+    if (getIsConnected()) {
+      let doc = null;
+      if (draftId && mongoose.isValidObjectId(draftId)) {
+        doc = await HourLog.findOne({ _id: draftId, volunteerId: vId });
+      }
+      if (doc) {
+        Object.assign(doc, fields);
+        if (Number(data.submittedHours) > 0 && !doc.trackedHours) {
+          doc.submittedHours = Number(data.submittedHours);
+        }
+        await doc.save();
+        return { ...doc.toObject(), id: doc._id.toString() };
+      }
+      const created = await HourLog.create({
+        ...fields,
+        submittedHours: Number(data.submittedHours) || 0,
+        verificationStatus: "Draft",
+      });
+      return { ...created.toObject(), id: created._id.toString() };
+    }
+
+    const db = readDB();
+    if (!Array.isArray(db.hourLogs)) db.hourLogs = [];
+    const idx = draftId
+      ? db.hourLogs.findIndex((l) => (l.id || l._id || "").toString() === draftId && (l.volunteerId || "").toString() === vId)
+      : -1;
+    if (idx !== -1) {
+      db.hourLogs[idx] = { ...db.hourLogs[idx], ...fields, updatedAt: new Date().toISOString() };
+      writeDB(db);
+      return db.hourLogs[idx];
+    }
+    const logId = "hl_" + Date.now();
+    const newLog = {
+      id: logId,
+      _id: logId,
+      ...fields,
+      submittedHours: Number(data.submittedHours) || 0,
+      verifiedHours: 0,
+      pointsAwarded: 0,
+      startPhoto: null,
+      midPhoto: null,
+      endPhoto: null,
+      schoolInfoPhoto: null,
+      activityPhoto: null,
+      otherPhoto: null,
+      timerStartedAt: null,
+      timerEndedAt: null,
+      trackedDurationSeconds: 0,
+      trackedHours: 0,
+      verificationStatus: "Draft",
+      createdAt: new Date().toISOString(),
+    };
+    db.hourLogs.unshift(newLog);
+    writeDB(db);
+    return newLog;
+  },
+
+  async captureHourLogPhoto(id, payload, user) {
+    const vId = (user._id || user.id || "").toString();
+    const stage = (payload?.stage || "").toLowerCase();
+    const validStages = ["start", "mid", "end", "school_info", "activity", "other"];
+    if (!validStages.includes(stage)) {
+      throw new Error("Invalid photo capture stage.");
+    }
+    if (!payload?.imageData) {
+      throw new Error("Captured camera photo is required.");
+    }
+    if (payload.lat === undefined || payload.lat === null || payload.lng === undefined || payload.lng === null) {
+      throw new Error("GPS location is required for camera capture.");
+    }
+
+    const now = new Date();
+    const photoObj = {
+      imageData: payload.imageData,
+      lat: Number(payload.lat),
+      lng: Number(payload.lng),
+      accuracy: payload.accuracy != null ? Number(payload.accuracy) : null,
+      addressLabel: payload.addressLabel || `${Number(payload.lat).toFixed(5)}, ${Number(payload.lng).toFixed(5)}`,
+      capturedAt: now,
+    };
+
+    const applyStageUpdate = (doc) => {
+      if (stage === "mid" && !doc.startPhoto?.imageData) {
+        throw new Error("Please capture 1. School Entrance (with GPS) photo first.");
+      }
+      if (stage === "end" && (!doc.startPhoto?.imageData || !doc.midPhoto?.imageData)) {
+        throw new Error("Please capture School Entrance and Mid Guidance photos before End Time photo.");
+      }
+
+      if (stage === "start") {
+        doc.startPhoto = photoObj;
+        if (!doc.timerStartedAt) doc.timerStartedAt = now;
+        if (doc.verificationStatus === "Draft") doc.verificationStatus = "In Progress";
+      } else if (stage === "mid") {
+        doc.midPhoto = photoObj;
+        if (doc.verificationStatus === "Draft") doc.verificationStatus = "In Progress";
+      } else if (stage === "end") {
+        doc.endPhoto = photoObj;
+        const startMs = doc.timerStartedAt ? new Date(doc.timerStartedAt).getTime() : now.getTime();
+        doc.timerEndedAt = now;
+        const secs = Math.max(1, Math.round((now.getTime() - startMs) / 1000));
+        const hrs = Number((secs / 3600).toFixed(2));
+        doc.trackedDurationSeconds = secs;
+        doc.trackedHours = hrs;
+        doc.submittedHours = Math.max(0.25, hrs);
+      } else if (stage === "school_info") {
+        doc.schoolInfoPhoto = photoObj;
+      } else if (stage === "activity") {
+        doc.activityPhoto = photoObj;
+      } else if (stage === "other") {
+        doc.otherPhoto = photoObj;
+      }
+    };
+
+    if (getIsConnected() && mongoose.isValidObjectId(id)) {
+      const doc = await HourLog.findOne({ _id: id, volunteerId: vId });
+      if (!doc) throw new Error("Visit draft not found.");
+      applyStageUpdate(doc);
+      await doc.save();
+      return { ...doc.toObject(), id: doc._id.toString() };
+    }
+
+    const db = readDB();
+    const idx = (db.hourLogs || []).findIndex(
+      (l) => (l.id || l._id || "").toString() === id.toString() && (l.volunteerId || "").toString() === vId
+    );
+    if (idx === -1) throw new Error("Visit draft not found.");
+    applyStageUpdate(db.hourLogs[idx]);
+    writeDB(db);
+    return db.hourLogs[idx];
+  },
+
   async submitHourLog(data, user) {
+    const vId = (user._id || user.id || "").toString();
+    const draftId = (data.draftId || data.id || data._id || "").toString();
+
+    if (draftId) {
+      if (getIsConnected() && mongoose.isValidObjectId(draftId)) {
+        const existing = await HourLog.findOne({ _id: draftId, volunteerId: vId });
+        if (!existing) throw new Error("Visit draft not found.");
+        if (!existing.startPhoto?.imageData || !existing.midPhoto?.imageData || !existing.endPhoto?.imageData) {
+          throw new Error("School Entrance, Mid Guidance, and End Time GPS photos are required before submitting.");
+        }
+        existing.schoolName = (data.schoolName || existing.schoolName || "").trim();
+        existing.schoolLocation = (data.schoolLocation || existing.schoolLocation || "").trim();
+        existing.schoolContact = (data.schoolContact || existing.schoolContact || "").trim();
+        existing.timeline = (data.timeline || existing.timeline || "09:00 AM - 01:00 PM").trim();
+        existing.eventTitle = (data.eventTitle || existing.eventTitle || existing.schoolName).trim();
+        existing.evidenceRemarks = (data.evidenceRemarks ?? existing.evidenceRemarks ?? "").trim();
+        existing.participationDate = data.date || existing.participationDate;
+        existing.eventCategory = data.category || existing.eventCategory;
+        existing.verificationStatus = "Pending";
+        if (!existing.timerEndedAt) {
+          const endNow = new Date();
+          const startMs = existing.timerStartedAt ? new Date(existing.timerStartedAt).getTime() : endNow.getTime();
+          existing.timerEndedAt = endNow;
+          existing.trackedDurationSeconds = Math.max(1, Math.round((endNow.getTime() - startMs) / 1000));
+          existing.trackedHours = Number((existing.trackedDurationSeconds / 3600).toFixed(2));
+        }
+        existing.submittedHours = Math.max(0.25, existing.trackedHours || Number(data.submittedHours) || 1);
+        await existing.save();
+        const out = { ...existing.toObject(), id: existing._id.toString() };
+        await this.createNotification({
+          userId: "admin",
+          type: "hours",
+          title: "New School Visit & GPS Hours Submitted",
+          message: `${user.fullName || "Volunteer"} submitted "${out.eventTitle}" with GPS camera evidence awaiting verification.`,
+          link: "/admin/events",
+        });
+        return out;
+      }
+
+      const db = readDB();
+      const idx = (db.hourLogs || []).findIndex(
+        (l) => (l.id || l._id || "").toString() === draftId && (l.volunteerId || "").toString() === vId
+      );
+      if (idx === -1) throw new Error("Visit draft not found.");
+      const log = db.hourLogs[idx];
+      if (!log.startPhoto?.imageData || !log.midPhoto?.imageData || !log.endPhoto?.imageData) {
+        throw new Error("School Entrance, Mid Guidance, and End Time GPS photos are required before submitting.");
+      }
+      log.schoolName = (data.schoolName || log.schoolName || "").trim();
+      log.schoolLocation = (data.schoolLocation || log.schoolLocation || "").trim();
+      log.schoolContact = (data.schoolContact || log.schoolContact || "").trim();
+      log.timeline = (data.timeline || log.timeline || "09:00 AM - 01:00 PM").trim();
+      log.eventTitle = (data.eventTitle || log.eventTitle || log.schoolName).trim();
+      log.evidenceRemarks = (data.evidenceRemarks ?? log.evidenceRemarks ?? "").trim();
+      log.verificationStatus = "Pending";
+      writeDB(db);
+      await this.createNotification({
+        userId: "admin",
+        type: "hours",
+        title: "New School Visit & GPS Hours Submitted",
+        message: `${user.fullName || "Volunteer"} submitted "${log.eventTitle}" with GPS camera evidence awaiting verification.`,
+        link: "/admin/events",
+      });
+      return log;
+    }
+
     if (!data.eventTitle || !data.submittedHours) {
       throw new Error("Event title and submitted hours are required.");
+    }
+
+    if (getIsConnected()) {
+      const created = await HourLog.create({
+        volunteerId: vId,
+        volunteerName: user.fullName || "Volunteer",
+        volunteerEmail: user.email || "",
+        volunteerRole: user.role || "student",
+        college: user.college || "",
+        department: user.department || "",
+        eventId: data.eventId || null,
+        eventTitle: data.eventTitle,
+        eventCategory: data.category || "School Visits",
+        participationDate: data.date || new Date().toISOString().split("T")[0],
+        submittedHours: Number(data.submittedHours) || 4,
+        evidenceRemarks: data.evidenceRemarks || data.remarks || "",
+        evidenceUrl: data.evidencePhoto || data.evidenceUrl || "",
+        verificationStatus: "Pending",
+      });
+      return { ...created.toObject(), id: created._id.toString() };
     }
 
     const db = readDB();
@@ -2653,7 +2901,7 @@ const Storage = {
     const newLog = {
       id: logId,
       _id: logId,
-      volunteerId: (user._id || user.id || "").toString(),
+      volunteerId: vId,
       volunteerName: user.fullName || "Volunteer",
       volunteerEmail: user.email || "",
       volunteerRole: user.role || "student",
@@ -2687,27 +2935,56 @@ const Storage = {
   },
 
   async getAllHourLogs(filters = {}) {
+    if (getIsConnected()) {
+      const q = {};
+      if (filters.status && filters.status !== "All") {
+        q.verificationStatus = filters.status;
+      } else {
+        q.verificationStatus = { $ne: "Draft" };
+      }
+      if (filters.search) {
+        const re = new RegExp(filters.search.trim(), "i");
+        q.$or = [{ volunteerName: re }, { eventTitle: re }, { schoolName: re }];
+      }
+      const docs = await HourLog.find(q).sort({ createdAt: -1 }).lean();
+      return docs.map((d) => ({ ...d, id: d._id.toString() }));
+    }
+
     const db = readDB();
     let logs = Array.isArray(db.hourLogs) ? db.hourLogs : [];
     if (filters.status && filters.status !== "All") {
       logs = logs.filter((l) => l.verificationStatus === filters.status);
+    } else {
+      logs = logs.filter((l) => l.verificationStatus !== "Draft");
     }
     if (filters.search) {
       const q = filters.search.toLowerCase().trim();
       logs = logs.filter(
-        (l) => (l.volunteerName || "").toLowerCase().includes(q) || (l.eventTitle || "").toLowerCase().includes(q)
+        (l) =>
+          (l.volunteerName || "").toLowerCase().includes(q) ||
+          (l.eventTitle || "").toLowerCase().includes(q) ||
+          (l.schoolName || "").toLowerCase().includes(q)
       );
     }
     return logs;
   },
 
   async getMyHourLogs(userId) {
-    const db = readDB();
     const idStr = (userId || "").toString();
+    if (getIsConnected()) {
+      const docs = await HourLog.find({ volunteerId: idStr }).sort({ createdAt: -1 }).lean();
+      return docs.map((d) => ({ ...d, id: d._id.toString() }));
+    }
+    const db = readDB();
     return (db.hourLogs || []).filter((l) => (l.volunteerId || "").toString() === idStr);
   },
 
   async deleteHourLog(id, userId, adminUser) {
+    if (getIsConnected() && mongoose.isValidObjectId(id)) {
+      const q = adminUser ? { _id: id } : { _id: id, volunteerId: (userId || "").toString() };
+      const res = await HourLog.deleteOne(q);
+      return res.deletedCount > 0;
+    }
     const db = readDB();
     const idStr = (id || "").toString();
     const uStr = (userId || "").toString();
@@ -2722,7 +2999,76 @@ const Storage = {
     return db.hourLogs.length < initialLen;
   },
 
-  async updateHourLogStatus(id, { action, verifiedHours, adminRemarks }, adminUser) {
+  async updateHourLogStatus(id, { action, verifiedHours, pointsAwarded, adminRemarks }, adminUser) {
+    if (getIsConnected() && mongoose.isValidObjectId(id)) {
+      const log = await HourLog.findById(id);
+      if (!log) throw new Error("Hour submission record not found.");
+
+      let newStatus = log.verificationStatus;
+      let finalVerifiedHours = log.verifiedHours || 0;
+      let pointsToAdd = 0;
+
+      if (action === "Verify" || action === "Approve") {
+        newStatus = "Verified";
+        finalVerifiedHours =
+          Number(verifiedHours) > 0
+            ? Number(verifiedHours)
+            : Number(log.trackedHours) > 0
+            ? Number(log.trackedHours)
+            : Number(log.submittedHours) || 1;
+        pointsToAdd =
+          Number(pointsAwarded) > 0
+            ? Math.round(Number(pointsAwarded))
+            : Math.round(finalVerifiedHours * 10);
+      } else if (action === "Reject") {
+        newStatus = "Rejected";
+        finalVerifiedHours = 0;
+      } else if (action === "Request Correction") {
+        newStatus = "Correction Requested";
+      }
+
+      const alreadyAwarded = Number(log.pointsAwarded || 0) > 0;
+      log.verificationStatus = newStatus;
+      log.verifiedHours = finalVerifiedHours;
+      log.adminRemarks = adminRemarks || log.adminRemarks;
+      log.verifiedByName = adminUser?.fullName || "Admin Coordinator";
+      log.verifiedAt = new Date();
+
+      if (newStatus === "Verified" && pointsToAdd > 0 && !alreadyAwarded) {
+        log.pointsAwarded = pointsToAdd;
+        const vIdStr = (log.volunteerId || "").toString();
+        let targetUser = null;
+        if (mongoose.isValidObjectId(vIdStr)) {
+          targetUser = await User.findByIdAndUpdate(
+            vIdStr,
+            { $inc: { totalHours: finalVerifiedHours, points: pointsToAdd } },
+            { new: true }
+          );
+        }
+        if (targetUser) {
+          await PointsTransaction.create({
+            userId: targetUser._id,
+            applicationId: targetUser.applicationId || "",
+            studentName: log.volunteerName,
+            type: "CREDIT",
+            points: pointsToAdd,
+            reason: `Verified field hours for "${log.eventTitle}" (${finalVerifiedHours} hrs)`,
+            adminRemarks: adminRemarks || `Audited & Approved by ${adminUser?.fullName || "Admin"}`,
+          }).catch(() => {});
+        }
+        await this.createNotification({
+          userId: vIdStr,
+          type: "points",
+          title: `Field Hours Approved (+${pointsToAdd} pts)`,
+          message: `Your ${finalVerifiedHours} volunteer hours for "${log.eventTitle}" have been verified! ${pointsToAdd} points added to your profile.`,
+          link: "/contributions",
+        });
+      }
+
+      await log.save();
+      return { ...log.toObject(), id: log._id.toString() };
+    }
+
     const db = readDB();
     const idx = (db.hourLogs || []).findIndex((l) => (l.id || l._id || "").toString() === id.toString());
     if (idx === -1) throw new Error("Hour submission record not found.");
@@ -2734,8 +3080,16 @@ const Storage = {
 
     if (action === "Verify" || action === "Approve") {
       newStatus = "Verified";
-      finalVerifiedHours = Number(verifiedHours) > 0 ? Number(verifiedHours) : Number(log.submittedHours) || 4;
-      pointsToAdd = Math.round(finalVerifiedHours * 10);
+      finalVerifiedHours =
+        Number(verifiedHours) > 0
+          ? Number(verifiedHours)
+          : Number(log.trackedHours) > 0
+          ? Number(log.trackedHours)
+          : Number(log.submittedHours) || 1;
+      pointsToAdd =
+        Number(pointsAwarded) > 0
+          ? Math.round(Number(pointsAwarded))
+          : Math.round(finalVerifiedHours * 10);
     } else if (action === "Reject") {
       newStatus = "Rejected";
       finalVerifiedHours = 0;
@@ -2748,7 +3102,7 @@ const Storage = {
     log.adminRemarks = adminRemarks || log.adminRemarks;
     log.verifiedByName = adminUser?.fullName || "Admin Coordinator";
 
-    if (newStatus === "Verified" && pointsToAdd > 0 && log.pointsAwarded === 0) {
+    if (newStatus === "Verified" && pointsToAdd > 0 && !log.pointsAwarded) {
       log.pointsAwarded = pointsToAdd;
       const uIdx = (db.users || []).findIndex((u) => (u.id || u._id || "").toString() === (log.volunteerId || "").toString());
       if (uIdx !== -1) {
@@ -2770,8 +3124,8 @@ const Storage = {
 
         await this.createNotification({
           userId: log.volunteerId,
-          type: "hours",
-          title: `Field Hours Approved (+${pointsToAdd} pts) â­`,
+          type: "points",
+          title: `Field Hours Approved (+${pointsToAdd} pts)`,
           message: `Your ${finalVerifiedHours} volunteer hours for "${log.eventTitle}" have been verified! ${pointsToAdd} points added to your profile.`,
           link: "/contributions",
         });

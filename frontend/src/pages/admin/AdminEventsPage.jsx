@@ -325,6 +325,8 @@ export default function AdminEventsPage() {
   const [hourSearch, setHourSearch] = useState("");
   const [hourStatusFilter, setHourStatusFilter] = useState("All");
   const [customVerifiedHours, setCustomVerifiedHours] = useState({});
+  const [customPointsAward, setCustomPointsAward] = useState({});
+  const [viewingHourEvidence, setViewingHourEvidence] = useState(null);
 
   // Modals state
   const [showEventModal, setShowEventModal] = useState(false);
@@ -536,6 +538,11 @@ export default function AdminEventsPage() {
   // Hours verification actions
   const handleVerifyHourLog = async (logId, action, defaultHours) => {
     const hoursToVerify = customVerifiedHours[logId] !== undefined ? customVerifiedHours[logId] : defaultHours;
+    const finalHours = Number(hoursToVerify) || Number(defaultHours) || 1;
+    const pointsToAward =
+      customPointsAward[logId] !== undefined
+        ? Number(customPointsAward[logId])
+        : Math.round(finalHours * 10);
     let remarks = "";
     if (action === "Reject") {
       remarks = window.prompt("Reason for rejecting hours submission:", "Attendance could not be verified by on-ground supervisor.");
@@ -548,13 +555,22 @@ export default function AdminEventsPage() {
     try {
       await verifyHourLog(logId, {
         action,
-        verifiedHours: Number(hoursToVerify) || defaultHours,
+        verifiedHours: finalHours,
+        pointsAwarded: action === "Verify" ? pointsToAward : 0,
         adminRemarks: remarks,
       });
       fetchHourLogs?.();
     } catch (err) {
       showToast(err.message || "Failed to update hour verification status", "error");
     }
+  };
+
+  const formatTimerDuration = (secs) => {
+    const s = Math.max(0, Number(secs) || 0);
+    const hrs = Math.floor(s / 3600);
+    const mins = Math.floor((s % 3600) / 60);
+    const rem = s % 60;
+    return `${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
   };
 
   // â”€â”€ Dedicated Event Inside Management: Approve / Reject / Complete & Award
@@ -1483,11 +1499,12 @@ export default function AdminEventsPage() {
                 <thead>
                   <tr>
                     <th>Volunteer Name</th>
-                    <th>Event / Activity</th>
-                    <th>Participation Date</th>
-                    <th>Submitted Hours</th>
+                    <th>Event / School Visit</th>
+                    <th>Date &amp; Timeline</th>
+                    <th>Admin Tracked Timer</th>
                     <th>Verified Hours</th>
-                    <th>Evidence / Remarks</th>
+                    <th>Points Award</th>
+                    <th>GPS Evidence</th>
                     <th>Status</th>
                     <th style={{ textAlign: "right" }}>Verification Actions</th>
                   </tr>
@@ -1496,6 +1513,23 @@ export default function AdminEventsPage() {
                   {filteredHourLogs.map((log) => {
                     const logId = log.id || log._id;
                     const status = log.verificationStatus || "Pending";
+                    const baseHrs = Number(log.verifiedHours) > 0
+                      ? Number(log.verifiedHours)
+                      : Number(log.trackedHours) > 0
+                      ? Number(log.trackedHours)
+                      : Number(log.submittedHours) || 1;
+                    const editedHrs = customVerifiedHours[logId] !== undefined ? customVerifiedHours[logId] : baseHrs;
+                    const editedPts = customPointsAward[logId] !== undefined
+                      ? customPointsAward[logId]
+                      : (Number(log.pointsAwarded) > 0 ? Number(log.pointsAwarded) : Math.round(editedHrs * 10));
+                    const photoList = [
+                      { label: "1. School Entrance (GPS)", data: log.startPhoto },
+                      { label: "2. Mid Guidance (Inside School)", data: log.midPhoto },
+                      { label: "3. End Time (Outside School)", data: log.endPhoto },
+                      { label: "4. School Details (Info / Board)", data: log.schoolInfoPhoto },
+                      { label: "5. Activity Photos", data: log.activityPhoto },
+                      { label: "6. Others", data: log.otherPhoto },
+                    ].filter((p) => p.data?.imageData);
 
                     return (
                       <tr key={logId}>
@@ -1510,40 +1544,101 @@ export default function AdminEventsPage() {
                           <div className="table-meta-cell">
                             <strong className="event-table-title">{log.eventTitle}</strong>
                             <span className="category-pill">{log.eventCategory}</span>
+                            {log.schoolName && (
+                              <span style={{ fontSize: 11.5, color: "#475569", marginTop: 2 }}>
+                                {log.schoolName}{log.schoolLocation ? ` · ${log.schoolLocation}` : ""}
+                              </span>
+                            )}
                           </div>
                         </td>
 
                         <td>
-                          <span style={{ fontSize: 13, color: "#334155" }}>{log.participationDate}</span>
+                          <div style={{ fontSize: 12.5, color: "#334155", fontWeight: 600 }}>{log.participationDate}</div>
+                          {log.timeline && <div style={{ fontSize: 11.5, color: "#64748B" }}>{log.timeline}</div>}
                         </td>
 
                         <td>
-                          <strong style={{ fontSize: 14, color: "#0066CC" }}>
-                            {log.submittedHours} hrs
-                          </strong>
+                          {log.timerStartedAt ? (
+                            <div style={{ background: "#EFF6FF", border: "1px solid #BFDBFE", borderRadius: 8, padding: "5px 9px", display: "inline-block" }}>
+                              <div style={{ fontSize: 13, fontWeight: 800, color: "#1E40AF", fontFamily: "monospace" }}>
+                                {log.trackedDurationSeconds > 0
+                                  ? formatTimerDuration(log.trackedDurationSeconds)
+                                  : "Running..."}
+                              </div>
+                              <div style={{ fontSize: 11, color: "#475569" }}>
+                                {new Date(log.timerStartedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                                {log.timerEndedAt ? ` → ${new Date(log.timerEndedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : " (Active)"}
+                              </div>
+                              {log.trackedHours > 0 && (
+                                <div style={{ fontSize: 11, fontWeight: 700, color: "#0369A1" }}>
+                                  {log.trackedHours} hrs tracked
+                                </div>
+                              )}
+                            </div>
+                          ) : (
+                            <strong style={{ fontSize: 13, color: "#0066CC" }}>
+                              {log.submittedHours} hrs submitted
+                            </strong>
+                          )}
                         </td>
 
                         <td>
                           <input
                             type="number"
-                            min="0.5"
+                            min="0.25"
                             max="24"
-                            step="0.5"
-                            defaultValue={log.verifiedHours || log.submittedHours}
-                            onChange={(e) =>
-                              setCustomVerifiedHours({
-                                ...customVerifiedHours,
-                                [logId]: Number(e.target.value),
-                              })
-                            }
+                            step="0.25"
+                            value={editedHrs}
+                            onChange={(e) => {
+                              const nextHrs = Number(e.target.value);
+                              setCustomVerifiedHours((prev) => ({ ...prev, [logId]: nextHrs }));
+                              setCustomPointsAward((prev) => ({ ...prev, [logId]: Math.round((nextHrs || 0) * 10) }));
+                            }}
                             style={{ width: 68, padding: "4px 8px", borderRadius: 6, border: "1px solid #CBD5E1", fontSize: 13 }}
                           />
                         </td>
 
+                        <td>
+                          <input
+                            type="number"
+                            min="0"
+                            max="500"
+                            step="1"
+                            value={editedPts}
+                            onChange={(e) =>
+                              setCustomPointsAward((prev) => ({
+                                ...prev,
+                                [logId]: Number(e.target.value),
+                              }))
+                            }
+                            style={{ width: 70, padding: "4px 8px", borderRadius: 6, border: "1px solid #CBD5E1", fontSize: 13, fontWeight: 700, color: "#15803D" }}
+                          />
+                          <div style={{ fontSize: 10.5, color: "#64748B", marginTop: 2 }}>pts</div>
+                        </td>
+
                         <td style={{ maxWidth: 220 }}>
-                          <span style={{ fontSize: 12, color: "#475569" }}>
-                            {log.evidenceRemarks || "No remarks provided"}
-                          </span>
+                          {photoList.length > 0 ? (
+                            <button
+                              type="button"
+                              onClick={() => setViewingHourEvidence({ log, photoList })}
+                              style={{
+                                background: "#EFF6FF",
+                                border: "1px solid #93C5FD",
+                                color: "#1D4ED8",
+                                borderRadius: 8,
+                                padding: "5px 10px",
+                                fontSize: 12,
+                                fontWeight: 700,
+                                cursor: "pointer",
+                              }}
+                            >
+                              View {photoList.length} GPS Photos
+                            </button>
+                          ) : (
+                            <span style={{ fontSize: 12, color: "#475569" }}>
+                              {log.evidenceRemarks || "No remarks provided"}
+                            </span>
+                          )}
                         </td>
 
                         <td>
@@ -1565,22 +1660,22 @@ export default function AdminEventsPage() {
                           <div className="admin-actions-cell">
                             <button
                               className="action-btn-approve"
-                              onClick={() => handleVerifyHourLog(logId, "Verify", log.submittedHours)}
-                              title="Verify & Award Hours"
+                              onClick={() => handleVerifyHourLog(logId, "Verify", baseHrs)}
+                              title="Verify & Award Hours + Points"
                             >
                               <Check size={14} /> Verify
                             </button>
 
                             <button
                               className="action-btn-reject"
-                              onClick={() => handleVerifyHourLog(logId, "Reject", log.submittedHours)}
+                              onClick={() => handleVerifyHourLog(logId, "Reject", baseHrs)}
                               title="Reject Hours"
                             >
                               <X size={14} /> Reject
                             </button>
 
                             <button
-                              onClick={() => handleVerifyHourLog(logId, "Request Correction", log.submittedHours)}
+                              onClick={() => handleVerifyHourLog(logId, "Request Correction", baseHrs)}
                               style={{
                                 background: "#FEF9C3",
                                 border: "1px solid #FDE047",
@@ -1602,6 +1697,93 @@ export default function AdminEventsPage() {
                   })}
                 </tbody>
               </table>
+            </div>
+          )}
+
+          {/* Admin GPS Photos & Visit Evidence Modal */}
+          {viewingHourEvidence && (
+            <div
+              style={{
+                position: "fixed",
+                inset: 0,
+                background: "rgba(15, 23, 42, 0.72)",
+                zIndex: 4000,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                padding: 16,
+              }}
+            >
+              <div
+                style={{
+                  background: "#FFFFFF",
+                  borderRadius: 18,
+                  maxWidth: 820,
+                  width: "100%",
+                  maxHeight: "90vh",
+                  overflowY: "auto",
+                  padding: 22,
+                  boxShadow: "0 24px 60px rgba(15, 23, 42, 0.35)",
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14, borderBottom: "1px solid #E2E8F0", paddingBottom: 10 }}>
+                  <div>
+                    <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: "#0F172A" }}>
+                      {viewingHourEvidence.log.volunteerName} — School Visit GPS Evidence
+                    </h3>
+                    <p style={{ margin: "2px 0 0", fontSize: 13, color: "#475569" }}>
+                      {viewingHourEvidence.log.eventTitle} · {viewingHourEvidence.log.schoolName || "School Visit"}
+                      {viewingHourEvidence.log.schoolContact ? ` · ${viewingHourEvidence.log.schoolContact}` : ""}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setViewingHourEvidence(null)}
+                    style={{ background: "none", border: "none", fontSize: 20, cursor: "pointer", color: "#475569" }}
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                {viewingHourEvidence.log.timerStartedAt && (
+                  <div style={{ background: "#EFF6FF", border: "1px solid #BFDBFE", borderRadius: 10, padding: "10px 14px", marginBottom: 16, display: "flex", flexWrap: "wrap", gap: 16, fontSize: 13 }}>
+                    <div><strong>Timer Duration:</strong> {formatTimerDuration(viewingHourEvidence.log.trackedDurationSeconds)}</div>
+                    <div><strong>Start:</strong> {new Date(viewingHourEvidence.log.timerStartedAt).toLocaleString()}</div>
+                    {viewingHourEvidence.log.timerEndedAt && (
+                      <div><strong>End:</strong> {new Date(viewingHourEvidence.log.timerEndedAt).toLocaleString()}</div>
+                    )}
+                  </div>
+                )}
+
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: 14 }}>
+                  {viewingHourEvidence.photoList.map((item) => (
+                    <div key={item.label} style={{ border: "1px solid #E2E8F0", borderRadius: 12, overflow: "hidden", background: "#F8FAFC" }}>
+                      <img
+                        src={item.data.imageData}
+                        alt={item.label}
+                        style={{ width: "100%", height: 170, objectFit: "cover", display: "block" }}
+                      />
+                      <div style={{ padding: "8px 10px", fontSize: 12 }}>
+                        <div style={{ fontWeight: 700, color: "#0F172A" }}>{item.label}</div>
+                        <div style={{ color: "#1D4ED8", fontWeight: 600 }}>
+                          GPS: {Number(item.data.lat).toFixed(5)}, {Number(item.data.lng).toFixed(5)}
+                        </div>
+                        {item.data.capturedAt && (
+                          <div style={{ color: "#64748B", fontSize: 11 }}>
+                            {new Date(item.data.capturedAt).toLocaleString()}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {viewingHourEvidence.log.evidenceRemarks && (
+                  <div style={{ marginTop: 14, padding: 12, borderRadius: 10, background: "#F8FAFC", border: "1px solid #E2E8F0", fontSize: 13, color: "#334155" }}>
+                    <strong>Volunteer Remarks:</strong> {viewingHourEvidence.log.evidenceRemarks}
+                  </div>
+                )}
+              </div>
             </div>
           )}
         </section>
@@ -1895,8 +2077,8 @@ export default function AdminEventsPage() {
                 {submitting
                   ? "Saving Drive..."
                   : modalMode === "add"
-                  ? "Publish Drive"
-                  : "Save Changes"}
+                    ? "Publish Drive"
+                    : "Save Changes"}
               </button>
             </div>
           </header>
@@ -1964,8 +2146,8 @@ export default function AdminEventsPage() {
                           {formData.targetAudience === "Students"
                             ? "ðŸ”’ Only student volunteers will see and apply for this event."
                             : formData.targetAudience === "Alumni"
-                            ? "ðŸŽ“ Only verified alumni will see and apply for this event."
-                            : "ðŸŒ Open to all registered students and alumni."}
+                              ? "ðŸŽ“ Only verified alumni will see and apply for this event."
+                              : "ðŸŒ Open to all registered students and alumni."}
                         </small>
                       </div>
 
@@ -2129,7 +2311,7 @@ export default function AdminEventsPage() {
                       />
                     </div>
 
-                    
+
 
                     {/* Cover Image Upload & Preview */}
                     <div className="form-group-full">
