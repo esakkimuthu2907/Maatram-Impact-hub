@@ -3600,11 +3600,12 @@ input:checked+.slider:before {
   box-shadow: 0 6px 16px rgba(120, 80, 0, 0.18);
 }
 
-/* Leaderboard: black button with white text */
+/* Leaderboard: deep navy button matching reference with white text */
 .sd-theme .sd-btn-ghost {
-  background: #000000;
-  border: 1px solid #000000;
+  background: linear-gradient(135deg, #0b142c 0%, #111c3a 100%);
+  border: 1px solid #0b142c;
   color: #ffffff;
+  box-shadow: 0 6px 16px rgba(11, 20, 44, 0.25);
 }
 
 /* Welcome heading: heavy bold font like the "Volunteer Opportunities" heading */

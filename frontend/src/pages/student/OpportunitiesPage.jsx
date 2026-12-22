@@ -59,6 +59,9 @@ const MODE_STYLES = {
   Hybrid: { bg: "#EDE9FE", color: "#4C1D95", dot: "#8B5CF6" },
 };
 
+// ─── Completed style (same green + white as the Apply button) ────────────────
+const COMPLETED_GREEN = "linear-gradient(135deg, #22A365, #4DB885)";
+
 // ─── Category matching ────────────────────────────────────────────────────────
 // An event posted by an admin is placed in a category using its `categorySlug`.
 // If that is missing, we fall back to matching the category name/short name.
@@ -309,7 +312,7 @@ function OppCard({ opp, applied, app, bookmarked, toggleBookmark, setPreviewOpp,
 
   // Status badge (top-right)
   const badge = isCompleted
-    ? { label: "Completed", bg: "#DCFCE7", fg: "#15803D", bd: "#86EFAC" }
+    ? { label: "Completed", bg: COMPLETED_GREEN, fg: "#fff", bd: "transparent" }
     : status === "Approved"
       ? { label: "Approved", bg: "#DBEAFE", fg: "#1D4ED8", bd: "#93C5FD" }
       : status === "Pending"
@@ -541,10 +544,11 @@ function OppCard({ opp, applied, app, bookmarked, toggleBookmark, setPreviewOpp,
   );
 }
 
-// ─── Opportunity list-row (list view) ─────────────────────────────────────────
+// ─── Opportunity list-row (structured ordered card without image) ─────────────
 function OppListRow({ opp, app, bookmarked, toggleBookmark, setPreviewOpp }) {
   const oppId = opp.id || opp._id;
   const applied = Boolean(app);
+  const isCompleted = app?.status === "Completed" || opp.status === "Completed";
   const catObj = CATEGORIES.find((c) => c.slug === resolveCategorySlug(opp));
   const catColor = catObj?.color || "#4F46E5";
   const catBg = catObj?.bgColor || "#EEF2FF";
@@ -553,77 +557,131 @@ function OppListRow({ opp, app, bookmarked, toggleBookmark, setPreviewOpp }) {
   return (
     <div
       style={{
-        background: "#fff",
+        background: "#FFFFFF",
         borderRadius: 16,
-        border: applied ? `1.5px solid ${catColor}50` : "1.5px solid #E2E8F0",
+        border: applied ? `1.5px solid ${catColor}55` : "1.5px solid #E2E8F0",
         display: "flex",
+        flexWrap: "wrap",
+        alignItems: "stretch",
         overflow: "hidden",
-        boxShadow: "0 1px 8px rgba(0,0,0,0.05)",
-        transition: "all 0.2s",
+        boxShadow: "0 2px 10px rgba(15, 23, 42, 0.04)",
+        transition: "all 0.2s ease",
       }}
-      onMouseEnter={(e) => { e.currentTarget.style.boxShadow = "0 6px 20px rgba(0,0,0,0.1)"; }}
-      onMouseLeave={(e) => { e.currentTarget.style.boxShadow = "0 1px 8px rgba(0,0,0,0.05)"; }}
+      onMouseEnter={(e) => {
+        e.currentTarget.style.boxShadow = "0 10px 26px rgba(15, 23, 42, 0.09)";
+        e.currentTarget.style.transform = "translateY(-1px)";
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.boxShadow = "0 2px 10px rgba(15, 23, 42, 0.04)";
+        e.currentTarget.style.transform = "translateY(0)";
+      }}
     >
-      <div style={{ width: 5, background: catColor, flexShrink: 0 }} />
+      {/* Left Category Accent Strip */}
+      <div style={{ width: 6, background: catColor, flexShrink: 0 }} />
 
-      <div style={{ width: 100, flexShrink: 0, position: "relative" }}>
-        <img
-          src={opp.image}
-          alt={opp.title}
-          loading="lazy"
-          style={{ width: "100%", height: "100%", objectFit: "cover" }}
-        />
-      </div>
-
-      <div style={{ flex: 1, padding: "14px 16px", minWidth: 0 }}>
-        <div style={{ display: "flex", gap: 6, marginBottom: 6, alignItems: "center", flexWrap: "wrap" }}>
-          <span style={{ background: catBg, color: catColor, borderRadius: 20, padding: "2px 10px", fontSize: 11, fontWeight: 700 }}>
+      {/* Main Structured Content */}
+      <div style={{ flex: "1 1 320px", padding: "16px 20px", minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 10 }}>
+        {/* Top Row: Badges */}
+        <div style={{ display: "flex", gap: 7, alignItems: "center", flexWrap: "wrap" }}>
+          <span style={{ background: catBg, color: catColor, borderRadius: 999, padding: "3px 11px", fontSize: 11.5, fontWeight: 700 }}>
             {opp.category || catObj?.name}
           </span>
-          <span style={{ background: modeStyle.bg, color: modeStyle.color, borderRadius: 20, padding: "2px 9px", fontSize: 11, fontWeight: 700 }}>
+          <span style={{ background: modeStyle.bg, color: modeStyle.color, borderRadius: 999, padding: "3px 10px", fontSize: 11.5, fontWeight: 700 }}>
             {opp.mode}
           </span>
-          <span style={{ background: "#FEF9C3", color: "#713F12", borderRadius: 20, padding: "2px 9px", fontSize: 11, fontWeight: 700 }}>
-            +{opp.points}pts
+          <span style={{ background: "#FEF9C3", color: "#713F12", borderRadius: 999, padding: "3px 10px", fontSize: 11.5, fontWeight: 700 }}>
+            +{opp.points} pts
           </span>
-          <span style={{ background: "#DBEAFE", color: "#1D4ED8", borderRadius: 20, padding: "2px 9px", fontSize: 11, fontWeight: 700 }}>
-            {opp.durationHours}h
+          <span style={{ background: "#EFF6FF", color: "#1D4ED8", borderRadius: 999, padding: "3px 10px", fontSize: 11.5, fontWeight: 700 }}>
+            {opp.durationHours} hrs
           </span>
         </div>
-        <h3 style={{ margin: "0 0 4px", fontSize: 14, fontWeight: 700, color: "#1E293B", lineHeight: 1.3 }}>
+
+        {/* Middle Row: Event Title */}
+        <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: "#0F172A", lineHeight: 1.35, letterSpacing: "-0.01em" }}>
           <Link to={`/opportunities/${oppId}`} style={{ color: "inherit", textDecoration: "none" }}>
             {opp.title}
           </Link>
         </h3>
-        <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
-          <span style={{ fontSize: 12, color: "#64748B", display: "flex", alignItems: "center", gap: 4 }}>
-            <Calendar size={11} color="#4F46E5" /> {opp.date}
+
+        {/* Bottom Row: Ordered Metadata Grid */}
+        <div style={{ display: "flex", gap: 16, flexWrap: "wrap", alignItems: "center", paddingTop: 2 }}>
+          <span style={{ fontSize: 12.5, color: "#475569", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 6 }}>
+            <Calendar size={13} color="#4F46E5" /> {opp.date}
           </span>
-          <span style={{ fontSize: 12, color: "#64748B", display: "flex", alignItems: "center", gap: 4 }}>
-            <MapPin size={11} color="#EF4444" /> {opp.location}
+          <span style={{ fontSize: 12.5, color: "#475569", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 6 }}>
+            <MapPin size={13} color="#EF4444" /> {opp.location}
           </span>
-          <span style={{ fontSize: 12, color: opp.slotsAvailable <= 3 ? "#EF4444" : "#10B981", fontWeight: 600, display: "flex", alignItems: "center", gap: 4 }}>
-            <Users size={11} /> {opp.slotsAvailable} slots
+          <span style={{ fontSize: 12.5, color: opp.slotsAvailable <= 3 ? "#DC2626" : "#15803D", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 6 }}>
+            <Users size={13} /> {opp.slotsAvailable} slots open
           </span>
         </div>
       </div>
 
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 8, padding: "14px 16px", borderLeft: "1px solid #F1F5F9" }}>
+      {/* Right Action Bar */}
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "flex-end",
+          gap: 10,
+          padding: "14px 20px",
+          borderLeft: "1px solid #F1F5F9",
+          background: "#FAFCFF",
+          flexShrink: 0,
+        }}
+      >
         <button
           onClick={() => toggleBookmark(oppId)}
-          style={{ background: "none", border: "none", cursor: "pointer", color: bookmarked ? "#F59E0B" : "#94A3B8" }}
+          title={bookmarked ? "Remove bookmark" : "Save opportunity"}
+          style={{
+            width: 36,
+            height: 36,
+            borderRadius: 10,
+            border: "1px solid #E2E8F0",
+            background: "#FFFFFF",
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            cursor: "pointer",
+            color: bookmarked ? "#F59E0B" : "#64748B",
+          }}
         >
           <Bookmark size={16} fill={bookmarked ? "#F59E0B" : "none"} />
         </button>
         <button
           onClick={() => setPreviewOpp(opp)}
-          style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: 7, padding: "5px 10px", fontSize: 11, fontWeight: 600, color: "#475569", cursor: "pointer" }}
+          title="Quick Preview"
+          style={{
+            height: 36,
+            padding: "0 12px",
+            borderRadius: 10,
+            border: "1px solid #E2E8F0",
+            background: "#FFFFFF",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            fontSize: 12.5,
+            fontWeight: 700,
+            color: "#334155",
+            cursor: "pointer",
+          }}
         >
-          <Eye size={12} />
+          <Eye size={14} /> Details
         </button>
         {applied ? (
-          <span style={{ background: "#DCFCE7", color: "#166534", borderRadius: 7, padding: "5px 10px", fontSize: 11, fontWeight: 700 }}>
-            {app?.status}
+          <span
+            style={{
+              background: isCompleted ? COMPLETED_GREEN : "#DCFCE7",
+              color: isCompleted ? "#FFFFFF" : "#166534",
+              borderRadius: 10,
+              padding: "8px 16px",
+              fontSize: 12.5,
+              fontWeight: 700,
+              whiteSpace: "nowrap",
+            }}
+          >
+            {isCompleted ? "Completed" : app?.status}
           </span>
         ) : (
           <Link
@@ -631,15 +689,19 @@ function OppListRow({ opp, app, bookmarked, toggleBookmark, setPreviewOpp }) {
             style={{
               background: catColor,
               color: darkText(catColor),
-              borderRadius: 7,
-              padding: "6px 12px",
-              fontSize: 11.5,
+              borderRadius: 10,
+              padding: "9px 18px",
+              fontSize: 13,
               fontWeight: 700,
               textDecoration: "none",
               whiteSpace: "nowrap",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+              boxShadow: `0 4px 12px ${catColor}35`,
             }}
           >
-            Apply
+            Apply <ArrowRight size={14} />
           </Link>
         )}
       </div>
