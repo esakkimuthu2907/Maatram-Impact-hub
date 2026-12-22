@@ -848,14 +848,14 @@ export default function ConnectPage() {
                       {/* Actions */}
                       <div className="mc2-card-actions">
                         {info.status === "connected" ? (
-                          <div style={{ display: "flex", gap: 5, flex: 1 }}>
-                            <button className="mc2-btn mc2-btn-connected" disabled style={{ flex: 1 }}>
+                          <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                            <button className="mc2-btn mc2-btn-connected" disabled style={{ padding: "6px 12px" }}>
                               <Check size={13} /> Connected
                             </button>
                             <button
                               type="button"
                               className="mc2-btn"
-                              style={{ background: "#FEF2F2", color: "#DC2626", border: "1px solid #FECACA", padding: "6px 8px" }}
+                              style={{ background: "#DC2626", color: "#FFFFFF", border: "1.5px solid #DC2626", padding: "6px 10px" }}
                               onClick={() => handleRemoveConnection(info.connectionId, u)}
                               title={`Remove ${u.fullName} from connections`}
                             >
