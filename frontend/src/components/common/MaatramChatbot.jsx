@@ -114,12 +114,29 @@ const ADMIN_WELCOME_MSG = {
 
 export default function MaatramChatbot() {
   const { user, isAuthenticated } = useApp();
-  const userRole = (user?.role || "").toLowerCase();
+  const userId = user?.id || user?._id || user?.applicationId || "guest";
+  const userRole = (user?.role || "guest").toLowerCase();
   const isAdmin = userRole === "admin" || userRole === "administrator";
   const isHiddenRole = userRole === "alumni";
+  const chatStorageKey = isAuthenticated && userId !== "guest" ? `maatram_private_chat_${userRole}_${userId}` : null;
+
+  const getDefaultMessages = useCallback(
+    () => [isAdmin ? ADMIN_WELCOME_MSG : WELCOME_MSG],
+    [isAdmin]
+  );
 
   const [open, setOpen] = useState(false);
-  const [messages, setMessages] = useState([isAdmin ? ADMIN_WELCOME_MSG : WELCOME_MSG]);
+  const [messages, setMessages] = useState(() => {
+    if (!chatStorageKey) return [isAdmin ? ADMIN_WELCOME_MSG : WELCOME_MSG];
+    try {
+      const saved = sessionStorage.getItem(chatStorageKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch (_) {}
+    return [isAdmin ? ADMIN_WELCOME_MSG : WELCOME_MSG];
+  });
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [maatramId, setMaatramId] = useState("");
@@ -129,6 +146,39 @@ export default function MaatramChatbot() {
 
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
+
+  // Strict per-user / per-role privacy isolation: reset & load only the active user's private chat on account/role switch or logout
+  useEffect(() => {
+    setInput("");
+    setOpen(false);
+    setLoading(false);
+    if (!isAuthenticated || !chatStorageKey) {
+      setMessages([WELCOME_MSG]);
+      setMaatramId("");
+      setIdPromptDone(false);
+      setShowIdPrompt(false);
+      return;
+    }
+    try {
+      const saved = sessionStorage.getItem(chatStorageKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setMessages(parsed);
+          return;
+        }
+      }
+    } catch (_) {}
+    setMessages(getDefaultMessages());
+  }, [isAuthenticated, userId, userRole, chatStorageKey, getDefaultMessages]);
+
+  // Persist only inside the current user's isolated sessionStorage key
+  useEffect(() => {
+    if (!chatStorageKey || !Array.isArray(messages)) return;
+    try {
+      sessionStorage.setItem(chatStorageKey, JSON.stringify(messages.slice(-40)));
+    } catch (_) {}
+  }, [messages, chatStorageKey]);
 
   // Auto-scroll to bottom on new messages
   useEffect(() => {
@@ -236,14 +286,12 @@ export default function MaatramChatbot() {
     }
   };
 
-  useEffect(() => {
-    if (isAdmin) {
-      setMessages((prev) => (prev.length === 1 && prev[0].id === "welcome" ? [ADMIN_WELCOME_MSG] : prev));
-    }
-  }, [isAdmin]);
-
   const clearChat = () => {
-    setMessages([isAdmin ? ADMIN_WELCOME_MSG : WELCOME_MSG]);
+    const fresh = [isAdmin ? ADMIN_WELCOME_MSG : WELCOME_MSG];
+    setMessages(fresh);
+    if (chatStorageKey) {
+      try { sessionStorage.removeItem(chatStorageKey); } catch (_) {}
+    }
     setMaatramId(user?.applicationId || "");
     setIdPromptDone(!!user?.applicationId);
     setShowIdPrompt(!isAuthenticated && !user?.applicationId);

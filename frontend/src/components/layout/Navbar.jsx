@@ -27,6 +27,11 @@ export default function Navbar({ onToggleSidebar, onOpenMobileDrawer }) {
     setShowProfileMenu(false);
   }, [location.pathname]);
 
+  // Clear navbar search input when switching accounts/roles
+  React.useEffect(() => {
+    setSearchQuery("");
+  }, [user?.id, user?._id, user?.role]);
+
   // Close profile menu on Escape key
   React.useEffect(() => {
     const handleKeyDown = (e) => {
