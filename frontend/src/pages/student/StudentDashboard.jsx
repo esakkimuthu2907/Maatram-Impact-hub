@@ -1161,16 +1161,6 @@ export default function StudentDashboard() {
   );
   const myRank = myRankIndex !== -1 ? myRankIndex + 1 : "–";
 
-  const currentDate = new Date().toLocaleDateString(
-    "en-GB",
-    {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    }
-  );
-
   return (
     <div className="dashboard-container sd-theme" style={{ background: "#FFFFFF" }}>
       {/* One font (Inter) for the whole page */}
@@ -1179,14 +1169,25 @@ export default function StudentDashboard() {
         .dashboard-container * {
           font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif !important;
         }
+        .dashboard-container .cert-display,
+        .dashboard-container .cert-display * {
+          font-family: "Cinzel", "Playfair Display", Georgia, serif !important;
+        }
+        .dashboard-container .cert-script,
+        .dashboard-container .cert-script * {
+          font-family: "Playfair Display", Georgia, "Times New Roman", serif !important;
+          font-style: italic;
+        }
+        .dashboard-container .cert-body,
+        .dashboard-container .cert-body * {
+          font-family: "Playfair Display", Georgia, "Times New Roman", serif !important;
+        }
       `}</style>
 
       {/* SECTION A: WELCOME BANNER */}
 
       <section className="sd-hero">
         <div className="sd-hero-main">
-          <div className="sd-hero-date">📅 {currentDate}</div>
-
           <h1 className="sd-hero-title">
             Welcome Back,{" "}
             <span className="sd-hero-name">
@@ -1777,58 +1778,123 @@ export default function StudentDashboard() {
                     flexDirection: "column",
                   }}
                 >
-                  {/* Partial certificate preview (top part only) */}
+                  {/* Real-time certificate preview (live data) */}
                   <div
-                    onClick={() => openCertificate?.(cert)}
-                    title="Click to view full certificate"
+                    onClick={() => ((!cert.unlocked && !cert.feedbackSubmitted) ? setSelectedFeedbackCert(cert) : openCertificate?.(cert))}
+                    title={(!cert.unlocked && !cert.feedbackSubmitted) ? "Submit feedback to unlock" : "Click to view full certificate"}
                     style={{
                       position: "relative",
-                      height: 170,
-                      overflow: "hidden",
                       cursor: "pointer",
+                      padding: "54px 14px 16px",
                       background: "linear-gradient(135deg, #FFFBEB 0%, #FEF3C7 100%)",
                       borderBottom: "1px solid #FDE9B0",
                     }}
                   >
-                    {/* Certificate paper — cropped so only the top part shows */}
                     <div
                       style={{
-                        width: "86%",
-                        margin: "46px auto 0",
-                        background: "#FFFFFF",
-                        border: "3px double #D4A017",
+                        position: "relative",
+                        aspectRatio: "1 / 1.02",
                         borderRadius: 6,
-                        padding: "14px 18px 70px",
-                        textAlign: "center",
-                        boxShadow: "0 6px 18px rgba(15, 23, 42, 0.15)",
+                        overflow: "hidden",
+                        display: "flex",
+                        flexDirection: "column",
+                        boxShadow: "0 10px 26px rgba(15, 23, 42, 0.3)",
+                        background: "#FFFFFF",
                       }}
                     >
-                      <div style={{ fontSize: 9.5, letterSpacing: 3, fontWeight: 800, color: "#B45309" }}>
-                        MAATRAM FOUNDATION
-                      </div>
+                      {/* ── Navy certificate body ── */}
                       <div
                         style={{
-                          fontFamily: '"Inter", sans-serif',
-                          fontSize: 20,
-                          fontWeight: 700,
-                          color: "#0F172A",
-                          margin: "4px 0 2px",
+                          flex: 1,
+                          minHeight: 0,
+                          position: "relative",
+                          display: "flex",
+                          flexDirection: "column",
+                          alignItems: "center",
+                          textAlign: "center",
+                          padding: "14px 18px 8px",
+                          color: "#FFFFFF",
+                          background:
+                            "repeating-linear-gradient(90deg, rgba(96,165,250,0.07) 0 1px, transparent 1px 9px), radial-gradient(rgba(147,197,253,0.22) 1px, transparent 1.3px) 0 0 / 9px 14px, linear-gradient(180deg, #0B1B3F 0%, #081330 100%)",
                         }}
                       >
-                        Certificate of Participation
+                        {/* Seal with ribbon */}
+                        <div style={{ position: "relative", width: 88, height: 96, flexShrink: 0 }}>
+                          <div style={{ position: "absolute", top: 58, left: 12, width: 24, height: 38, background: "linear-gradient(180deg, #1E3A8A, #1E40AF)", transform: "rotate(12deg)", clipPath: "polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%)" }} />
+                          <div style={{ position: "absolute", top: 58, right: 12, width: 24, height: 38, background: "linear-gradient(180deg, #1E3A8A, #1E40AF)", transform: "rotate(-12deg)", clipPath: "polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%)" }} />
+                          <div
+                            style={{
+                              position: "absolute",
+                              top: 0,
+                              left: 0,
+                              width: 88,
+                              height: 88,
+                              borderRadius: "50%",
+                              background: "radial-gradient(circle at 35% 28%, #FDE68A 0%, #E8B923 60%, #C99A0B 100%)",
+                              border: "3px solid #1E3A8A",
+                              boxShadow: "0 0 0 2px #E8B923, 0 6px 14px rgba(0,0,0,0.45)",
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                            }}
+                          >
+                            <div
+                              style={{
+                                width: 70,
+                                height: 70,
+                                borderRadius: "50%",
+                                border: "1.5px solid rgba(30,58,138,0.55)",
+                                display: "flex",
+                                flexDirection: "column",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                color: "#1E3A8A",
+                                fontWeight: 800,
+                                fontSize: 9.5,
+                                lineHeight: 1.2,
+                                letterSpacing: 0.3,
+                              }}
+                            >
+                              <span>PARTICIPATION</span>
+                              <span>CERTIFICATE</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div style={{ marginTop: 14, fontSize: 13.5, fontWeight: 500 }}>This Certificate is awarded to</div>
+
+                        <div
+                          style={{
+                            marginTop: 6,
+                            width: "88%",
+                            fontSize: 17,
+                            fontWeight: 800,
+                            color: "#F5C518",
+                            paddingBottom: 3,
+                            borderBottom: "1px solid rgba(147,197,253,0.65)",
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          {cert.volunteerName || user?.fullName || "Student Volunteer"}
+                        </div>
+
+                        <div style={{ marginTop: 10, fontSize: 13, lineHeight: 1.45, padding: "0 6px" }}>
+                          for <strong>Participating</strong> in {cert.eventTitle}, organized by Maatram Foundation.
+                        </div>
+
+                        <div style={{ marginTop: "auto", paddingTop: 4, fontSize: 9, color: "rgba(255,255,255,0.55)" }}>
+                          {cert.verifiedHours ? `${cert.verifiedHours} hrs · ` : ""}{cert.eventDate || cert.issueDate} · {cert.certificateId}
+                        </div>
                       </div>
-                      <div style={{ fontSize: 10.5, color: "#64748B" }}>This is proudly presented to</div>
-                      <div
-                        style={{
-                          fontFamily: '"Inter", sans-serif',
-                          fontSize: 17,
-                          fontStyle: "italic",
-                          color: "#B45309",
-                          marginTop: 4,
-                        }}
-                      >
-                        {cert.volunteerName || user?.fullName}
-                      </div>
+
+                      {/* ── Footer: Maatram logo + signature + Sujith Kumar (image) ── */}
+                      <img
+                        src="/certificate-footer.png"
+                        alt="Maatram Foundation — Sujith Kumar, Founder"
+                        style={{ display: "block", width: "100%", height: "auto", flexShrink: 0 }}
+                      />
                     </div>
 
                     {/* Feedback Lock Overlay — shown when event completed but feedback not yet given */}
@@ -1873,19 +1939,6 @@ export default function StudentDashboard() {
                         </span>
                       </div>
                     )}
-
-                    {/* Fade-out at the bottom so it looks "partially shown" */}
-                    <div
-                      style={{
-                        position: "absolute",
-                        left: 0,
-                        right: 0,
-                        bottom: 0,
-                        height: 56,
-                        background: "linear-gradient(to bottom, rgba(255,255,255,0), #FFFFFF)",
-                        pointerEvents: "none",
-                      }}
-                    />
 
                     {/* Category chip */}
                     <span
@@ -1937,15 +1990,15 @@ export default function StudentDashboard() {
                       Awarded to <strong style={{ color: "#0F172A" }}>{cert.volunteerName || user?.fullName}</strong>
                     </p>
 
-                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "#F8FAFC", border: "1px solid #FBEBB0", borderRadius: 10, padding: "6px 12px", fontSize: 13, fontWeight: 700, color: "#334155" }}>
+                    <div style={{ display: "flex", gap: 6, flexWrap: "nowrap", marginBottom: 14 }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "#F8FAFC", border: "1px solid #FBEBB0", borderRadius: 10, padding: "6px 9px", fontSize: 12, whiteSpace: "nowrap", flexShrink: 0, fontWeight: 700, color: "#334155" }}>
                         <Calendar size={14} color="#D97706" /> {cert.eventDate || cert.issueDate}
                       </span>
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "#F8FAFC", border: "1px solid #FBEBB0", borderRadius: 10, padding: "6px 12px", fontSize: 13, fontWeight: 700, color: "#334155" }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "#F8FAFC", border: "1px solid #FBEBB0", borderRadius: 10, padding: "6px 9px", fontSize: 12, whiteSpace: "nowrap", flexShrink: 0, fontWeight: 700, color: "#334155" }}>
                         <Clock size={14} color="#F59E0B" /> {cert.verifiedHours} Hours
                       </span>
                       {cert.pointsAwarded ? (
-                        <span style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "#FFFBEB", border: "1px solid #FDE68A", borderRadius: 10, padding: "6px 12px", fontSize: 13, fontWeight: 800, color: "#B45309" }}>
+                        <span style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "#FFFBEB", border: "1px solid #FDE68A", borderRadius: 10, padding: "6px 9px", fontSize: 12, whiteSpace: "nowrap", flexShrink: 0, fontWeight: 800, color: "#B45309" }}>
                           <Star size={14} color="#F59E0B" fill="#F59E0B" /> +{cert.pointsAwarded} pts
                         </span>
                       ) : null}
@@ -2587,7 +2640,8 @@ export default function StudentDashboard() {
         isOpen={Boolean(selectedFeedbackCert)}
         certificate={selectedFeedbackCert}
         onClose={() => setSelectedFeedbackCert(null)}
-        onFeedbackSuccess={(unlockedCert) => {
+        onFeedbackSuccess={(result) => {
+          const unlockedCert = { ...(selectedFeedbackCert || {}), ...(result && typeof result === "object" ? result : {}) };
           setUnlockedCertificates((prev) => {
             const next = new Set(prev);
             if (unlockedCert.certificateId) next.add(unlockedCert.certificateId);
