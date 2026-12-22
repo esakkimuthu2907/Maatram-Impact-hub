@@ -1565,7 +1565,6 @@ export default function StudentDashboard() {
                   )}
                 </div>
               </div>
-
               {/* MY REGISTERED EVENTS */}
 
               <div className="dash-section-card" style={{ padding: "26px 24px", minWidth: 0, height: "100%", boxSizing: "border-box" }}>
@@ -1574,10 +1573,7 @@ export default function StudentDashboard() {
                     <h2 style={{ margin: 0, fontSize: 18, whiteSpace: "nowrap" }}>My Upcoming Events</h2>
                   </div>
 
-                  <Link
-                    to="/applications"
-                    className="view-all-link"
-                  >
+                  <Link to="/applications" className="view-all-link">
                     All ({upcomingRegisteredEvents.length})
                   </Link>
                 </div>
@@ -1585,11 +1581,7 @@ export default function StudentDashboard() {
                 <div className="my-events-list">
                   {upcomingRegisteredEvents.length === 0 ? (
                     <div className="empty-events-state">
-                      <Calendar
-                        size={32}
-                        color="#94A3B8"
-                        style={{ marginBottom: 8 }}
-                      />
+                      <Calendar size={32} color="#94A3B8" style={{ marginBottom: 8 }} />
 
                       <h4>No registered events yet</h4>
 
@@ -1601,69 +1593,49 @@ export default function StudentDashboard() {
                       <Link
                         to="/opportunities"
                         className="dash-btn dash-btn-primary"
-                        style={{
-                          display: "inline-flex",
-                          padding: "7px 14px",
-                          fontSize: "12px",
-                        }}
+                        style={{ display: "inline-flex", padding: "7px 14px", fontSize: "12px" }}
                       >
                         Browse Opportunities
                       </Link>
                     </div>
                   ) : (
                     upcomingRegisteredEvents.map((app) => (
-                      <div
-                        key={app.id || app._id}
-                        className="my-event-card"
-                      >
-                        <div className="my-event-status-row">
-                          {(() => {
-                            const isAppCompleted =
-                              app.status === "Completed" ||
-                              Boolean(app.pointsAwarded && app.pointsAwarded > 0) ||
-                              Boolean(app.certificateId) ||
-                              Boolean(app.completedAt);
-                            if (isAppCompleted) {
-                              return (
-                                <span className="status-pill completed" style={{ background: "#DCFCE7", color: "#15803D", borderColor: "#86EFAC" }}>
-                                  <CheckCircle2 size={12} />
-                                  Completed
-                                </span>
-                              );
-                            }
-                            if (app.status === "Approved") {
-                              return (
-                                <span className="status-pill approved">
-                                  <CheckCircle2 size={12} />
-                                  Approved
-                                </span>
-                              );
-                            }
-                            return (
+                      <div key={app.id || app._id} className="my-event-card">
+                        {/* Row 1: event name + status */}
+                        <div
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            gap: 10,
+                            width: "100%",
+                          }}
+                        >
+                          <h4 className="my-event-title" style={{ margin: 0, minWidth: 0 }}>
+                            {app.opportunityTitle}
+                          </h4>
+
+                          <div style={{ flexShrink: 0 }}>
+                            {app.status === "Approved" ? (
+                              <span className="status-pill approved">
+                                <CheckCircle2 size={12} />
+                                Approved
+                              </span>
+                            ) : (
                               <span className="status-pill pending">
                                 <Clock size={14} />
                                 Pending Review
                               </span>
-                            );
-                          })()}
+                            )}
+                          </div>
+                        </div>
 
-                          <span className="my-event-ref">
-                            {app.referenceId}
+                        {/* Row 2: date */}
+                        <p className="my-event-meta" style={{ margin: 0 }}>
+                          <span>
+                            <Calendar size={13} /> {app.eventDate}
                           </span>
-                        </div>
-
-                        <div className="my-event-info">
-                          <h4 className="my-event-title">
-                            {app.opportunityTitle}
-                          </h4>
-
-                          <p className="my-event-meta">
-                            <span>
-                              <Calendar size={13} />{" "}
-                              {app.eventDate}
-                            </span>
-                          </p>
-                        </div>
+                        </p>
                       </div>
                     ))
                   )}

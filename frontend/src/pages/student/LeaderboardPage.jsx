@@ -643,7 +643,6 @@ export default function LeaderboardPage() {
       className="dashboard-container"
       style={{ background: "transparent", minHeight: 0 }}
     >
-
       {/* ═══════════════ HERO BANNER (ordered, justified row) ═══════════════ */}
       <div style={heroStyle}>
         {/* decorative circles */}
@@ -734,11 +733,10 @@ export default function LeaderboardPage() {
                   gap: 4,
                   textAlign: "center",
                   borderRadius: 12,
-                  background: tile.gold ? "rgba(255,255,255,0.65)" : "rgba(255,255,255,0.4)",
+                  background: "#FFFFFF",
                   border: tile.gold
                     ? "1px solid rgba(180,83,9,0.45)"
-                    : "1px solid rgba(255,255,255,0.6)",
-                  backdropFilter: "blur(10px)",
+                    : "1px solid #FFFFFF",
                   color: "#000000",
                 }}
               >

@@ -61,10 +61,10 @@ import HackathonAuthPage from "./pages/hackathon/HackathonAuthPage";
 
 function DashboardRouter() {
   const { user } = useApp();
-  if (user?.role === "alumni") {
-    return <AlumniDashboard />;
-  }
-  return <StudentDashboard />;
+  const role = String(user?.role || "").toLowerCase();
+  if (role === "alumni") return <AlumniDashboard />;
+  if (role === "student") return <StudentDashboard />;
+  return <Navigate to="/" replace />;
 }
 
 function RootRedirect() {
@@ -72,10 +72,10 @@ function RootRedirect() {
   if (!isAuthenticated || !user) {
     return <Navigate to="/login" replace />;
   }
-  if (user.role === "admin") {
-    return <Navigate to="/admin/dashboard" replace />;
-  }
-  return <Navigate to="/dashboard" replace />;
+  const role = String(user.role || "").toLowerCase();
+  if (role === "admin") return <Navigate to="/admin/dashboard" replace />;
+  if (role === "student" || role === "alumni") return <Navigate to="/dashboard" replace />;
+  return <Navigate to="/login" replace />;
 }
 
 export default function App() {
@@ -103,7 +103,7 @@ export default function App() {
             <Route
               path="/dashboard"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute roles={["student", "alumni"]}>
                   <AppLayout>
                     <DashboardRouter />
                   </AppLayout>
@@ -113,7 +113,7 @@ export default function App() {
             <Route
               path="/alumni/dashboard"
               element={
-                <ProtectedRoute>
+                <ProtectedRoute roles={["alumni"]}>
                   <AppLayout>
                     <AlumniDashboard />
                   </AppLayout>

@@ -1,10 +1,107 @@
 // frontend/src/pages/hackathon/HackathonAdminPortal.jsx
-import React, { useState } from "react";
-import { Plus, Download, CheckCircle2, Trash2, Award, Megaphone, Edit3 } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import {
+  Plus, Download, CheckCircle2, Trash2, Award, Megaphone, Edit3,
+  Database, GraduationCap, Users, Building2, UserCheck, FileText, Clock, Trophy, Rocket,
+} from "lucide-react";
 import { hackathonAPI } from "../../api/hackathonAPI";
 import { useApp } from "../../context/AppContext";
 
-export default function HackathonAdminPortal({ cat, overview, refresh }) {
+/**
+ * Category order for the admin portal. "Teams & Users" is FIRST.
+ * Use this in the parent page so the tab order and the default tab live in one place:
+ *
+ *   import HackathonAdminPortal, { ADMIN_CATEGORIES, DEFAULT_ADMIN_CATEGORY } from "./HackathonAdminPortal";
+ *   const [cat, setCat] = useState(DEFAULT_ADMIN_CATEGORY);
+ *   ADMIN_CATEGORIES.map((c) => <button key={c.key} onClick={() => setCat(c.key)}>{c.label}</button>)
+ *   <HackathonAdminPortal cat={cat} overview={overview} refresh={refresh} />
+ */
+export const ADMIN_CATEGORIES = [
+  { key: "teams", label: "Teams & Users" },
+  { key: "overview", label: "Overview & Reports" },
+  { key: "problems", label: "Problems & Settings" },
+  { key: "submissions", label: "Submissions & Reviews" },
+  { key: "schedules", label: "Schedules & Results" },
+];
+export const DEFAULT_ADMIN_CATEGORY = "teams";
+
+/* Overview page styles */
+const KPI_CSS = `
+.ov-page { --y: 245, 197, 24; --b: 37, 99, 235; --ink: #111827; --mute: #6B7280; display: flex; flex-direction: column; gap: 36px; }
+.ov-page *, .ov-page *::before, .ov-page *::after { box-sizing: border-box; }
+.ov-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+.ov-hero {
+  position: relative; overflow: hidden; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 24px;
+  padding: 32px; border-radius: 22px; color: #fff;
+  background: linear-gradient(135deg, #1E3A8A, #2563EB);
+  box-shadow: 0 18px 40px rgba(var(--b), .28);
+}
+.ov-hero h1 { margin: 0; font-size: 30px; font-weight: 800; line-height: 1.2; color: #fff; }
+
+.ov-head { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+.ov-head h2 { margin: 0; font-size: 20px; font-weight: 800; color: var(--ink); }
+.ov-tag { padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 700; background: #1F2937; color: #fff; }
+.ov-head::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, #E5E7EB, transparent); }
+
+.kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+.kpi-card {
+  --c: var(--y);
+  position: relative; overflow: hidden; width: 100%; min-width: 0; font: inherit; text-align: left; cursor: pointer;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 24px 22px;
+  background: #fff; border: 1px solid rgba(var(--c), .45); border-radius: 18px;
+  box-shadow: 0 4px 14px rgba(17,24,39,.05); transition: transform .25s ease, box-shadow .25s ease;
+  animation: kpi-in .45s ease both;
+}
+.kpi-card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 5px; background: linear-gradient(90deg, rgb(var(--c)), rgba(var(--c), .45)); }
+.kpi-card:hover { transform: translateY(-5px); box-shadow: 0 16px 30px rgba(17,24,39,.11); }
+.kpi-card.selected { --c: var(--b); border: 2px solid rgb(var(--c)); }
+.kpi-card:focus-visible { outline: 3px solid rgb(var(--c)); outline-offset: 2px; }
+.kpi-label { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--mute); }
+.kpi-value { margin-top: 8px; font-size: 38px; font-weight: 800; line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
+.kpi-icon {
+  flex-shrink: 0; width: 52px; height: 52px; border-radius: 15px; display: grid; place-items: center; color: #fff;
+  background: linear-gradient(135deg, rgba(var(--c), .8), rgb(var(--c))); box-shadow: 0 8px 18px rgba(var(--c), .35);
+}
+
+.ov-panel { padding: 24px; background: #fff; border: 1px solid #E5E7EB; border-radius: 18px; box-shadow: 0 4px 14px rgba(17,24,39,.05); }
+
+.kpi-card.report { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0; cursor: default; }
+.ov-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.kpi-name { margin-top: 16px; min-height: 44px; font-size: 17px; font-weight: 800; line-height: 1.3; color: var(--ink); }
+.kpi-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; margin-top: 16px; padding: 11px 18px;
+  font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; border: 0; border-radius: 11px;
+  background: rgb(var(--c, var(--y))); color: var(--ink); box-shadow: 0 6px 14px rgba(var(--c, var(--y)), .3); transition: filter .2s ease;
+}
+.kpi-btn:hover { filter: brightness(.94); }
+.kpi-card.selected .kpi-btn { color: #fff; }
+
+.ov-split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 20px; align-items: start; }
+.ov-field { display: block; margin-bottom: 14px; font-size: 13px; font-weight: 700; color: var(--ink); }
+.ov-input { display: block; width: 100%; margin-top: 7px; padding: 12px 14px; font: inherit; font-weight: 400; color: var(--ink); background: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 11px; resize: vertical; }
+.ov-input:focus { outline: none; background: #fff; border-color: rgb(var(--b)); box-shadow: 0 0 0 4px rgba(var(--b), .14); }
+.ov-panel .kpi-btn { width: 100%; margin-top: 2px; }
+.ov-sub { margin: 0 0 14px; font-size: 15px; font-weight: 700; color: var(--ink); }
+.ov-empty { padding: 34px 16px; text-align: center; color: var(--mute); border: 2px dashed #E5E7EB; border-radius: 14px; }
+.ov-item {
+  --c: var(--y);
+  display: flex; align-items: center; gap: 16px; margin-bottom: 12px; padding: 14px 16px; cursor: pointer;
+  background: #fff; border: 1px solid rgba(var(--c), .45); border-left: 5px solid rgb(var(--c)); border-radius: 14px; transition: box-shadow .25s ease;
+}
+.ov-item:hover { box-shadow: 0 10px 22px rgba(17,24,39,.09); }
+.ov-item.selected { --c: var(--b); }
+.ov-item .kpi-icon { width: 44px; height: 44px; border-radius: 13px; }
+.ov-del { display: grid; place-items: center; width: 34px; height: 34px; cursor: pointer; color: #DC2626; background: #FEF2F2; border: 0; border-radius: 10px; }
+.ov-del:disabled { opacity: .4; cursor: default; }
+
+@keyframes kpi-in { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }
+@media (max-width: 1024px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ov-split { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .kpi-grid { grid-template-columns: 1fr; } .ov-hero { padding: 24px; } }
+@media (prefers-reduced-motion: reduce) { .kpi-card { animation: none; } .kpi-card { transition: none; } }
+`;
+
+export default function HackathonAdminPortal({ cat = DEFAULT_ADMIN_CATEGORY, overview, refresh }) {
   const { showToast } = useApp();
   const {
     kpis = {},
@@ -19,22 +116,73 @@ export default function HackathonAdminPortal({ cat, overview, refresh }) {
     presentationSchedules = [],
     meetings = [],
     announcements = [],
-    auditLogs = [],
     users = [],
   } = overview || {};
 
+  const [activeKpi, setActiveKpi] = useState(null); // clicked dashboard card (turns blue)
+
   // Sub-tabs inside the 5 Admin categories
-  const [ovSub, setOvSub] = useState("kpis");       // kpis | reports | announcements | audit
-  const [tmSub, setTmSub] = useState("teams");      // teams | students
   const [psSub, setPsSub] = useState("problems");   // problems | settings
   const [sbSub, setSbSub] = useState("phase1");     // phase1 | phase2 | evaluations
   const [scSub, setScSub] = useState("slots");      // slots | presched | meetsched | p1results | finalresults
 
-  const [psForm, setPsForm] = useState({ id: null, title: "", domain: "Maatram Community", category: "Software", description: "", expectedSolution: "", starterKit: "", selectionLimit: 25 });
+  const emptyPs = { id: null, title: "", domain: "Maatram Community", category: "Software", description: "", expectedSolution: "", starterKit: "", selectionLimit: 25 };
+  const [psForm, setPsForm] = useState(emptyPs);
   const [slotForm, setSlotForm] = useState({ phase: "phase1", date: "2027-01-26", startTime: "10:00 AM", endTime: "11:00 AM", capacity: 5, venue: "Innovation Hall A" });
   const [schedForm, setSchedForm] = useState({ teamId: "", date: "2027-01-26", time: "10:00 AM", venue: "Innovation Hall A", meetingLink: "", evaluatorName: "" });
   const [annForm, setAnnForm] = useState({ title: "", message: "", priority: "normal" });
+  const [pendingAnns, setPendingAnns] = useState([]); // shown instantly while the server saves
+  const [removedAnnIds, setRemovedAnnIds] = useState([]); // hidden instantly while the server deletes
   const [settingsForm, setSettingsForm] = useState(settings);
+  const [savingSettings, setSavingSettings] = useState(false);
+
+  // Keep the form in sync with the latest saved settings from the server
+  // (fixes the form staying blank/"Closed" when overview loads after first render)
+  useEffect(() => {
+    setSettingsForm(settings);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [JSON.stringify(settings)]);
+
+  const saveSettings = async () => {
+    const payload = {
+      ...settingsForm,
+      minTeamSize: Number(settingsForm.minTeamSize ?? 2),
+      maxTeamSize: Number(settingsForm.maxTeamSize ?? 6),
+      registrationOpen: !!settingsForm.registrationOpen,
+      phase1Open: !!settingsForm.phase1Open,
+      phase2Open: !!settingsForm.phase2Open,
+      allowCrossCollege: !!settingsForm.allowCrossCollege,
+    };
+    if (payload.minTeamSize > payload.maxTeamSize) {
+      showToast("Min team size cannot be greater than max team size", "error");
+      return;
+    }
+    setSavingSettings(true);
+    try {
+      await hackathonAPI.updateSettings({ settings: payload });
+      showToast("Settings saved! Students now see the updated access.");
+      await refresh();
+    } catch (err) {
+      showToast(err?.message || "Could not save settings. Try again.", "error");
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
+  const accessField = (key, label) => (
+    <div className="mh-field">
+      <label>
+        {label}{" "}
+        <span className={`mh-badge ${settingsForm[key] ? "green" : "red"}`} style={{ marginLeft: 6 }}>
+          {settingsForm[key] ? "Open for students" : "Locked"}
+        </span>
+      </label>
+      <select className="mh-select" value={String(!!settingsForm[key])} onChange={(e) => setSettingsForm({ ...settingsForm, [key]: e.target.value === "true" })}>
+        <option value="true">Open</option>
+        <option value="false">Closed</option>
+      </select>
+    </div>
+  );
   const [evalAssign, setEvalAssign] = useState({});
   const [mentorAssign, setMentorAssign] = useState({});
   const [p1Decisions, setP1Decisions] = useState({});
@@ -49,137 +197,183 @@ export default function HackathonAdminPortal({ cat, overview, refresh }) {
     a.click();
   };
 
-  /* ── 1. OVERVIEW & REPORTS ── */
-  if (cat === "overview") {
-    return (
-      <div>
-        <div className="mh-subtabs">
-          <button className={`mh-subtab ${ovSub === "kpis" ? "active" : ""}`} onClick={() => setOvSub("kpis")}>Dashboard Overview</button>
-          <button className={`mh-subtab ${ovSub === "reports" ? "active" : ""}`} onClick={() => setOvSub("reports")}>Reports &amp; Export</button>
-          <button className={`mh-subtab ${ovSub === "announcements" ? "active" : ""}`} onClick={() => setOvSub("announcements")}>Announcements</button>
-          <button className={`mh-subtab ${ovSub === "audit" ? "active" : ""}`} onClick={() => setOvSub("audit")}>Audit Logs</button>
-        </div>
+  // Publish instantly: show the announcement at once, then save it in the background
+  const publishAnnouncement = async () => {
+    const draft = { ...annForm, title: annForm.title.trim(), message: annForm.message.trim() };
+    if (!draft.title || !draft.message) return showToast("Enter a title and a message", "error");
 
-        {ovSub === "kpis" && (
-          <div className="mh-card-grid-4">
-            {[
-              ["Registered Students", kpis.totalStudents || 0, "yellow"],
-              ["Total Teams", kpis.totalTeams || 0, "blue"],
-              ["Colleges", kpis.totalColleges || 0, "green"],
-              ["Mentors", kpis.totalMentors || 0, "purple"],
-              ["Phase 1 Submissions", kpis.phase1Submissions || 0, "blue"],
-              ["Pending Evaluations", kpis.pendingEvaluations || 0, "orange"],
-              ["Selected Teams", kpis.selectedTeams || 0, "green"],
-              ["Phase 2 Submissions", kpis.phase2Submissions || 0, "purple"],
-            ].map(([lbl, val, tone]) => (
-              <div key={lbl} className={`mh-accent-card ${tone}`}>
-                <div className="mh-accent-label">{lbl}</div>
-                <div className="mh-accent-val">{val}</div>
-              </div>
-            ))}
-          </div>
-        )}
+    const temp = { ...draft, id: `temp-${Date.now()}`, sending: true, temp: true };
+    setPendingAnns((list) => [temp, ...list]);
+    setAnnForm({ title: "", message: "", priority: "normal" });
 
-        {ovSub === "reports" && (
-          <div className="mh-card">
-            <h3 style={{ margin: "0 0 12px" }}>Export CSV Reports</h3>
-            <div className="mh-card-grid-3" style={{ marginBottom: 0 }}>
-              <button className="mh-btn mh-btn-ghost" onClick={() => exportCsv("teams_report.csv", ["TeamID", "TeamName", "College", "Leader", "Phase2Unlocked"], teams.map((t) => [t.teamId, t.teamName, t.collegeName, t.leaderName, t.phase2Unlocked]))}>
-                <Download size={14} /> Team Registration Report
-              </button>
-              <button className="mh-btn mh-btn-ghost" onClick={() => exportCsv("phase1_submissions.csv", ["SubmissionID", "TeamID", "Title", "Status"], phase1Submissions.map((s) => [s.submissionId, s.teamId, s.projectTitle, s.status]))}>
-                <Download size={14} /> Phase 1 Submission Report
-              </button>
-              <button className="mh-btn mh-btn-ghost" onClick={() => exportCsv("evaluations_report.csv", ["SubmissionID", "TeamID", "Evaluator", "Score", "Status"], evaluations.map((e) => [e.submissionId, e.teamId, e.evaluatorName, e.totalScore, e.status]))}>
-                <Download size={14} /> Evaluation Score Report
-              </button>
-              <button className="mh-btn mh-btn-primary" onClick={async () => { const r = await hackathonAPI.exportAdminCsv(); if (r?.csv) { const blob = new Blob([r.csv], { type: "text/csv;charset=utf-8;" }); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = r.filename || "hackforge_report.csv"; a.click(); showToast("Master CSV exported!"); } }}>
-                <Download size={14} /> Full Master Report (DB)
-              </button>
-            </div>
-          </div>
-        )}
+    try {
+      await hackathonAPI.publishAnnouncement(draft);
+      setPendingAnns((list) => list.map((a) => (a.id === temp.id ? { ...a, sending: false } : a)));
+      showToast("Published!");
+      await Promise.resolve(refresh()).catch(() => showToast("Sent. Reload the page to update the list.", "error"));
+    } catch (err) {
+      showToast(err?.message || "Could not publish. Please try again.", "error");
+      setAnnForm((form) => (form.title || form.message ? form : draft)); // give the text back
+    } finally {
+      setPendingAnns((list) => list.filter((a) => a.id !== temp.id));
+    }
+  };
 
-        {ovSub === "announcements" && (
-          <div className="mh-card">
-            <h3 style={{ margin: "0 0 12px" }}>Publish Announcement</h3>
-            <div className="mh-form-grid" style={{ marginBottom: 16 }}>
-              <div className="mh-field full"><label>Title</label><input className="mh-input" value={annForm.title} onChange={(e) => setAnnForm({ ...annForm, title: e.target.value })} /></div>
-              <div className="mh-field full"><label>Message</label><textarea className="mh-textarea" rows={2} value={annForm.message} onChange={(e) => setAnnForm({ ...annForm, message: e.target.value })} /></div>
-              <div className="mh-field full"><button className="mh-btn mh-btn-primary" onClick={async () => { await hackathonAPI.publishAnnouncement(annForm); showToast("Published!"); setAnnForm({ title: "", message: "", priority: "normal" }); refresh(); }}><Megaphone size={14} /> Publish</button></div>
-            </div>
-            {announcements.map((a) => (
-              <div key={a.id} style={{ padding: 10, borderBottom: "1px solid #E5E7EB", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <span><b>{a.title}</b> — {a.message}</span>
-                <button className="mh-btn mh-btn-danger" onClick={async () => { await hackathonAPI.deleteAnnouncement(a.id); showToast("Deleted!"); refresh(); }}><Trash2 size={13} /></button>
-              </div>
-            ))}
-          </div>
-        )}
+  // Delete instantly: hide it at once, bring it back only if the server fails
+  const deleteAnnouncement = async (id) => {
+    setRemovedAnnIds((ids) => [...ids, id]);
+    try {
+      await hackathonAPI.deleteAnnouncement(id);
+      showToast("Deleted!");
+      await Promise.resolve(refresh()).catch(() => { });
+    } catch (err) {
+      setRemovedAnnIds((ids) => ids.filter((x) => x !== id));
+      showToast(err?.message || "Could not delete. Please try again.", "error");
+    }
+  };
 
-        {ovSub === "audit" && (
-          <div className="mh-table-wrap">
-            <table className="mh-table">
-              <thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Entity</th><th>Details</th></tr></thead>
-              <tbody>
-                {auditLogs.map((a) => (
-                  <tr key={a.id}><td>{new Date(a.createdAt).toLocaleString()}</td><td>{a.actorName}</td><td><b>{a.action}</b></td><td>{a.entityId}</td><td>{a.details}</td></tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  /* ── 2. TEAMS & USERS ── */
+  /* ── 1. TEAMS & USERS (FIRST) ── Teams & Mentors on top, Students & Registrations below ── */
   if (cat === "teams") {
     const students = users.filter((u) => !["admin", "super_admin"].includes((u.role || "").toLowerCase()));
     return (
       <div>
-        <div className="mh-subtabs">
-          <button className={`mh-subtab ${tmSub === "teams" ? "active" : ""}`} onClick={() => setTmSub("teams")}>Teams &amp; Mentors ({teams.length})</button>
-          <button className={`mh-subtab ${tmSub === "students" ? "active" : ""}`} onClick={() => setTmSub("students")}>Students &amp; Registrations ({students.length})</button>
+        {/* Section 1: Teams & Mentors (first) */}
+        <h3 style={{ margin: "0 0 12px" }}>Teams &amp; Mentors ({teams.length})</h3>
+        <div className="mh-table-wrap" style={{ marginBottom: 28 }}>
+          <table className="mh-table">
+            <thead><tr><th>Team ID</th><th>Team Name</th><th>College</th><th>Leader</th><th>Members</th><th>Mentor</th><th>Assign Mentor</th><th>Delete</th></tr></thead>
+            <tbody>
+              {teams.map((t) => (
+                <tr key={t.teamId}>
+                  <td><span className="mh-badge yellow">{t.teamId}</span></td>
+                  <td><b>{t.teamName}</b></td><td>{t.collegeName}</td><td>{t.leaderName}</td><td>{t.members?.length || 0}</td><td>{t.mentor?.name || "Unassigned"}</td>
+                  <td>
+                    <div style={{ display: "flex", gap: 6 }}>
+                      <input className="mh-input" style={{ width: 150 }} placeholder="Mentor email" value={mentorAssign[t.teamId] || ""} onChange={(e) => setMentorAssign({ ...mentorAssign, [t.teamId]: e.target.value })} />
+                      <button className="mh-btn mh-btn-primary" onClick={async () => { await hackathonAPI.assignMentor({ teamId: t.teamId, mentorName: mentorAssign[t.teamId], mentorEmail: mentorAssign[t.teamId] }); showToast("Mentor assigned!"); refresh(); }}>Assign</button>
+                    </div>
+                  </td>
+                  <td>
+                    <button className="mh-btn mh-btn-danger" onClick={async () => { if (window.confirm(`Delete team ${t.teamId}?`)) { await hackathonAPI.deleteTeam(t.teamId); showToast("Team deleted!"); refresh(); } }}>
+                      <Trash2 size={13} />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
 
-        {tmSub === "teams" ? (
-          <div className="mh-table-wrap">
-            <table className="mh-table">
-              <thead><tr><th>Team ID</th><th>Team Name</th><th>College</th><th>Leader</th><th>Members</th><th>Mentor</th><th>Assign Mentor</th><th>Delete</th></tr></thead>
-              <tbody>
-                {teams.map((t) => (
-                  <tr key={t.teamId}>
-                    <td><span className="mh-badge yellow">{t.teamId}</span></td>
-                    <td><b>{t.teamName}</b></td><td>{t.collegeName}</td><td>{t.leaderName}</td><td>{t.members?.length || 0}</td><td>{t.mentor?.name || "Unassigned"}</td>
-                    <td>
-                      <div style={{ display: "flex", gap: 6 }}>
-                        <input className="mh-input" style={{ width: 150 }} placeholder="Mentor email" value={mentorAssign[t.teamId] || ""} onChange={(e) => setMentorAssign({ ...mentorAssign, [t.teamId]: e.target.value })} />
-                        <button className="mh-btn mh-btn-primary" onClick={async () => { await hackathonAPI.assignMentor({ teamId: t.teamId, mentorName: mentorAssign[t.teamId], mentorEmail: mentorAssign[t.teamId] }); showToast("Mentor assigned!"); refresh(); }}>Assign</button>
-                      </div>
-                    </td>
-                    <td>
-                      <button className="mh-btn mh-btn-danger" onClick={async () => { if (window.confirm(`Delete team ${t.teamId}?`)) { await hackathonAPI.deleteTeam(t.teamId); showToast("Team deleted!"); refresh(); } }}>
-                        <Trash2 size={13} />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        {/* Section 2: Students & Registrations (below) */}
+        <h3 style={{ margin: "0 0 12px" }}>Students &amp; Registrations ({students.length})</h3>
+        <div className="mh-table-wrap">
+          <table className="mh-table">
+            <thead><tr><th>Name</th><th>Email</th><th>College</th><th>Department</th><th>Role</th></tr></thead>
+            <tbody>
+              {students.map((s) => (
+                <tr key={s.id || s._id}><td><b>{s.fullName || s.name}</b></td><td>{s.email}</td><td>{s.college || "—"}</td><td>{s.department || "—"}</td><td><span className="mh-badge blue">{s.role || "student"}</span></td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    );
+  }
+
+  /* ── 2. OVERVIEW & REPORTS ── */
+  if (cat === "overview") {
+    const totalTeams = kpis.totalTeams || 0;
+    const allAnnouncements = [...pendingAnns, ...announcements].filter((a) => !removedAnnIds.includes(a.id));
+    const reports = [
+      {
+        name: "Team Registration Report", Icon: Users,
+        download: () => exportCsv("teams_report.csv", ["TeamID", "TeamName", "College", "Leader", "Phase2Unlocked"], teams.map((t) => [t.teamId, t.teamName, t.collegeName, t.leaderName, t.phase2Unlocked]))
+      },
+      {
+        name: "Phase 1 Submission Report", Icon: FileText,
+        download: () => exportCsv("phase1_submissions.csv", ["SubmissionID", "TeamID", "Title", "Status"], phase1Submissions.map((s) => [s.submissionId, s.teamId, s.projectTitle, s.status]))
+      },
+      {
+        name: "Evaluation Score Report", Icon: Trophy,
+        download: () => exportCsv("evaluations_report.csv", ["SubmissionID", "TeamID", "Evaluator", "Score", "Status"], evaluations.map((e) => [e.submissionId, e.teamId, e.evaluatorName, e.totalScore, e.status]))
+      },
+      {
+        name: "Full Master Report (DB)", Icon: Database,
+        download: async () => { const r = await hackathonAPI.exportAdminCsv(); if (r?.csv) { const blob = new Blob([r.csv], { type: "text/csv;charset=utf-8;" }); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = r.filename || "hackforge_report.csv"; a.click(); showToast("Master CSV exported!"); } }
+      },
+    ];
+
+    return (
+      <div className="ov-page">
+        <style>{KPI_CSS}</style>
+
+        <header className="ov-hero">
+          <div>
+            <h1>Hackathon Control Center</h1>
           </div>
-        ) : (
-          <div className="mh-table-wrap">
-            <table className="mh-table">
-              <thead><tr><th>Name</th><th>Email</th><th>College</th><th>Department</th><th>Role</th></tr></thead>
-              <tbody>
-                {students.map((s) => (
-                  <tr key={s.id || s._id}><td><b>{s.fullName || s.name}</b></td><td>{s.email}</td><td>{s.college || "—"}</td><td>{s.department || "—"}</td><td><span className="mh-badge blue">{s.role || "student"}</span></td></tr>
-                ))}
-              </tbody>
-            </table>
+        </header>
+
+        <section>
+          <div className="ov-head"><span className="ov-tag ov-mono">01</span><h2>Dashboard Overview</h2></div>
+          <div className="kpi-grid">
+            {[
+              ["Registered Students", kpis.totalStudents || 0, GraduationCap],
+              ["Total Teams", totalTeams, Users],
+              ["Colleges", kpis.totalColleges || 0, Building2],
+              ["Mentors", kpis.totalMentors || 0, UserCheck],
+              ["Phase 1 Submissions", kpis.phase1Submissions || 0, FileText],
+              ["Pending Evaluations", kpis.pendingEvaluations || 0, Clock],
+              ["Selected Teams", kpis.selectedTeams || 0, Trophy],
+              ["Phase 2 Submissions", kpis.phase2Submissions || 0, Rocket],
+            ].map(([lbl, val, Icon], i) => (
+              <button type="button" key={lbl} className={`kpi-card ${activeKpi === lbl ? "selected" : ""}`} aria-pressed={activeKpi === lbl} onClick={() => setActiveKpi(activeKpi === lbl ? null : lbl)} style={{ animationDelay: `${i * 50}ms` }}>
+                <div>
+                  <div className="kpi-label">{lbl}</div>
+                  <div className="kpi-value">{val}</div>
+                </div>
+                <div className="kpi-icon"><Icon size={24} /></div>
+              </button>
+            ))}
           </div>
-        )}
+        </section>
+
+        <section>
+          <div className="ov-head"><span className="ov-tag ov-mono">02</span><h2>Reports &amp; Export</h2></div>
+          <div className="kpi-grid">
+            {reports.map(({ name, Icon, download }, i) => (
+              <div key={name} className={`kpi-card report ${activeKpi === name ? "selected" : ""}`} style={{ animationDelay: `${i * 50}ms` }} onClick={() => setActiveKpi(name)}>
+                <div className="ov-row">
+                  <div className="kpi-icon"><Icon size={24} /></div>
+                </div>
+                <div className="kpi-name">{name}</div>
+                <button type="button" className="kpi-btn" aria-label={`Download ${name}`} onClick={download}><Download size={15} /> Download</button>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section>
+          <div className="ov-head"><span className="ov-tag ov-mono">03</span><h2>Announcements</h2></div>
+          <div className="ov-split">
+            <div className="ov-panel">
+              <h3 className="ov-sub">Publish Announcement</h3>
+              <label className="ov-field">Title<input className="ov-input" placeholder="Short headline" value={annForm.title} onChange={(e) => setAnnForm({ ...annForm, title: e.target.value })} /></label>
+              <label className="ov-field">Message<textarea className="ov-input" rows={4} placeholder="Write your update" value={annForm.message} onChange={(e) => setAnnForm({ ...annForm, message: e.target.value })} /></label>
+              <button type="button" className="kpi-btn" onClick={publishAnnouncement}><Megaphone size={15} /> Publish</button>
+            </div>
+            <div className="ov-panel">
+              <h3 className="ov-sub">Published Announcements ({allAnnouncements.length})</h3>
+              {allAnnouncements.length === 0 && <div className="ov-empty">No announcements published yet.</div>}
+              {allAnnouncements.map((a) => (
+                <div key={a.id} className={`ov-item ${activeKpi === a.id ? "selected" : ""}`} onClick={() => setActiveKpi(activeKpi === a.id ? null : a.id)}>
+                  <div className="kpi-icon"><Megaphone size={20} /></div>
+                  <div style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}><b>{a.title}</b>{a.sending && <span style={{ marginLeft: 8, fontSize: 12, color: "#6B7280" }}>Sending…</span>}<div style={{ color: "#6B7280", marginTop: 4 }}>{a.message}</div></div>
+                  <button type="button" className="ov-del" aria-label="Delete announcement" disabled={a.temp} onClick={(e) => { e.stopPropagation(); deleteAnnouncement(a.id); }}><Trash2 size={15} /></button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
       </div>
     );
   }
@@ -216,14 +410,14 @@ export default function HackathonAdminPortal({ cat, overview, refresh }) {
                         await hackathonAPI.createProblem(psForm);
                         showToast("Problem statement added!");
                       }
-                      setPsForm({ id: null, title: "", domain: "Maatram Community", category: "Software", description: "", expectedSolution: "", starterKit: "", selectionLimit: 25 });
+                      setPsForm(emptyPs);
                       refresh();
                     }}
                   >
                     <Plus size={14} /> {psForm.id ? "Save Changes" : "Add Problem Statement"}
                   </button>
                   {psForm.id && (
-                    <button className="mh-btn mh-btn-ghost" onClick={() => setPsForm({ id: null, title: "", domain: "Maatram Community", category: "Software", description: "", expectedSolution: "", starterKit: "", selectionLimit: 25 })}>
+                    <button className="mh-btn mh-btn-ghost" onClick={() => setPsForm(emptyPs)}>
                       Cancel Edit
                     </button>
                   )}
@@ -256,11 +450,11 @@ export default function HackathonAdminPortal({ cat, overview, refresh }) {
             <div className="mh-form-grid">
               <div className="mh-field"><label>Min Team Size</label><input className="mh-input" type="number" value={settingsForm.minTeamSize ?? 2} onChange={(e) => setSettingsForm({ ...settingsForm, minTeamSize: Number(e.target.value) })} /></div>
               <div className="mh-field"><label>Max Team Size</label><input className="mh-input" type="number" value={settingsForm.maxTeamSize ?? 6} onChange={(e) => setSettingsForm({ ...settingsForm, maxTeamSize: Number(e.target.value) })} /></div>
-              <div className="mh-field"><label>Registration Open</label><select className="mh-select" value={String(settingsForm.registrationOpen)} onChange={(e) => setSettingsForm({ ...settingsForm, registrationOpen: e.target.value === "true" })}><option value="true">Open</option><option value="false">Closed</option></select></div>
-              <div className="mh-field"><label>Phase 1 Open</label><select className="mh-select" value={String(settingsForm.phase1Open)} onChange={(e) => setSettingsForm({ ...settingsForm, phase1Open: e.target.value === "true" })}><option value="true">Open</option><option value="false">Closed</option></select></div>
-              <div className="mh-field"><label>Phase 2 Open</label><select className="mh-select" value={String(settingsForm.phase2Open)} onChange={(e) => setSettingsForm({ ...settingsForm, phase2Open: e.target.value === "true" })}><option value="true">Open</option><option value="false">Closed</option></select></div>
-              <div className="mh-field"><label>Allow Cross-College</label><select className="mh-select" value={String(settingsForm.allowCrossCollege)} onChange={(e) => setSettingsForm({ ...settingsForm, allowCrossCollege: e.target.value === "true" })}><option value="true">Yes</option><option value="false">No</option></select></div>
-              <div className="mh-field full"><button className="mh-btn mh-btn-primary" onClick={async () => { await hackathonAPI.updateSettings({ settings: settingsForm }); showToast("Settings saved!"); refresh(); }}>Save Settings</button></div>
+              {accessField("registrationOpen", "Registration")}
+              {accessField("phase1Open", "Phase 1")}
+              {accessField("phase2Open", "Phase 2")}
+              <div className="mh-field"><label>Allow Cross-College</label><select className="mh-select" value={String(!!settingsForm.allowCrossCollege)} onChange={(e) => setSettingsForm({ ...settingsForm, allowCrossCollege: e.target.value === "true" })}><option value="true">Yes</option><option value="false">No</option></select></div>
+              <div className="mh-field full"><button className="mh-btn mh-btn-primary" disabled={savingSettings} onClick={saveSettings}>{savingSettings ? "Saving..." : "Save Settings"}</button></div>
             </div>
           </div>
         )}

@@ -489,7 +489,7 @@ export default function AdminMeetingsPage() {
                     cursor: "pointer",
                   }}
                 >
-                  View Responses ({ (m.availabilities || []).length })
+                  View Responses ({(m.availabilities || []).length})
                 </button>
               </div>
             </div>
@@ -519,7 +519,7 @@ export default function AdminMeetingsPage() {
                 <option value="all">All Meetings ({allAvailabilities.length} responses)</option>
                 {meetings.map((m) => (
                   <option key={m.id || m._id} value={m.id || m._id}>
-                    {m.title} ({ (m.availabilities || []).length } responses)
+                    {m.title} ({(m.availabilities || []).length} responses)
                   </option>
                 ))}
               </select>

@@ -97,19 +97,7 @@ export default function GamesLeaderboard() {
 
   return (
     <div className="games-lb-page">
-      <Link
-        to="/games"
-        style={{
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 6,
-          color: "#64748B",
-          textDecoration: "none",
-          fontWeight: 700,
-          fontSize: 13.5,
-          marginBottom: 16,
-        }}
-      >
+      <Link to="/games" className="lb-back-link">
         <ArrowLeft size={16} />
         <span>Back to Games Hub</span>
       </Link>

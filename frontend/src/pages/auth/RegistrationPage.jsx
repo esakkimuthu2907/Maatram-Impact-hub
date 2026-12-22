@@ -65,6 +65,27 @@ const colleges = [
   "Vels University",
 ];
 
+const departments = [
+  "Accounting & Finance", "Actuarial Management", "Aeronautical", "Aerospace", "Agricultural",
+  "AI & DS", "AI & ML", "Automobile", "Bank Management", "BBA", "BCA", "Bio Chemistry",
+  "Biomedical Engineering", "Biotechnology", "Business Process Services", "Capital Markets", "CCE",
+  "Chemical", "Chemistry", "Civil", "Clinical Nutrition & Dietetics", "Commerce",
+  "Commerce Computer Application", "Computer Applications", "Computer Science",
+  "Computer Science and Application", "Computer Technology", "Corporate Secretaryship", "CSBS",
+  "CSD", "CSE", "CSE Integrated", "CSE (AI & DS)", "CSE (AI & ML)", "CSE (Cyber Security)",
+  "CSE (IoT)", "Cyber Security", "Data Science", "ECE", "E-Commerce", "Economics", "EEE", "EICE",
+  "EIE", "Electronics & VLSI", "Electronics (VLSI Design & Technology)", "English Literature",
+  "Fashion Technology", "Financial Accounting", "Financial Analytics",
+  "Financial Marketing Analytics", "Food Technology", "Forensic Science", "General", "Honours",
+  "HR & OD", "HRM", "ICE", "Information System Management", "Information Technology",
+  "International Business", "Management", "Mathematics", "Mechanical", "Mechanical & Automation",
+  "Mechatronics", "Medical Laboratory Technology", "Microbiology", "Nursing",
+  "Nutrition and Dietetics", "Pharmaceutical", "Physics", "Political Science",
+  "Professional Accounting", "Psychology", "Retail Management", "Robotics & Automation",
+  "Sports Science", "Tamil Creative Writing", "Tamil Literature", "Textile Technology",
+  "Visual Communication", "Zoology",
+];
+
 const districts = [
   "Ariyalur", "Chengalpattu", "Chennai", "Coimbatore", "Cuddalore", "Dharmapuri", "Dindigul", "Erode",
   "Kallakurichi", "Kancheepuram", "Kanniyakumari", "Karur", "Krishnagiri", "Madurai", "Mayiladuthurai",
@@ -80,8 +101,9 @@ const years = [["1", "1st Year"], ["2", "2nd Year"], ["3", "3rd Year"], ["4", "4
 const initialForm = {
   role: "student", fullName: "", email: "", phone: "", dob: "", gender: "", bloodGroup: "", pincode: "",
   college: "", customCollege: "", residence: "Day Scholar", zone: "Zone 1", batch: "2022-2026",
-  customBatch: "", district: "Chennai", department: "", year: "3", regNumber: "", graduationYear: "2024",
-  organization: "", designation: "", studentPassword: "", confirmPassword: "", agreeTerms: false,
+  customBatch: "", district: "Chennai", department: "", customDepartment: "", year: "3", regNumber: "",
+  graduationYear: "2024", organization: "", designation: "", studentPassword: "", confirmPassword: "",
+  agreeTerms: false,
 };
 
 // Test data for the "Fill Details" button. Remove before publishing.
@@ -89,7 +111,7 @@ const fastFillData = {
   role: "student", fullName: "Esakkimuthu S", email: "esakkimuthu2907@gmail.com", phone: "7904577032",
   dob: "2005-07-29", gender: "Male", bloodGroup: "B+", pincode: "600066",
   college: "Velammal Engineering College", residence: "Hostel", zone: "Zone 1", district: "Tiruvallur",
-  department: "Mechanical Engineering", regNumber: "", studentPassword: "Esakki@123",
+  department: "Mechanical", regNumber: "", studentPassword: "Esakki@123",
   confirmPassword: "Esakki@123", agreeTerms: true,
 };
 
@@ -116,13 +138,14 @@ const pickerCss = `
 .college-empty{margin:4px 8px 8px;color:#64748b;font-size:13px}
 `;
 
-function CollegePicker({ value, onSelect, invalid }) {
+// Searchable dropdown, used for both college and department
+function SearchPicker({ id, noun, list, value, onSelect, invalid }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
 
   const clean = (t) => t.toLowerCase().replace(/[^a-z0-9]/g, "");
-  const matches = [...colleges.filter((c) => clean(c).includes(clean(query))), "Other"];
+  const matches = [...list.filter((c) => clean(c).includes(clean(query))), "Other"];
 
   const toggle = () => {
     setOpen(!open);
@@ -133,26 +156,26 @@ function CollegePicker({ value, onSelect, invalid }) {
   const pick = (name) => {
     onSelect(name);
     setOpen(false);
-    document.getElementById("college")?.focus();
+    document.getElementById(id)?.focus();
   };
 
   const move = (index) => {
     setActive(index);
-    document.getElementById(`college-option-${index}`)?.scrollIntoView({ block: "nearest" });
+    document.getElementById(`${id}-option-${index}`)?.scrollIntoView({ block: "nearest" });
   };
 
   const onKeyDown = (e) => {
     if (e.key === "ArrowDown") { e.preventDefault(); move(Math.min(active + 1, matches.length - 1)); }
     if (e.key === "ArrowUp") { e.preventDefault(); move(Math.max(active - 1, 0)); }
     if (e.key === "Enter") { e.preventDefault(); pick(matches[active]); }
-    if (e.key === "Escape") { e.preventDefault(); setOpen(false); document.getElementById("college")?.focus(); }
+    if (e.key === "Escape") { e.preventDefault(); setOpen(false); document.getElementById(id)?.focus(); }
   };
 
   return (
     <div className="college-picker" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
       <style>{pickerCss}</style>
-      <button type="button" id="college" className="college-trigger" aria-expanded={open} data-invalid={invalid} onClick={toggle}>
-        <span className="grow">{value || "Select your college"}</span>
+      <button type="button" id={id} className="college-trigger" aria-expanded={open} aria-invalid={invalid} data-invalid={invalid} onClick={toggle}>
+        <span className="grow">{value || `Select your ${noun}`}</span>
         <ChevronDown size={18} />
       </button>
 
@@ -161,8 +184,8 @@ function CollegePicker({ value, onSelect, invalid }) {
           <input
             type="text"
             className="college-search"
-            placeholder="Search your college..."
-            aria-label="Search your college"
+            placeholder={`Search your ${noun}...`}
+            aria-label={`Search your ${noun}`}
             autoFocus
             value={query}
             onChange={(e) => { setQuery(e.target.value); setActive(0); }}
@@ -173,7 +196,7 @@ function CollegePicker({ value, onSelect, invalid }) {
             {matches.map((name, i) => (
               <button
                 key={name}
-                id={`college-option-${i}`}
+                id={`${id}-option-${i}`}
                 type="button"
                 role="option"
                 aria-selected={value === name}
@@ -302,7 +325,8 @@ export default function RegistrationPage() {
       need("organization", "Please enter your current company or organization.");
       need("designation", "Please enter your designation / job role.");
     } else {
-      need("department", "Please enter your department.");
+      need("department", "Please select your department.");
+      if (f.department === "Other") need("customDepartment", "Please type your department name.");
       need("regNumber", "Enter your Maatram ID No.");
     }
 
@@ -389,10 +413,11 @@ export default function RegistrationPage() {
     setIsSubmitting(true);
 
     try {
-      const { studentPassword, confirmPassword, agreeTerms, customBatch, customCollege, ...details } = formData;
+      const { studentPassword, confirmPassword, agreeTerms, customBatch, customCollege, customDepartment, ...details } = formData;
       const result = await authService.register({
         ...details,
         college: details.college === "Other" ? customCollege.trim() : details.college,
+        department: details.department === "Other" ? customDepartment.trim() : details.department,
         batch: details.batch === "Other" && customBatch.trim() ? customBatch.trim() : details.batch,
         password: studentPassword,
       });
@@ -454,6 +479,21 @@ export default function RegistrationPage() {
           return <option key={value} value={value}>{text}</option>;
         })}
       </select>
+      {errorText(name)}
+    </div>
+  );
+
+  const picker = (name, label, noun, list) => (
+    <div className="register-field">
+      <label htmlFor={name}>{label}</label>
+      <SearchPicker
+        id={name}
+        noun={noun}
+        list={list}
+        value={formData[name]}
+        invalid={Boolean(errors[name])}
+        onSelect={(value) => handleChange({ target: { name, value } })}
+      />
       {errorText(name)}
     </div>
   );
@@ -613,15 +653,7 @@ export default function RegistrationPage() {
                     </div>
 
                     {sectionTitle("02", `College & ${isAlumni ? "Professional" : "Academic"} Details`, true)}
-                    <div className="register-field">
-                      <label htmlFor="college">College / Institution</label>
-                      <CollegePicker
-                        value={formData.college}
-                        invalid={Boolean(errors.college)}
-                        onSelect={(value) => handleChange({ target: { name: "college", value } })}
-                      />
-                      {errorText("college")}
-                    </div>
+                    {picker("college", "College / Institution", "college", colleges)}
                     {formData.college === "Other" &&
                       input("customCollege", "Type your college name", { placeholder: "College name" })}
                     {radios("residence", "Stay Type", ["Day Scholar", "Hostel"])}
@@ -646,10 +678,10 @@ export default function RegistrationPage() {
                       </>
                     ) : (
                       <>
-                        <div className="register-field-grid">
-                          {input("department", "Department", { placeholder: "e.g. Mechanical Engineering" })}
-                          {input("regNumber", "Maatram ID No", { placeholder: "e.g. MAA001" })}
-                        </div>
+                        {picker("department", "Department", "department", departments)}
+                        {formData.department === "Other" &&
+                          input("customDepartment", "Type your department name", { placeholder: "Department name" })}
+                        {input("regNumber", "Maatram ID No", { placeholder: "e.g. MAA001" })}
                         <div className="register-field-grid">
                           {select("year", "Academic Year", years)}
                           {select("district", "District", districts)}

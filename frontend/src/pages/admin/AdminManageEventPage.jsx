@@ -387,13 +387,13 @@ export default function AdminManageEventPage() {
       const match = alumniList.find((a) => alumniLabel(a) === newAlumni || a.fullName === newAlumni);
       const nextList = match
         ? [
-            {
-              alumniId: match.id || match._id,
-              name: match.fullName,
-              email: match.email,
-              role: match.designation || "Event Lead & Supervisor",
-            },
-          ]
+          {
+            alumniId: match.id || match._id,
+            name: match.fullName,
+            email: match.email,
+            role: match.designation || "Event Lead & Supervisor",
+          },
+        ]
         : event?.assignedAlumniList || [];
 
       setEvent((prev) => (prev ? { ...prev, assignedAlumni: newAlumni, assignedAlumniList: nextList } : prev));

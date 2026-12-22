@@ -1,28 +1,209 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import {
-  GraduationCap,
-  Award,
+  ArrowRight,
   Briefcase,
   Calendar,
   CheckCircle2,
   Clock,
   Compass,
-  FileText,
+  Eye,
   MapPin,
   MessageSquare,
   ShieldCheck,
-  Sparkles,
   Star,
-  Trophy,
   Users,
-  ExternalLink,
+  Zap,
   ChevronRight,
-  TrendingUp,
 } from "lucide-react";
 import { useApp } from "../../context/AppContext";
 import { eventsAPI } from "../../api/eventsAPI";
 import "./StudentDashboard.css";
+
+/* ─── Shared style tokens ─────────────────────────────────────────── */
+const YELLOW_GRADIENT = "linear-gradient(135deg, #FFD529 0%, #FDC82D 55%, #F9B72B 100%)";
+const BAR_GRADIENT = "linear-gradient(90deg, #FFD629, #F59E0B)";
+
+const sectionCard = {
+  position: "relative",
+  overflow: "hidden",
+  background: "linear-gradient(180deg, #FFFDF3 0%, #FFFFFF 40%)",
+  borderRadius: 28,
+  border: "1px solid #F3E3A3",
+  boxShadow: "0 12px 40px rgba(249,183,43,0.22)",
+  padding: "30px 34px 34px",
+  marginBottom: 28,
+};
+
+const topBar = {
+  position: "absolute",
+  left: 0,
+  top: 0,
+  height: 6,
+  width: "100%",
+  background: BAR_GRADIENT,
+};
+
+const iconBox = {
+  width: 48,
+  height: 48,
+  borderRadius: 14,
+  background: "#0B0B0B",
+  color: "#FFD629",
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "center",
+  flex: "none",
+};
+
+const sectionTitle = {
+  fontSize: "1.6rem",
+  fontWeight: 900,
+  color: "#0B0B0B",
+  margin: 0,
+  letterSpacing: "-0.3px",
+};
+
+const countPill = {
+  background: "linear-gradient(135deg, #FFD629, #FBBF24)",
+  color: "#3B2A00",
+  fontSize: 13,
+  fontWeight: 800,
+  padding: "8px 16px",
+  borderRadius: 20,
+  boxShadow: "0 4px 12px rgba(249,183,43,0.4)",
+};
+
+/* ─── Opportunity card (Event Date / Venue / Availability / Register) ─ */
+const tagStyle = {
+  background: "#EEF2F7",
+  color: "#334155",
+  fontSize: 12.5,
+  fontWeight: 700,
+  padding: "6px 12px",
+  borderRadius: 10,
+  display: "inline-flex",
+  alignItems: "center",
+  gap: 5,
+};
+
+const infoRow = {
+  display: "flex",
+  alignItems: "center",
+  gap: 8,
+  fontSize: 14,
+  color: "#64748B",
+};
+
+function DriveCard({ opp }) {
+  const id = opp.id || opp._id;
+  const needed = Number(opp.volunteersNeeded || opp.slots || 0);
+  const registered = Number(opp.registeredCount ?? opp.applicantsCount ?? 0);
+  const left = needed > 0 ? Math.max(needed - registered, 0) : null;
+  const percent = needed > 0 ? Math.min(100, Math.max(0, (left / needed) * 100)) : 100;
+  const lowSlots = left !== null && left <= 3;
+  const availColor = lowSlots ? "#DC2626" : "#16A34A";
+  const barColor = lowSlots ? "#EF4444" : "#22C55E";
+
+  return (
+    <div
+      style={{
+        background: "#fff",
+        border: "1.5px solid #F5C518",
+        borderRadius: 22,
+        padding: 20,
+        display: "flex",
+        flexDirection: "column",
+        gap: 14,
+        boxShadow: "0 8px 24px rgba(249,183,43,0.25)",
+      }}
+    >
+      <h3 style={{ margin: 0, fontSize: 22, fontWeight: 900, color: "#0B0B0B" }}>{opp.title}</h3>
+
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+        <span style={tagStyle}>{opp.category || "School Visits"}</span>
+        <span style={tagStyle}>{opp.mode || "Offline"}</span>
+        <span style={tagStyle}>
+          <Zap size={13} /> +{opp.points ?? 50} pts
+        </span>
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <div style={infoRow}>
+          <Calendar size={16} color="#6366F1" />
+          <span>
+            Event Date: <strong style={{ color: "#0F172A" }}>{opp.date || "Upcoming"}</strong>
+          </span>
+        </div>
+        <div style={infoRow}>
+          <MapPin size={16} color="#EF4444" />
+          <span>
+            Venue: <strong style={{ color: "#0F172A" }}>{opp.location || "Tamil Nadu"}</strong>
+          </span>
+        </div>
+        <div style={infoRow}>
+          <Clock size={16} color="#F59E0B" />
+          <span>
+            Volunteering Credit:{" "}
+            <strong style={{ color: "#0F172A" }}>{opp.credit ?? opp.hours ?? 4} hrs</strong>
+          </span>
+        </div>
+      </div>
+
+      <div>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 14, marginBottom: 8 }}>
+          <span style={{ color: "#64748B" }}>Availability</span>
+          <strong style={{ color: availColor }}>{left !== null ? `${left} left` : "Open"}</strong>
+        </div>
+        <div style={{ height: 8, borderRadius: 8, background: "#E2E8F0", overflow: "hidden" }}>
+          <div style={{ width: `${percent}%`, height: "100%", background: barColor, borderRadius: 8 }} />
+        </div>
+      </div>
+
+      <div style={{ borderTop: "1px solid #EEF2F7", paddingTop: 14, display: "flex", gap: 10, marginTop: "auto" }}>
+        <Link
+          to={`/opportunities/${id}`}
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 6,
+            padding: "11px 18px",
+            borderRadius: 12,
+            border: "1.5px solid #1D4ED8",
+            color: "#1D4ED8",
+            background: "#fff",
+            fontWeight: 700,
+            fontSize: 14,
+            textDecoration: "none",
+          }}
+        >
+          <Eye size={16} /> Preview
+        </Link>
+        <Link
+          to={`/opportunities/${id}`}
+          style={{
+            flex: 1,
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 8,
+            padding: "11px 18px",
+            borderRadius: 12,
+            background: YELLOW_GRADIENT,
+            color: "#0B0B0B",
+            fontWeight: 800,
+            fontSize: 14.5,
+            textDecoration: "none",
+            boxShadow: "0 6px 16px rgba(249,183,43,0.4)",
+          }}
+        >
+          Register <ArrowRight size={16} />
+        </Link>
+      </div>
+    </div>
+  );
+}
 
 export default function AlumniDashboard() {
   const { user, opportunities = [], showToast } = useApp();
@@ -56,20 +237,23 @@ export default function AlumniDashboard() {
   // Sync user's assigned works
   useEffect(() => {
     if (user) {
-      const works = Array.isArray(user.assignedWorks) && user.assignedWorks.length > 0
-        ? user.assignedWorks
-        : user.assignedEvent && user.assignedEvent !== "Unassigned"
-        ? [
-            {
-              id: "work_primary",
-              eventTitle: user.assignedEvent,
-              role: user.assignedRole || "Event Lead & Supervisor",
-              date: user.assignedDate || "Upcoming",
-              description: user.workDescription || "Event supervision, student coordination, and on-ground impact mentorship.",
-              status: "Assigned",
-            },
-          ]
-        : [];
+      const works =
+        Array.isArray(user.assignedWorks) && user.assignedWorks.length > 0
+          ? user.assignedWorks
+          : user.assignedEvent && user.assignedEvent !== "Unassigned"
+            ? [
+              {
+                id: "work_primary",
+                eventTitle: user.assignedEvent,
+                role: user.assignedRole || "Event Lead & Supervisor",
+                date: user.assignedDate || "Upcoming",
+                description:
+                  user.workDescription ||
+                  "Event supervision, student coordination, and on-ground impact mentorship.",
+                status: "Assigned",
+              },
+            ]
+            : [];
       setAssignedWorks(works);
     }
   }, [user]);
@@ -87,57 +271,48 @@ export default function AlumniDashboard() {
   const totalHours = Number(user?.totalHours) || 0;
   const menteesCount = Number(user?.eventsJoined) || 0;
 
+  const kpis = [
+    {
+      label: "Supervised Events",
+      value: assignedEvents.length > 0 ? assignedEvents.length : assignedWorks.length,
+      Icon: Briefcase,
+    },
+    { label: "Volunteers Guided", value: `${menteesCount}+`, Icon: Users },
+    { label: "Leadership Hours", value: `${totalHours} hrs`, Icon: Clock },
+    { label: "Impact Points", value: totalPoints, Icon: Star },
+  ];
+
   return (
-    <div className="dashboard-container" style={{ paddingBottom: 60 }}>
-      {/* ─── HERO BANNER ────────────────────────────────────────────── */}
+    <div className="dashboard-container" style={{ paddingBottom: 60, background: "#fff" }}>
+      {/* ─── HERO BANNER (yellow) ───────────────────────────────────── */}
       <div
         style={{
-          background: "linear-gradient(135deg, #0F172A 0%, #1E293B 50%, #004D99 100%)",
-          borderRadius: 20,
+          background: YELLOW_GRADIENT,
+          borderRadius: 28,
           padding: "28px 32px",
-          color: "#fff",
+          color: "#151515",
           marginBottom: 28,
-          position: "relative",
-          overflow: "hidden",
-          boxShadow: "0 10px 30px rgba(0,0,0,0.2)",
         }}
       >
-        <div style={{ position: "relative", zIndex: 2, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 20 }}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 20,
+          }}
+        >
           <div style={{ maxWidth: 600 }}>
-            <div
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-                background: "rgba(255, 214, 41, 0.2)",
-                border: "1px solid #FFD629",
-                color: "#FFD629",
-                padding: "4px 12px",
-                borderRadius: 20,
-                fontSize: 12,
-                fontWeight: 800,
-                marginBottom: 12,
-                textTransform: "uppercase",
-                letterSpacing: 0.5,
-              }}
-            >
-              <ShieldCheck size={14} /> Maatram Alumni Leader
-            </div>
-            <h1 style={{ fontSize: "1.85rem", fontWeight: 800, margin: "0 0 8px 0" }}>
-              Vanakkam, {user?.fullName || "Alumni Leader"}! 👋
+            <h1 style={{ fontSize: "1.85rem", fontWeight: 800, margin: "0 0 16px 0", color: "#151515" }}>
+              Welcome, {user?.fullName || "Alumni Leader"}! 👋
             </h1>
-            <p style={{ color: "#CBD5E1", fontSize: "0.95rem", margin: "0 0 14px 0", lineHeight: 1.5 }}>
-              {user?.designation ? `${user.designation} at ` : "Alumni Leader @ "}
-              <strong>{user?.organization || "Maatram Foundation"}</strong>
-              {" • "}
-              {user?.college || "Anna University"} ({user?.batch || user?.graduationYear || "Batch 2020-2024"})
-            </p>
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
               <Link
                 to="/connect"
                 style={{
-                  background: "#FFD629",
-                  color: "#151515",
+                  background: "#151515",
+                  color: "#FFD629",
                   fontWeight: 700,
                   fontSize: 13,
                   padding: "9px 18px",
@@ -153,14 +328,14 @@ export default function AlumniDashboard() {
               <Link
                 to="/opportunities"
                 style={{
-                  background: "rgba(255,255,255,0.12)",
-                  color: "#fff",
+                  background: "#fff",
+                  color: "#151515",
                   fontWeight: 600,
                   fontSize: 13,
                   padding: "9px 18px",
                   borderRadius: 10,
                   textDecoration: "none",
-                  border: "1px solid rgba(255,255,255,0.25)",
+                  border: "1px solid #E2C34A",
                   display: "inline-flex",
                   alignItems: "center",
                   gap: 6,
@@ -171,93 +346,122 @@ export default function AlumniDashboard() {
             </div>
           </div>
 
-          {/* User ID Pill */}
+          {/* Alumni ID pill */}
           <div
             style={{
-              background: "rgba(255,255,255,0.08)",
-              border: "1px solid rgba(255,255,255,0.15)",
+              background: "rgba(255,255,255,0.38)",
+              border: "1px solid rgba(255,255,255,0.55)",
               borderRadius: 16,
               padding: "16px 20px",
               textAlign: "center",
               minWidth: 160,
             }}
           >
-            <div style={{ fontSize: 11, color: "#94A3B8", textTransform: "uppercase", fontWeight: 700, letterSpacing: 0.5 }}>
+            <div style={{ fontSize: 11, color: "#3A3A3A", textTransform: "uppercase", fontWeight: 700, letterSpacing: 0.5 }}>
               Alumni ID
             </div>
-            <div style={{ fontSize: 22, fontWeight: 900, color: "#FFD629", letterSpacing: 1, margin: "4px 0" }}>
+            <div style={{ fontSize: 22, fontWeight: 900, color: "#151515", letterSpacing: 1, margin: "4px 0" }}>
               {user?.applicationId || "ALU001"}
             </div>
-            <div style={{ fontSize: 12, color: "#86EFAC", fontWeight: 600 }}>
-              ● Verified & Active
-            </div>
+            <div style={{ fontSize: 12, color: "#14532D", fontWeight: 700 }}>● Verified &amp; Active</div>
           </div>
         </div>
       </div>
 
       {/* ─── KPI METRICS ROW ────────────────────────────────────────── */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 16, marginBottom: 28 }}>
-        <div style={{ background: "#fff", padding: "20px 22px", borderRadius: 16, border: "1px solid #E2E8F0", boxShadow: "0 2px 8px rgba(0,0,0,0.04)" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-            <span style={{ fontSize: 13, fontWeight: 600, color: "#64748B" }}>Supervised Events</span>
-            <div style={{ width: 36, height: 36, borderRadius: 10, background: "#EFF6FF", display: "flex", alignItems: "center", justifyContent: "center", color: "#2563EB" }}>
-              <Briefcase size={18} />
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+          gap: 16,
+          marginBottom: 28,
+        }}
+      >
+        {kpis.map(({ label, value, Icon }, i) => {
+          const first = i === 0;
+          return (
+            <div
+              key={label}
+              style={{
+                position: "relative",
+                overflow: "hidden",
+                background: "#fff",
+                borderRadius: 22,
+                padding: "24px 24px 30px",
+                minHeight: 132,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                border: first ? "1px solid #F5C518" : "1px solid #ECECEC",
+                boxShadow: first
+                  ? "0 8px 30px rgba(249,183,43,0.35)"
+                  : "0 2px 8px rgba(0,0,0,0.04)",
+              }}
+            >
+              <div>
+                <div
+                  style={{
+                    fontSize: 12.5,
+                    fontWeight: 800,
+                    color: "#4A4A4A",
+                    textTransform: "uppercase",
+                    letterSpacing: 0.6,
+                    marginBottom: 2,
+                  }}
+                >
+                  {label}
+                </div>
+                <div style={{ fontSize: 46, fontWeight: 900, color: "#0B0B0B", lineHeight: 1.1 }}>{value}</div>
+              </div>
+              <div
+                style={{
+                  width: 60,
+                  height: 60,
+                  borderRadius: 16,
+                  background: first ? "#0B0B0B" : "#3A3B3F",
+                  color: "#fff",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <Icon size={28} />
+              </div>
+              <div
+                style={{
+                  position: "absolute",
+                  left: 0,
+                  bottom: 0,
+                  height: 6,
+                  width: first ? "100%" : 100,
+                  background: BAR_GRADIENT,
+                }}
+              />
             </div>
-          </div>
-          <div style={{ fontSize: 26, fontWeight: 900, color: "#0F172A" }}>
-            {assignedEvents.length > 0 ? assignedEvents.length : assignedWorks.length}
-          </div>
-          <span style={{ fontSize: 12, color: "#16A34A", fontWeight: 600 }}>Assigned by Admin</span>
-        </div>
-
-        <div style={{ background: "#fff", padding: "20px 22px", borderRadius: 16, border: "1px solid #E2E8F0", boxShadow: "0 2px 8px rgba(0,0,0,0.04)" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-            <span style={{ fontSize: 13, fontWeight: 600, color: "#64748B" }}>Volunteers Guided</span>
-            <div style={{ width: 36, height: 36, borderRadius: 10, background: "#F0FDF4", display: "flex", alignItems: "center", justifyContent: "center", color: "#16A34A" }}>
-              <Users size={18} />
-            </div>
-          </div>
-          <div style={{ fontSize: 26, fontWeight: 900, color: "#0F172A" }}>{menteesCount}+</div>
-          <span style={{ fontSize: 12, color: "#64748B" }}>Across Tamil Nadu colleges</span>
-        </div>
-
-        <div style={{ background: "#fff", padding: "20px 22px", borderRadius: 16, border: "1px solid #E2E8F0", boxShadow: "0 2px 8px rgba(0,0,0,0.04)" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-            <span style={{ fontSize: 13, fontWeight: 600, color: "#64748B" }}>Leadership Hours</span>
-            <div style={{ width: 36, height: 36, borderRadius: 10, background: "#FEF9C3", display: "flex", alignItems: "center", justifyContent: "center", color: "#CA8A04" }}>
-              <Clock size={18} />
-            </div>
-          </div>
-          <div style={{ fontSize: 26, fontWeight: 900, color: "#0F172A" }}>{totalHours} hrs</div>
-          <span style={{ fontSize: 12, color: "#16A34A", fontWeight: 600 }}>Verified service</span>
-        </div>
-
-        <div style={{ background: "#fff", padding: "20px 22px", borderRadius: 16, border: "1px solid #E2E8F0", boxShadow: "0 2px 8px rgba(0,0,0,0.04)" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-            <span style={{ fontSize: 13, fontWeight: 600, color: "#64748B" }}>Impact Points</span>
-            <div style={{ width: 36, height: 36, borderRadius: 10, background: "#FAF5FF", display: "flex", alignItems: "center", justifyContent: "center", color: "#9333EA" }}>
-              <Star size={18} />
-            </div>
-          </div>
-          <div style={{ fontSize: 26, fontWeight: 900, color: "#0F172A" }}>{totalPoints}</div>
-          <span style={{ fontSize: 12, color: "#9333EA", fontWeight: 600 }}>Gold Tier Volunteer</span>
-        </div>
+          );
+        })}
       </div>
 
-      {/* ─── MY SUPERVISED EVENTS (FULL EVENT MANAGEMENT EXCEPT DELETE) ─── */}
-      <div style={{ background: "#fff", borderRadius: 20, border: "1px solid #E2E8F0", padding: "24px 28px", marginBottom: 28, boxShadow: "0 4px 16px rgba(0,0,0,0.03)" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20, flexWrap: "wrap", gap: 10 }}>
-          <div>
-            <h2 style={{ fontSize: "1.25rem", fontWeight: 800, color: "#0F172A", margin: 0, display: "flex", alignItems: "center", gap: 8 }}>
-              <ShieldCheck size={20} color="#004D99" /> My Supervised Events
-            </h2>
-            <p style={{ fontSize: "0.88rem", color: "#64748B", margin: "4px 0 0" }}>
-              Events assigned to you by the Admin. You can select &amp; approve volunteers, generate QR codes, mark attendance, and review feedback.
-            </p>
+      {/* ─── MY SUPERVISED EVENTS ───────────────────────────────────── */}
+      <div style={sectionCard}>
+        <div style={topBar} />
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: 26,
+            flexWrap: "wrap",
+            gap: 10,
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+            <div style={iconBox}>
+              <ShieldCheck size={26} />
+            </div>
+            <h2 style={sectionTitle}>My Supervised Events</h2>
           </div>
-          <span style={{ background: "#FEF9C3", color: "#854D0E", fontSize: 12, fontWeight: 800, padding: "5px 12px", borderRadius: 20 }}>
-            {assignedEvents.length} Assigned Event(s)
-          </span>
+          <span style={countPill}>{assignedEvents.length} Assigned Event(s)</span>
         </div>
 
         {loadingEvents ? (
@@ -265,19 +469,40 @@ export default function AlumniDashboard() {
             Loading your assigned events...
           </div>
         ) : assignedEvents.length === 0 ? (
-          <div style={{ textAlign: "center", padding: "36px 20px", background: "#F8FAFC", borderRadius: 14, border: "1.5px dashed #CBD5E1" }}>
-            <div style={{ width: 48, height: 48, borderRadius: "50%", background: "#E2E8F0", display: "inline-flex", alignItems: "center", justifyContent: "center", color: "#64748B", marginBottom: 12 }}>
+          <div
+            style={{
+              textAlign: "center",
+              padding: "36px 20px",
+              background: "#F8FAFC",
+              borderRadius: 14,
+              border: "1.5px dashed #CBD5E1",
+            }}
+          >
+            <div
+              style={{
+                width: 48,
+                height: 48,
+                borderRadius: "50%",
+                background: "#E2E8F0",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                color: "#64748B",
+                marginBottom: 12,
+              }}
+            >
               <ShieldCheck size={22} />
             </div>
             <h3 style={{ fontSize: 16, fontWeight: 700, color: "#1E293B", margin: "0 0 6px" }}>
               No Events Assigned Yet
             </h3>
             <p style={{ fontSize: 13.5, color: "#64748B", maxWidth: 460, margin: "0 auto" }}>
-              When the Admin assigns you as the Alumni Supervisor for a volunteering event, it will appear here with full management controls (selection, QR attendance, and feedback).
+              When the Admin assigns you as the Alumni Supervisor for a volunteering event, it will appear here with
+              full management controls (selection, QR attendance, and feedback).
             </p>
           </div>
         ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(320px, 1fr))", gap: 18 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(340px, 1fr))", gap: 18 }}>
             {assignedEvents.map((ev) => {
               const evId = ev._id || ev.id;
               const isCompleted = ev.status === "Completed" || ev.eventStatus === "Completed";
@@ -286,50 +511,93 @@ export default function AlumniDashboard() {
                 <div
                   key={evId}
                   style={{
-                    background: "#F8FAFC",
-                    border: "1.5px solid #E2E8F0",
-                    borderRadius: 16,
-                    padding: 20,
+                    background: "#fff",
+                    border: "1.5px solid #F1E4B0",
+                    borderRadius: 22,
+                    padding: 22,
                     display: "flex",
                     flexDirection: "column",
-                    gap: 12,
+                    gap: 14,
+                    boxShadow: "0 8px 24px rgba(0,0,0,0.06)",
                   }}
                 >
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                    <span style={{ background: "#EFF6FF", color: "#1D4ED8", fontSize: 11, fontWeight: 800, padding: "3px 10px", borderRadius: 20, textTransform: "uppercase" }}>
+                    <span
+                      style={{
+                        background: "#EFF6FF",
+                        color: "#1D4ED8",
+                        fontSize: 11,
+                        fontWeight: 800,
+                        padding: "4px 12px",
+                        borderRadius: 20,
+                        textTransform: "uppercase",
+                        letterSpacing: 0.4,
+                      }}
+                    >
                       {ev.category || "Volunteering"}
                     </span>
-                    <span style={{ background: isCompleted ? "#DCFCE7" : "#FEF9C3", color: isCompleted ? "#15803D" : "#854D0E", fontSize: 11, fontWeight: 800, padding: "3px 10px", borderRadius: 20 }}>
+                    <span
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 6,
+                        background: isCompleted ? "#DCFCE7" : "#FEF3C7",
+                        color: isCompleted ? "#15803D" : "#854D0E",
+                        fontSize: 11.5,
+                        fontWeight: 800,
+                        padding: "4px 12px",
+                        borderRadius: 20,
+                      }}
+                    >
+                      <span
+                        style={{
+                          width: 7,
+                          height: 7,
+                          borderRadius: "50%",
+                          background: isCompleted ? "#16A34A" : "#F59E0B",
+                          display: "inline-block",
+                        }}
+                      />
                       {isCompleted ? "Completed" : "Active Supervisor"}
                     </span>
                   </div>
 
                   <div>
-                    <h3 style={{ fontSize: 17, fontWeight: 800, color: "#0F172A", margin: "0 0 6px" }}>{ev.title}</h3>
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: 12, fontSize: 12.5, color: "#475569" }}>
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                        <Calendar size={13} /> {ev.date || "Upcoming"}
+                    <h3 style={{ fontSize: 20, fontWeight: 900, color: "#0B0B0B", margin: "0 0 8px" }}>{ev.title}</h3>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 16, fontSize: 13, color: "#475569" }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                        <Calendar size={14} /> {ev.date || "Upcoming"}
                       </span>
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                        <MapPin size={13} /> {ev.location || "Chennai"}
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                        <MapPin size={14} /> {ev.location || "Chennai"}
                       </span>
                     </div>
                   </div>
 
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, background: "#fff", borderRadius: 12, padding: "10px 12px", border: "1px solid #E2E8F0", textAlign: "center" }}>
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "repeat(3, 1fr)",
+                      background: "#FFFBEB",
+                      borderRadius: 16,
+                      padding: "14px 8px",
+                      border: "1px solid #FBE9A6",
+                      textAlign: "center",
+                    }}
+                  >
                     <div>
-                      <div style={{ fontSize: 16, fontWeight: 800, color: "#0F172A" }}>{ev.applicantsCount ?? 0}</div>
-                      <div style={{ fontSize: 11, color: "#64748B", fontWeight: 600 }}>Applicants</div>
+                      <div style={{ fontSize: 22, fontWeight: 900, color: "#0B0B0B" }}>{ev.applicantsCount ?? 0}</div>
+                      <div style={{ fontSize: 11.5, color: "#64748B", fontWeight: 700 }}>Applicants</div>
                     </div>
-                    <div>
-                      <div style={{ fontSize: 16, fontWeight: 800, color: "#004D99" }}>
+                    <div style={{ borderLeft: "1px solid #F1E4B0", borderRight: "1px solid #F1E4B0" }}>
+                      <div style={{ fontSize: 22, fontWeight: 900, color: "#004D99" }}>
                         {ev.selectedCount ?? 0}/{needed}
                       </div>
-                      <div style={{ fontSize: 11, color: "#64748B", fontWeight: 600 }}>Selected</div>
+                      <div style={{ fontSize: 11.5, color: "#64748B", fontWeight: 700 }}>Selected</div>
                     </div>
                     <div>
-                      <div style={{ fontSize: 16, fontWeight: 800, color: "#16A34A" }}>{ev.checkedInCount ?? 0}</div>
-                      <div style={{ fontSize: 11, color: "#64748B", fontWeight: 600 }}>Checked In</div>
+                      <div style={{ fontSize: 22, fontWeight: 900, color: "#16A34A" }}>{ev.checkedInCount ?? 0}</div>
+                      <div style={{ fontSize: 11.5, color: "#64748B", fontWeight: 700 }}>Checked In</div>
                     </div>
                   </div>
 
@@ -337,20 +605,22 @@ export default function AlumniDashboard() {
                     to={`/alumni/events/${evId}/manage`}
                     style={{
                       marginTop: "auto",
-                      background: "#0F172A",
+                      background: "#0B0B0B",
                       color: "#FFD629",
                       fontWeight: 800,
-                      fontSize: 13.5,
-                      padding: "10px 16px",
-                      borderRadius: 10,
+                      fontSize: 14,
+                      padding: "13px 16px",
+                      borderRadius: 14,
                       textDecoration: "none",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
                       gap: 8,
+                      textAlign: "center",
+                      boxShadow: "0 6px 16px rgba(0,0,0,0.2)",
                     }}
                   >
-                    <ShieldCheck size={16} /> Manage Event (Selection, QR &amp; Feedback)
+                    <ShieldCheck size={17} /> Manage Event (Selection, QR &amp; Feedback)
                   </Link>
                 </div>
               );
@@ -359,32 +629,59 @@ export default function AlumniDashboard() {
         )}
       </div>
 
-      {/* ─── ASSIGNED WORKS SECTION (ADMIN DELEGATED) ────────────────── */}
-      <div style={{ background: "#fff", borderRadius: 20, border: "1px solid #E2E8F0", padding: "24px 28px", marginBottom: 28, boxShadow: "0 4px 16px rgba(0,0,0,0.03)" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20, flexWrap: "wrap", gap: 10 }}>
-          <div>
-            <h2 style={{ fontSize: "1.25rem", fontWeight: 800, color: "#0F172A", margin: 0 }}>
-              📋 Assigned Works &amp; Leadership Tasks
-            </h2>
-            <p style={{ fontSize: "0.88rem", color: "#64748B", margin: "4px 0 0" }}>
-              Specific volunteering drives and supervision roles delegated to you by the Maatram administration team.
-            </p>
+      {/* ─── ASSIGNED WORKS & LEADERSHIP TASKS ──────────────────────── */}
+      <div style={sectionCard}>
+        <div style={topBar} />
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: 26,
+            flexWrap: "wrap",
+            gap: 10,
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+            <div style={iconBox}>
+              <Briefcase size={25} />
+            </div>
+            <h2 style={sectionTitle}>Assigned Works &amp; Leadership Tasks</h2>
           </div>
-          <span style={{ background: "#EFF6FF", color: "#1D4ED8", fontSize: 12, fontWeight: 700, padding: "4px 12px", borderRadius: 20 }}>
-            {assignedWorks.length} Active Work(s)
-          </span>
+          <span style={countPill}>{assignedWorks.length} Active Work(s)</span>
         </div>
 
         {assignedWorks.length === 0 ? (
-          <div style={{ textAlign: "center", padding: "40px 20px", background: "#F8FAFC", borderRadius: 14, border: "1.5px dashed #CBD5E1" }}>
-            <div style={{ width: 48, height: 48, borderRadius: "50%", background: "#E2E8F0", display: "inline-flex", alignItems: "center", justifyContent: "center", color: "#64748B", marginBottom: 12 }}>
+          <div
+            style={{
+              textAlign: "center",
+              padding: "40px 20px",
+              background: "#F8FAFC",
+              borderRadius: 14,
+              border: "1.5px dashed #CBD5E1",
+            }}
+          >
+            <div
+              style={{
+                width: 48,
+                height: 48,
+                borderRadius: "50%",
+                background: "#E2E8F0",
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                color: "#64748B",
+                marginBottom: 12,
+              }}
+            >
               <Briefcase size={22} />
             </div>
             <h3 style={{ fontSize: 16, fontWeight: 700, color: "#1E293B", margin: "0 0 6px" }}>
               Ready for Leadership Assignments
             </h3>
             <p style={{ fontSize: 13.5, color: "#64748B", maxWidth: 440, margin: "0 auto 16px" }}>
-              You are currently registered as an active Alumni Mentor. When the admin assigns you to supervise or lead an upcoming drive, it will immediately appear here!
+              You are currently registered as an active Alumni Mentor. When the admin assigns you to supervise or lead
+              an upcoming drive, it will immediately appear here!
             </p>
             <Link
               to="/opportunities"
@@ -410,66 +707,113 @@ export default function AlumniDashboard() {
               const status = work.status || "Assigned";
               const isCompleted = status === "Completed";
               const isInProgress = status === "In Progress";
+
+              const matchedEv =
+                assignedEvents.find(
+                  (ev) =>
+                    (work.eventId && String(ev._id || ev.id) === String(work.eventId)) ||
+                    (ev.title || "").trim().toLowerCase() === (work.eventTitle || "").trim().toLowerCase()
+                ) || null;
+              const targetId = work.eventId || matchedEv?._id || matchedEv?.id;
+
+              const btnBase = {
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 7,
+                borderRadius: 12,
+                padding: "11px 14px",
+                fontSize: 13.5,
+                fontWeight: 800,
+                textDecoration: "none",
+                cursor: "pointer",
+              };
+
               return (
                 <div
                   key={work.id}
                   style={{
-                    background: "#F8FAFC",
-                    border: "1.5px solid #E2E8F0",
-                    borderRadius: 14,
-                    padding: "20px 22px",
+                    position: "relative",
+                    overflow: "hidden",
+                    background: "#fff",
+                    border: "1.5px solid #F1E4B0",
+                    borderRadius: 22,
+                    padding: "24px 26px 24px 30px",
                     display: "flex",
                     justifyContent: "space-between",
                     alignItems: "center",
                     flexWrap: "wrap",
-                    gap: 16,
+                    gap: 24,
+                    boxShadow: "0 8px 24px rgba(0,0,0,0.06)",
                   }}
                 >
+                  {/* yellow accent stripe */}
+                  <div
+                    style={{
+                      position: "absolute",
+                      left: 0,
+                      top: 0,
+                      bottom: 0,
+                      width: 8,
+                      background: "linear-gradient(180deg, #FFD629, #F59E0B)",
+                    }}
+                  />
+
                   <div style={{ flex: 1, minWidth: 260 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
                       <span
                         style={{
                           background: isCompleted ? "#DCFCE7" : isInProgress ? "#FEF9C3" : "#EFF6FF",
                           color: isCompleted ? "#15803D" : isInProgress ? "#854D0E" : "#1D4ED8",
                           fontSize: 11,
                           fontWeight: 800,
-                          padding: "3px 10px",
+                          padding: "4px 12px",
                           borderRadius: 20,
                           textTransform: "uppercase",
+                          letterSpacing: 0.4,
                         }}
                       >
                         {status}
                       </span>
-                      <span style={{ fontSize: 12, color: "#64748B", display: "flex", alignItems: "center", gap: 4 }}>
-                        <Calendar size={13} /> {work.date || "Upcoming Drive"}
+                      <span style={{ fontSize: 13, color: "#64748B", display: "flex", alignItems: "center", gap: 5 }}>
+                        <Calendar size={14} /> {work.date || "Upcoming Drive"}
                       </span>
                     </div>
 
-                    <h3 style={{ fontSize: 17, fontWeight: 800, color: "#0F172A", margin: "0 0 4px" }}>
+                    <h3 style={{ fontSize: 21, fontWeight: 900, color: "#0B0B0B", margin: "0 0 6px" }}>
                       {work.eventTitle}
                     </h3>
-                    <div style={{ fontSize: 13.5, fontWeight: 700, color: "#004D99", marginBottom: 6 }}>
+                    <div style={{ fontSize: 14.5, fontWeight: 800, color: "#004D99", marginBottom: 10 }}>
                       Role: {work.role}
                     </div>
-                    <p style={{ fontSize: 13, color: "#475569", margin: 0, lineHeight: 1.5 }}>
-                      <strong>Admin Instructions:</strong> {work.description || "Coordinate on-ground logistics, lead student volunteers, and verify drive execution."}
-                    </p>
+                    <div
+                      style={{
+                        background: "#FFFBEB",
+                        border: "1px solid #FBE9A6",
+                        borderRadius: 12,
+                        padding: "10px 14px",
+                        fontSize: 13.5,
+                        color: "#475569",
+                        lineHeight: 1.5,
+                      }}
+                    >
+                      <strong style={{ color: "#0B0B0B" }}>Admin Instructions:</strong>{" "}
+                      {work.description ||
+                        "Coordinate on-ground logistics, lead student volunteers, and verify drive execution."}
+                    </div>
                   </div>
 
-                  <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 10, width: 230 }}>
                     {status !== "In Progress" && !isCompleted && (
                       <button
                         type="button"
                         onClick={() => handleUpdateStatus(work.id, "In Progress")}
                         style={{
+                          ...btnBase,
                           background: "#F59E0B",
                           color: "#fff",
                           border: "none",
-                          borderRadius: 8,
-                          padding: "8px 14px",
-                          fontSize: 12.5,
-                          fontWeight: 700,
-                          cursor: "pointer",
+                          boxShadow: "0 4px 12px rgba(245,158,11,0.4)",
                         }}
                       >
                         Start Task
@@ -481,71 +825,42 @@ export default function AlumniDashboard() {
                         type="button"
                         onClick={() => handleUpdateStatus(work.id, "Completed")}
                         style={{
+                          ...btnBase,
                           background: "#16A34A",
                           color: "#fff",
                           border: "none",
-                          borderRadius: 8,
-                          padding: "8px 14px",
-                          fontSize: 12.5,
-                          fontWeight: 700,
-                          cursor: "pointer",
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 6,
+                          boxShadow: "0 4px 12px rgba(22,163,74,0.35)",
                         }}
                       >
-                        <CheckCircle2 size={14} /> Mark Completed
+                        <CheckCircle2 size={16} /> Mark Completed
                       </button>
                     )}
 
                     <Link
                       to="/connect"
                       style={{
+                        ...btnBase,
                         background: "#fff",
-                        border: "1.5px solid #CBD5E1",
+                        border: "1.5px solid #D6D3C4",
                         color: "#334155",
-                        borderRadius: 8,
-                        padding: "8px 14px",
-                        fontSize: 12.5,
-                        fontWeight: 700,
-                        textDecoration: "none",
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 6,
                       }}
                     >
-                      <MessageSquare size={13} /> Coordinate Volunteers
+                      <MessageSquare size={15} /> Coordinate Volunteers
                     </Link>
 
-                    {(() => {
-                      const matchedEv =
-                        assignedEvents.find(
-                          (ev) =>
-                            (work.eventId && String(ev._id || ev.id) === String(work.eventId)) ||
-                            (ev.title || "").trim().toLowerCase() === (work.eventTitle || "").trim().toLowerCase()
-                        ) || null;
-                      const targetId = work.eventId || matchedEv?._id || matchedEv?.id;
-                      if (!targetId) return null;
-                      return (
-                        <Link
-                          to={`/alumni/events/${targetId}/manage`}
-                          style={{
-                            background: "#0F172A",
-                            color: "#FFD629",
-                            borderRadius: 8,
-                            padding: "8px 14px",
-                            fontSize: 12.5,
-                            fontWeight: 800,
-                            textDecoration: "none",
-                            display: "flex",
-                            alignItems: "center",
-                            gap: 6,
-                          }}
-                        >
-                          <ShieldCheck size={14} /> Manage Event
-                        </Link>
-                      );
-                    })()}
+                    {targetId && (
+                      <Link
+                        to={`/alumni/events/${targetId}/manage`}
+                        style={{
+                          ...btnBase,
+                          background: "#0B0B0B",
+                          color: "#FFD629",
+                          boxShadow: "0 6px 16px rgba(0,0,0,0.2)",
+                        }}
+                      >
+                        <ShieldCheck size={16} /> Manage Event
+                      </Link>
+                    )}
                   </div>
                 </div>
               );
@@ -554,74 +869,54 @@ export default function AlumniDashboard() {
         )}
       </div>
 
-      {/* ─── UPCOMING DRIVES YOU CAN LEAD ────────────────────────────── */}
-      <div style={{ background: "#fff", borderRadius: 20, border: "1px solid #E2E8F0", padding: "24px 28px", boxShadow: "0 4px 16px rgba(0,0,0,0.03)" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20, flexWrap: "wrap", gap: 10 }}>
+      {/* ─── VOLUNTEERING INITIATIVES OPEN FOR MENTORSHIP ───────────── */}
+      <div
+        style={{
+          background: "#fff",
+          borderRadius: 20,
+          border: "1px solid #E2E8F0",
+          padding: "24px 28px",
+          boxShadow: "0 4px 16px rgba(0,0,0,0.03)",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: 20,
+            flexWrap: "wrap",
+            gap: 10,
+          }}
+        >
           <div>
             <h2 style={{ fontSize: "1.25rem", fontWeight: 800, color: "#0F172A", margin: 0 }}>
               🌟 Volunteering Initiatives Open for Mentorship
             </h2>
             <p style={{ fontSize: "0.88rem", color: "#64748B", margin: "4px 0 0" }}>
-              Join hands with undergraduate student volunteers in social impact drives across schools and rural centers.
+              Join hands with undergraduate student volunteers in social impact drives across schools and rural
+              centers.
             </p>
           </div>
           <Link
             to="/opportunities"
-            style={{ color: "#004D99", fontWeight: 700, fontSize: 13, textDecoration: "none", display: "flex", alignItems: "center", gap: 4 }}
+            style={{
+              color: "#004D99",
+              fontWeight: 700,
+              fontSize: 13,
+              textDecoration: "none",
+              display: "flex",
+              alignItems: "center",
+              gap: 4,
+            }}
           >
             View All Drives <ChevronRight size={14} />
           </Link>
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 16 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 16 }}>
           {opportunities.slice(0, 3).map((opp) => (
-            <div
-              key={opp.id || opp._id}
-              style={{
-                border: "1px solid #E2E8F0",
-                borderRadius: 14,
-                overflow: "hidden",
-                background: "#fff",
-                display: "flex",
-                flexDirection: "column",
-                boxShadow: "0 2px 6px rgba(0,0,0,0.03)",
-              }}
-            >
-              <img
-                src={opp.image || "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=600&q=80"}
-                alt={opp.title}
-                style={{ width: "100%", height: 130, objectFit: "cover" }}
-              />
-              <div style={{ padding: 16, display: "flex", flexDirection: "column", flex: 1 }}>
-                <span style={{ fontSize: 11, fontWeight: 800, color: "#004D99", textTransform: "uppercase", marginBottom: 4 }}>
-                  {opp.category || "School Visits"}
-                </span>
-                <h4 style={{ margin: "0 0 8px 0", fontSize: 15, fontWeight: 700, color: "#0F172A", lineHeight: 1.4 }}>
-                  {opp.title}
-                </h4>
-                <div style={{ fontSize: 12, color: "#64748B", display: "flex", alignItems: "center", gap: 6, marginBottom: 12 }}>
-                  <MapPin size={12} /> {opp.location || "Tamil Nadu"}
-                </div>
-                <div style={{ marginTop: "auto" }}>
-                  <Link
-                    to={`/opportunities/${opp.id || opp._id}`}
-                    style={{
-                      display: "block",
-                      textAlign: "center",
-                      background: "#F1F5F9",
-                      color: "#1E293B",
-                      fontSize: 12.5,
-                      fontWeight: 700,
-                      padding: "8px 12px",
-                      borderRadius: 8,
-                      textDecoration: "none",
-                    }}
-                  >
-                    View Drive Details
-                  </Link>
-                </div>
-              </div>
-            </div>
+            <DriveCard key={opp.id || opp._id} opp={opp} />
           ))}
         </div>
       </div>

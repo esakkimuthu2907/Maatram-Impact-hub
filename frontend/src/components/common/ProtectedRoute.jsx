@@ -1,29 +1,22 @@
 import React from "react";
-import { Navigate, useLocation } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 import { useApp } from "../../context/AppContext";
 
-export default function ProtectedRoute({ children, adminOnly = false, roles = null }) {
+export default function ProtectedRoute({ children, adminOnly = false, roles }) {
   const { user, isAuthenticated } = useApp();
-  const location = useLocation();
 
-  if (!isAuthenticated || !user) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
+  // Not signed in
+  if (!isAuthenticated || !user) return <Navigate to="/login" replace />;
+
+  // Unknown role
+  const role = String(user.role || "").toLowerCase();
+  if (!["student", "alumni", "admin"].includes(role)) {
+    return <Navigate to="/login" replace />;
   }
 
-  const userRole = (user.role || "").toLowerCase();
-  const isStrictAdmin =
-    userRole === "admin" && (user.email || "").toLowerCase().trim() === "admin@maatram.org";
-
-  if (adminOnly && !isStrictAdmin) {
-    return <Navigate to="/dashboard" replace />;
-  }
-
-  if (Array.isArray(roles) && roles.length > 0) {
-    const allowed = roles.map((r) => r.toLowerCase());
-    if (!allowed.includes(userRole) && !isStrictAdmin) {
-      return <Navigate to="/dashboard" replace />;
-    }
-  }
+  // Wrong role for this page: send the person to their own home
+  const allowed = adminOnly ? ["admin"] : roles;
+  if (allowed && !allowed.includes(role)) return <Navigate to="/" replace />;
 
   return children;
 }

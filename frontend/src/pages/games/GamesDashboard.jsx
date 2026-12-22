@@ -1,42 +1,103 @@
 // frontend/src/pages/games/GamesDashboard.jsx
-import React, { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import React, { useState, useEffect, useRef } from "react";
+import { Link } from "react-router-dom";
 import {
-  Flame,
-  Trophy,
   Check,
-  Zap,
-  Clock,
-  Sparkles,
   ArrowRight,
-  Gift,
+  MoreVertical,
+  Trophy,
+  Award,
+  History,
+  ShieldCheck,
   Star,
   ChevronDown,
   ChevronUp,
-  History,
-  ShieldCheck,
-  Award,
 } from "lucide-react";
 import { gamesAPI } from "../../api/gamesAPI";
-import { useApp } from "../../context/AppContext";
 import "./GamesDashboard.css";
 
-export default function GamesDashboard() {
-  const { user } = useApp();
-  const navigate = useNavigate();
+/* ───────── Game icons (match the design) ───────── */
+function ZipIcon() {
+  return (
+    <svg viewBox="0 0 64 64" width="84" height="84" aria-hidden="true">
+      <rect width="64" height="64" rx="10" fill="#FBD5C2" />
+      {/* faint grid */}
+      <g stroke="#F4B99C" strokeWidth="0.8">
+        {[8, 16, 24, 32, 40, 48, 56].map((p) => (
+          <g key={p}>
+            <line x1={p} y1="4" x2={p} y2="60" />
+            <line x1="4" y1={p} x2="60" y2={p} />
+          </g>
+        ))}
+      </g>
+      {/* orange path */}
+      <polyline
+        points="12,52 52,52 52,12 36,12 36,28 20,28 20,12 12,12 12,40 28,40 28,34 44,34 44,46 20,46"
+        fill="none"
+        stroke="#FF7A00"
+        strokeWidth="7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      {/* number dots */}
+      {[
+        [12, 52, "1"],
+        [52, 52, "2"],
+        [52, 12, "3"],
+        [36, 28, "4"],
+        [20, 28, "5"],
+        [44, 34, "6"],
+      ].map(([x, y, n]) => (
+        <g key={n}>
+          <circle cx={x} cy={y} r="3.6" fill="#111" />
+          <text x={x} y={Number(y) + 1.5} fontSize="4.5" fill="#fff" textAnchor="middle" fontWeight="700">
+            {n}
+          </text>
+        </g>
+      ))}
+    </svg>
+  );
+}
 
-  const [loading, setLoading] = useState(true);
+function WendIcon() {
+  return (
+    <div className="wend-icon-grid" aria-hidden="true">
+      <div>W</div>
+      <div>E</div>
+      <div>D</div>
+      <div>N</div>
+    </div>
+  );
+}
+
+export default function GamesDashboard() {
   const [dailyData, setDailyData] = useState(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [showBadgesList, setShowBadgesList] = useState(false);
   const [pushReminders, setPushReminders] = useState(true);
+  const menuRef = useRef(null);
 
   useEffect(() => {
     fetchChallenge();
   }, []);
 
+  // Close the 3-dot menu when clicking outside
+  useEffect(() => {
+    const onDocClick = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onDocClick);
+    document.addEventListener("touchstart", onDocClick);
+    return () => {
+      document.removeEventListener("mousedown", onDocClick);
+      document.removeEventListener("touchstart", onDocClick);
+    };
+  }, []);
+
   const fetchChallenge = async () => {
     try {
-      setLoading(true);
       const res = await gamesAPI.getDailyChallenge();
       if (res && res.data) {
         setDailyData(res.data);
@@ -45,7 +106,6 @@ export default function GamesDashboard() {
       }
     } catch (err) {
       console.warn("Games data load notice:", err);
-      // Fallback local mockup for immediate smooth experience
       setDailyData({
         puzzleNumber: 163,
         date: new Date().toISOString().split("T")[0],
@@ -67,8 +127,6 @@ export default function GamesDashboard() {
         },
         community: { totalPlayersToday: 42, avgZipTime: 35, avgWendTime: 30 },
       });
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -86,7 +144,6 @@ export default function GamesDashboard() {
     todayXP: 0,
   };
 
-  const puzzleNo = dailyData?.puzzleNumber || 163;
   const todayFormatted = new Date().toLocaleDateString("en-US", {
     weekday: "long",
     month: "short",
@@ -94,169 +151,89 @@ export default function GamesDashboard() {
     year: "numeric",
   });
 
+  const weekNodes =
+    streak.weekNodes && streak.weekNodes.length > 0
+      ? streak.weekNodes
+      : [
+        { dayLetter: "W", completed: streak.currentStreak >= 1 },
+        { dayLetter: "T", completed: streak.currentStreak >= 2 },
+        { dayLetter: "F", completed: streak.currentStreak >= 3 },
+        { dayLetter: "S", completed: streak.currentStreak >= 4 },
+        { dayLetter: "S", completed: streak.currentStreak >= 5 },
+        { dayLetter: "M", completed: streak.currentStreak >= 6 },
+        { dayLetter: "T", completed: streak.currentStreak >= 7, isGift: true },
+      ];
+
+  const menuItems = [
+    { to: "/games/leaderboard", label: "Leaderboard", Icon: Trophy, color: "#f59e0b" },
+    { to: "/games/badges", label: "Badges & Awards", Icon: Award, color: "#8b5cf6" },
+    { to: "/games/history", label: "Game History", Icon: History, color: "#0284c7" },
+    { to: "/games/profile", label: "Player Profile", Icon: ShieldCheck, color: "#10b981" },
+  ];
+
   return (
     <div className="games-hub-container">
-      {/* ─── Top Hero Welcome Banner ─── */}
+      {/* ─── Yellow Banner ─── */}
       <div className="games-header-banner">
         <div className="games-banner-left">
           <h1>
             <span>Maatram Daily Games</span>
-            <span style={{ fontSize: 24 }}>✨</span>
+            <span className="banner-sparkle">✨</span>
           </h1>
-          <div style={{ marginTop: 12, fontSize: 13, color: "#ffd629", fontWeight: 700 }}>
-            📅 Today: {todayFormatted} • Challenge #{puzzleNo}
-          </div>
+          <div className="banner-date">📅 Today: {todayFormatted}</div>
         </div>
 
-        <div className="games-quick-stats">
-          <div className="quick-stat-chip">
-            <div className="quick-stat-val">{streak.currentStreak} 🔥</div>
-            <div className="quick-stat-lbl">Win Streak</div>
+        <div className="games-banner-right">
+          <div className="games-quick-stats">
+            <div className="quick-stat-chip">
+              <div className="quick-stat-val">{streak.currentStreak}🔥</div>
+              <div className="quick-stat-lbl">Win Streak</div>
+            </div>
+            <div className="quick-stat-chip">
+              <div className="quick-stat-val">{streak.totalXP}</div>
+              <div className="quick-stat-lbl">Total XP</div>
+            </div>
           </div>
-          <div className="quick-stat-chip">
-            <div className="quick-stat-val">{streak.totalXP}</div>
-            <div className="quick-stat-lbl">Total XP</div>
-          </div>
-          <div className="quick-stat-chip">
-            <div className="quick-stat-val">{streak.gamesCompleted}</div>
-            <div className="quick-stat-lbl">Completed</div>
-          </div>
-        </div>
-      </div>
 
-      {/* ─── 7-Day Streak Tracker (Matches Screenshot 1) ─── */}
-      <div className="streak-tracker-card">
-        <div className="streak-card-top">
-          <h2 className="streak-title-heading">
-            <span>{streak.currentStreak}-day win streak</span>
-            <span className="streak-flame-icon">🔥</span>
-          </h2>
-          <div className="streak-longest-badge">
-            Longest streak: {Math.max(streak.longestStreak, streak.currentStreak)} days
-          </div>
-        </div>
+          {/* 3-dot navigation menu */}
+          <div className="games-menu-wrap" ref={menuRef}>
+            <button
+              type="button"
+              className="games-menu-btn"
+              aria-label="Games hub navigation"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((o) => !o)}
+            >
+              <MoreVertical size={20} />
+            </button>
 
-        {/* 7-node row */}
-        <div className="week-nodes-row">
-          <div className="week-nodes-line"></div>
-          {(streak.weekNodes && streak.weekNodes.length > 0
-            ? streak.weekNodes
-            : [
-              { dayLetter: "W", completed: streak.currentStreak >= 1 },
-              { dayLetter: "T", completed: streak.currentStreak >= 2 },
-              { dayLetter: "F", completed: streak.currentStreak >= 3 },
-              { dayLetter: "S", completed: streak.currentStreak >= 4 },
-              { dayLetter: "S", completed: streak.currentStreak >= 5 },
-              { dayLetter: "M", completed: streak.currentStreak >= 6 },
-              { dayLetter: "T", completed: streak.currentStreak >= 7, isGift: true },
-            ]
-          ).map((node, idx) => (
-            <div key={idx} className="week-node-col">
-              <span className="week-node-day">{node.dayLetter}</span>
-              <div
-                className={`week-node-circle ${node.completed ? "completed" : ""
-                  } ${node.isGift || idx === 6 ? "gift-node" : ""} ${node.completed && (node.isGift || idx === 6) ? "unlocked" : ""
-                  }`}
-              >
-                {node.isGift || idx === 6 ? (
-                  "🎁"
-                ) : node.completed ? (
-                  <Check size={20} strokeWidth={3} />
-                ) : (
-                  ""
-                )}
+            {menuOpen && (
+              <div className="games-menu-dropdown">
+                <div className="games-menu-title">Games Hub Navigation</div>
+                {menuItems.map(({ to, label, Icon, color }) => (
+                  <Link
+                    key={to}
+                    to={to}
+                    className="games-menu-item"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    <Icon size={20} color={color} />
+                    <span>{label}</span>
+                  </Link>
+                ))}
               </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Yellow Callout for 7-day bonus */}
-        <div className="streak-callout-bubble">
-          <div className="callout-gift-img">🎁</div>
-          <p className="callout-text">
-            Unlock a bonus Zip puzzle after 7 wins in a row! Keep your streak burning daily.
-          </p>
-        </div>
-
-        {/* Badges preview row */}
-        <div
-          className="badges-collapsible-row"
-          onClick={() => setShowBadgesList(!showBadgesList)}
-        >
-          <div className="badges-row-left">Badges</div>
-          <div className="badges-row-stars">
-            <Star size={20} fill="#E2E8F0" color="#94A3B8" />
-            <Star size={20} fill="#E2E8F0" color="#94A3B8" />
-            <Trophy size={20} color="#94A3B8" />
-            {showBadgesList ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+            )}
           </div>
-        </div>
-
-        {showBadgesList && (
-          <div
-            style={{
-              padding: "12px 6px",
-              display: "flex",
-              gap: 12,
-              flexWrap: "wrap",
-              borderTop: "1px dashed #e2e8f0",
-              marginTop: 6,
-            }}
-          >
-            <div
-              style={{
-                fontSize: 13,
-                color: "#64748b",
-                display: "flex",
-                alignItems: "center",
-                gap: 6,
-              }}
-            >
-              <span>🚀 First Step</span> • <span>🔥 3-Day Flame</span> •{" "}
-              <span>⚡ Speed Zipper</span> • <span>🏆 Dual Champion</span>
-            </div>
-            <Link
-              to="/games/badges"
-              style={{
-                fontSize: 12.5,
-                color: "#4338ca",
-                fontWeight: 700,
-                textDecoration: "none",
-                marginLeft: "auto",
-              }}
-            >
-              View All Badges →
-            </Link>
-          </div>
-        )}
-
-        {/* Stay tuned row (matches Screenshot 1) */}
-        <div className="stay-tuned-row">
-          <div>
-            <h4 className="stay-tuned-title">Stay tuned</h4>
-            <p className="stay-tuned-subtitle">Get daily push reminders + follow the Zip page</p>
-          </div>
-          <label className="switch-toggle">
-            <input
-              type="checkbox"
-              checked={pushReminders}
-              onChange={() => setPushReminders(!pushReminders)}
-            />
-            <span className="slider-round"></span>
-          </label>
         </div>
       </div>
 
-      {/* ─── Available Games Today ─── */}
+      {/* ─── Today's Challenges ─── */}
       <div className="section-heading-row">
         <h2>Today's Daily Common Challenges</h2>
-        <span style={{ fontSize: 13, color: "#64748b", fontWeight: 600 }}>
-          Same puzzles for all Maatram members worldwide
-        </span>
       </div>
 
       <div className="games-grid">
-        {/* ZIP GAME CARD (Screenshot 2 Inspiration) */}
+        {/* ZIP */}
         <div className="game-card">
           <div
             className={`game-card-badge ${userProg.zipDone ? "badge-completed" : "badge-pending"
@@ -265,32 +242,11 @@ export default function GamesDashboard() {
             {userProg.zipDone ? "Completed ✓" : "Ready to Play"}
           </div>
 
-          <div>
-            <div className="game-card-icon-wrap zip-icon-bg">
-              <span>🔢</span>
+          <div className="game-card-top">
+            <div className="game-icon-wrap">
+              <ZipIcon />
             </div>
-            <div className="game-card-info">
-              <h3>ZIP #{puzzleNo}</h3>
-              <p>
-                Connect numbered dots 1 through 8 in strict numerical order and fill every single
-                cell in the 6×6 grid with one continuous path!
-              </p>
-            </div>
-
-            <div className="game-card-meta">
-              <div className="meta-item">
-                <Clock size={16} color="#0284c7" />
-                <span>Par: 0:45</span>
-              </div>
-              <div className="meta-item">
-                <Zap size={16} color="#f59e0b" />
-                <span>+100 XP</span>
-              </div>
-              <div className="meta-item">
-                <Sparkles size={16} color="#8b5cf6" />
-                <span>Streak Eligible</span>
-              </div>
-            </div>
+            <h3>ZIP</h3>
           </div>
 
           <Link
@@ -302,7 +258,7 @@ export default function GamesDashboard() {
           </Link>
         </div>
 
-        {/* WEND GAME CARD (Screenshot 3 Inspiration) */}
+        {/* WEND */}
         <div className="game-card">
           <div
             className={`game-card-badge ${userProg.wendDone ? "badge-completed" : "badge-pending"
@@ -311,32 +267,11 @@ export default function GamesDashboard() {
             {userProg.wendDone ? "Completed ✓" : "Ready to Play"}
           </div>
 
-          <div>
-            <div className="game-card-icon-wrap wend-icon-bg">
-              <span>🔤</span>
+          <div className="game-card-top">
+            <div className="game-icon-wrap">
+              <WendIcon />
             </div>
-            <div className="game-card-info">
-              <h3>WEND #{puzzleNo}</h3>
-              <p>
-                Form words connecting adjacent letters in a 2×2 grid! Find the required anagrams
-                and beat today's community average time.
-              </p>
-            </div>
-
-            <div className="game-card-meta">
-              <div className="meta-item">
-                <Clock size={16} color="#0284c7" />
-                <span>Par: 0:35</span>
-              </div>
-              <div className="meta-item">
-                <Zap size={16} color="#f59e0b" />
-                <span>+100 XP</span>
-              </div>
-              <div className="meta-item">
-                <Sparkles size={16} color="#8b5cf6" />
-                <span>+50 Bonus Dual</span>
-              </div>
-            </div>
+            <h3>WEND</h3>
           </div>
 
           <Link
@@ -349,59 +284,90 @@ export default function GamesDashboard() {
         </div>
       </div>
 
-      {/* ─── Navigation Shortcuts to other Games pages ─── */}
-      <div className="section-heading-row">
-        <h2>Games Hub Navigation</h2>
+      {/* ─── Win Streak Tracker ─── */}
+      <div className="streak-tracker-card">
+        <div className="streak-card-top">
+          <h2 className="streak-title-heading">
+            <span>{streak.currentStreak}-day win streak</span>
+            <span className="streak-flame-icon">🔥</span>
+          </h2>
+        </div>
+
+        <div className="week-nodes-row">
+          <div className="week-nodes-line"></div>
+          {weekNodes.map((node, idx) => {
+            const isGift = node.isGift || idx === 6;
+            return (
+              <div key={idx} className="week-node-col">
+                <span className="week-node-day">{node.dayLetter}</span>
+                <div
+                  className={`week-node-circle ${node.completed ? "completed" : ""} ${isGift ? "gift-node" : ""
+                    } ${node.completed && isGift ? "unlocked" : ""}`}
+                >
+                  {isGift ? (
+                    "🎁"
+                  ) : node.completed ? (
+                    <Check size={20} strokeWidth={3} />
+                  ) : (
+                    ""
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="streak-callout-bubble">
+          <div className="callout-gift-img">🎁</div>
+          <p className="callout-text">
+            Unlock a bonus Zip puzzle after 7 wins in a row! Keep your streak burning daily.
+          </p>
+        </div>
       </div>
 
-      <div className="hub-subnav-grid">
-        <Link to="/games/leaderboard" className="subnav-box">
-          <div className="subnav-icon-circle" style={{ color: "#f59e0b" }}>
-            <Trophy size={20} />
+      {/* ─── Badges + Stay tuned (bottom of page) ─── */}
+      <div className="bottom-panel-card">
+        <div
+          className="badges-collapsible-row"
+          onClick={() => setShowBadgesList((s) => !s)}
+        >
+          <div className="badges-row-left">Badges</div>
+          <div className="badges-row-stars">
+            <Star size={18} fill="#E2E8F0" color="#94A3B8" />
+            <Star size={18} fill="#E2E8F0" color="#94A3B8" />
+            <Trophy size={18} color="#94A3B8" />
+            {showBadgesList ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
           </div>
-          <div>
-            <div>Leaderboard</div>
-            <div style={{ fontSize: 11.5, color: "#94a3b8", fontWeight: 500 }}>
-              Rankings & Speeds
-            </div>
-          </div>
-        </Link>
+        </div>
 
-        <Link to="/games/badges" className="subnav-box">
-          <div className="subnav-icon-circle" style={{ color: "#8b5cf6" }}>
-            <Award size={20} />
-          </div>
-          <div>
-            <div>Badges & Awards</div>
-            <div style={{ fontSize: 11.5, color: "#94a3b8", fontWeight: 500 }}>
-              Milestones & Trophies
+        {showBadgesList && (
+          <div className="badges-expanded">
+            <div className="badges-expanded-list">
+              <span>🚀 First Step</span> • <span>🔥 3-Day Flame</span> •{" "}
+              <span>⚡ Speed Zipper</span> • <span>🏆 Dual Champion</span>
             </div>
+            <Link to="/games/badges" className="badges-view-all">
+              View All Badges →
+            </Link>
           </div>
-        </Link>
+        )}
 
-        <Link to="/games/history" className="subnav-box">
-          <div className="subnav-icon-circle" style={{ color: "#0284c7" }}>
-            <History size={20} />
-          </div>
+        <div className="stay-tuned-row">
           <div>
-            <div>Game History</div>
-            <div style={{ fontSize: 11.5, color: "#94a3b8", fontWeight: 500 }}>
-              Past Scores & Stats
-            </div>
+            <h4 className="stay-tuned-title">Stay tuned</h4>
+            <p className="stay-tuned-subtitle">
+              Get daily push reminders + follow the Zip page
+            </p>
           </div>
-        </Link>
-
-        <Link to="/games/profile" className="subnav-box">
-          <div className="subnav-icon-circle" style={{ color: "#10b981" }}>
-            <ShieldCheck size={20} />
-          </div>
-          <div>
-            <div>Player Profile</div>
-            <div style={{ fontSize: 11.5, color: "#94a3b8", fontWeight: 500 }}>
-              Performance & Streaks
-            </div>
-          </div>
-        </Link>
+          <label className="switch-toggle">
+            <input
+              type="checkbox"
+              checked={pushReminders}
+              onChange={() => setPushReminders((p) => !p)}
+            />
+            <span className="slider-round"></span>
+          </label>
+        </div>
       </div>
     </div>
   );

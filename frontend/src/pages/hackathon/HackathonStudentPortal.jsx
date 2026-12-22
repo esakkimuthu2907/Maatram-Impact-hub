@@ -583,8 +583,8 @@ const HS_STYLES = `
 .up-zone.off input { cursor:not-allowed; }
 .up-icon { display:grid; place-items:center; flex:none; width:44px; height:44px; border-radius:12px; background:#fff; border:1px solid #E5E7EB; color:#17130a; }
 .up-text { display:flex; flex-direction:column; gap:2px; min-width:0; flex:1; }
-.up-text b { font-size:14px; color:#17130a; }
-.up-text small { font-size:12px; color:#6B7280; }
+.up-text b { font-size:14px; font-weight:600; font-family:inherit; letter-spacing:normal; color:#1F2937; }
+.up-text small { font-size:12px; font-weight:500; font-family:inherit; color:#6B7280; }
 .up-btn { flex:none; padding:8px 14px; border-radius:9px; background:#17130a; color:#fff; font:700 12.5px inherit; font-family:inherit; }
 .up-chip { display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid #BBF7D0; background:#F0FDF4; border-radius:12px; }
 .up-ok { display:grid; place-items:center; flex:none; width:24px; height:24px; border-radius:50%; background:#16A34A; color:#fff; }
@@ -738,6 +738,48 @@ export default function HackathonStudentPortal({ cat, setCat, meData, problems, 
 
   const uId = String(user?.id || user?._id || "");
   const isLeader = !team || team.leaderId === uId || user?.role === "admin";
+
+  /* ---------- Admin open/close switches (Hackathon Settings) ----------
+   * When the admin sets Registration / Phase 1 / Phase 2 to "Closed",
+   * the matching student page is replaced by a locked screen.
+   * The latest settings are re-checked every 30 seconds and when the tab regains focus,
+   * so students do not have to reload the page. */
+  const [liveSettings, setLiveSettings] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    const load = async () => {
+      try {
+        const r = await hackathonAPI.getPublicData();
+        const s = r?.data?.settings || r?.settings;
+        if (alive && s) setLiveSettings(s);
+      } catch {
+        /* keep the last known settings */
+      }
+    };
+    load();
+    const t = setInterval(load, 30000);
+    window.addEventListener("focus", load);
+    return () => {
+      alive = false;
+      clearInterval(t);
+      window.removeEventListener("focus", load);
+    };
+  }, []);
+  // live value first, then what /hackathon/me returned. Only an explicit `false` locks.
+  const flag = (k) => liveSettings?.[k] ?? settings[k];
+  const phase1Locked = flag("phase1Open") === false;
+  const registrationLocked = flag("registrationOpen") === false;
+  const phase2Locked = flag("phase2Open") === false;
+  // Admin "Phase 2 = Open" opens it for students. Admin "Closed" locks it.
+  // If the setting is not available yet, fall back to the team's own Phase 1 selection.
+  const phase2Access = flag("phase2Open") === true || (Boolean(phase2Unlocked) && !phase2Locked);
+  const lockCard = (title, text) => (
+    <div className="mh-card" style={{ textAlign: "center", padding: 40 }}>
+      <Lock size={34} color="#9CA3AF" style={{ marginBottom: 8 }} />
+      <h3 style={{ margin: "0 0 6px" }}>{title}</h3>
+      <p style={{ color: "#6B7280", margin: 0 }}>{text}</p>
+    </div>
+  );
 
   // Sub-tabs inside each of the 5 sidebar categories
   const [localTeamSub, setLocalTeamSub] = useState("details"); // details | progress — controlled by the sidebar when the shell passes it in
@@ -899,6 +941,7 @@ export default function HackathonStudentPortal({ cat, setCat, meData, problems, 
     const fail = (msg) => { setP1Error(msg); showToast(msg, "error"); };
     setP1Error("");
 
+    if (phase1Locked) return fail("Phase 1 is locked by the admin. Submissions are closed.");
     if (!team) return fail("Create your team first (Team & Mentor).");
     // every field is optional, but a completely empty form has nothing to save
     const empty = !p1Form.problemId && !p1Form.ppt && !p1Form.groupPhoto && !p1Form.prototypeVideo && p1Form.documents.length === 0;
@@ -974,6 +1017,7 @@ export default function HackathonStudentPortal({ cat, setCat, meData, problems, 
   };
 
   const handleSavePhase2 = async (isDraft) => {
+    if (phase2Locked) return showToast("Phase 2 is locked by the admin. Submissions are closed.", "error");
     try {
       setBusy(true);
       const res = await hackathonAPI.savePhase2({ ...p2Form, isDraft });
@@ -994,7 +1038,9 @@ export default function HackathonStudentPortal({ cat, setCat, meData, problems, 
       <div>
         {teamSub === "details" && (
           !team ? (
-            <TeamRegistrationForm problems={problems} enrolled={hackathonEnrolled} refresh={refresh} />
+            registrationLocked
+              ? lockCard("Registration is closed", "Team registration is currently closed by the admin.")
+              : <TeamRegistrationForm problems={problems} enrolled={hackathonEnrolled} refresh={refresh} />
           ) : (
             <TeamDetail team={team} members={members} isLeader={isLeader} refresh={refresh} />
           )
@@ -1018,17 +1064,19 @@ export default function HackathonStudentPortal({ cat, setCat, meData, problems, 
       if (psSearch && !`${p.problemCode} ${p.title} ${p.domain}`.toLowerCase().includes(psSearch.toLowerCase())) return false;
       return true;
     });
+    // compact header: less padding and smaller title/buttons so the card is shorter
+    const compactBtn = { padding: "5px 12px", minHeight: 0, fontSize: 13 };
 
     return (
       <div>
-        <div className="mh-card" style={{ marginBottom: 16 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 12 }}>
-            <h2 style={{ margin: 0, fontSize: 19 }}>Maatram HackForge 2026–27 Problem Statements ({list.length})</h2>
+        <div className="mh-card" style={{ marginBottom: 10, padding: "8px 16px" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: psMode === "list" ? 8 : 0 }}>
+            <h2 style={{ margin: 0, fontSize: 16 }}>Maatram HackForge 2026–27 Problem Statements ({list.length})</h2>
             <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-              <button type="button" className={`mh-btn ${psMode === "book" ? "mh-btn-primary" : "mh-btn-ghost"}`} onClick={() => setPsMode("book")}>
+              <button type="button" style={compactBtn} className={`mh-btn ${psMode === "book" ? "mh-btn-primary" : "mh-btn-ghost"}`} onClick={() => setPsMode("book")}>
                 <BookOpen size={14} /> Catalogue Book
               </button>
-              <button type="button" className={`mh-btn ${psMode === "list" ? "mh-btn-primary" : "mh-btn-ghost"}`} onClick={() => setPsMode("list")}>
+              <button type="button" style={compactBtn} className={`mh-btn ${psMode === "list" ? "mh-btn-primary" : "mh-btn-ghost"}`} onClick={() => setPsMode("list")}>
                 <List size={14} /> Table View
               </button>
             </div>
@@ -1290,6 +1338,8 @@ export default function HackathonStudentPortal({ cat, setCat, meData, problems, 
                 </ol>
               </div>
             </div>
+          ) : phase1Locked ? (
+            lockCard("Phase 1 is locked", "Submissions are closed right now. Please wait for the admin to open it.")
           ) : (
             <div className="mh-card">
               <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 14 }}>{menuBtn}<h2 style={{ margin: 0 }}>Phase 1 – Idea Submission</h2></div>
@@ -1357,11 +1407,15 @@ export default function HackathonStudentPortal({ cat, setCat, meData, problems, 
         )}
 
         {subTab === "phase2" && (
-          !phase2Unlocked ? (
+          !phase2Access ? (
             <div className="mh-card" style={{ textAlign: "center", padding: 36 }}>
               <Lock size={34} color="#9CA3AF" style={{ marginBottom: 8 }} />
-              <h3>Phase 2 Locked</h3>
-              <p style={{ color: "#6B7280" }}>Unlocked automatically once your team is marked Selected in published Phase 1 results.</p>
+              <h3>{phase2Locked ? "Phase 2 Closed" : "Phase 2 Locked"}</h3>
+              <p style={{ color: "#6B7280" }}>
+                {phase2Locked
+                  ? "Phase 2 submissions are currently closed by the admin."
+                  : "Phase 2 will open once the admin opens it for students."}
+              </p>
             </div>
           ) : (
             <div className="mh-card">
@@ -1470,13 +1524,18 @@ export default function HackathonStudentPortal({ cat, setCat, meData, problems, 
           <div className="mh-card">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 14 }}>
               <h3 style={{ margin: 0 }}>Presentation Slot Details</h3>
-              <span className={`mh-badge ${slot ? "green" : "yellow"}`}>{slot ? "Scheduled" : "Availability submitted"}</span>
+              <span
+                className={`mh-badge ${slot ? "green" : "yellow"}`}
+                style={slot ? undefined : { background: "#1E3A8A", borderColor: "#1E3A8A", color: "#FFFFFF" }}
+              >
+                {slot ? "Scheduled" : "Availability submitted"}
+              </span>
             </div>
             <div style={{ display: "flex", flexDirection: "column" }}>
               {rows.map(([label, value]) => (
                 <div key={label} style={{ display: "flex", gap: 16, padding: "11px 0", borderBottom: "1px solid #F3F4F6", fontSize: 14 }}>
-                  <span style={{ flex: "0 0 130px", color: "#6B7280" }}>{label}</span>
-                  <b style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>{value}</b>
+                  <span style={{ flex: "0 0 130px", color: "#111827", fontWeight: 700 }}>{label}</span>
+                  <b style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere", color: "#4B5563", fontWeight: 500 }}>{value}</b>
                 </div>
               ))}
             </div>

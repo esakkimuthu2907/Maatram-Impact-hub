@@ -5,6 +5,9 @@ import { BookOpen, CheckCircle2, ChevronLeft, ChevronRight, Download } from "luc
 // The catalogue PDF and its page images are stored at the bottom of this file
 const TOTAL = 32;
 const PDF_NAME = "HackForge-Catalogue.pdf";
+// Size of the catalogue viewer on screen.
+const BOOK_W = 850;                       // page width in px (bigger = wider book)
+const BOOK_VIEW_H = "calc(100vh - 230px)"; // visible height of the book; the page scrolls inside it
 const pageSrc = (n) => `data:image/jpeg;base64,${PAGE_DATA[n - 1]}`;
 
 // Page on which each statement (MH26-01 … MH26-29) starts
@@ -76,7 +79,7 @@ export default function HackathonProblemBook({ problems = [], onSelect }) {
         </div>
       </div>
 
-      <div key={page} className={`mh-book-page ${flipDir === "next" ? "turn-next" : "turn-prev"}`} style={{ maxWidth: 800, margin: "0 auto", padding: 0, overflow: "hidden" }}>
+      <div key={page} className={`mh-book-page ${flipDir === "next" ? "turn-next" : "turn-prev"}`} style={{ width: "100%", maxWidth: BOOK_W, height: BOOK_VIEW_H, margin: "0 auto", padding: 0, overflowX: "hidden", overflowY: "auto" }}>
         <img src={pageSrc(page)} alt={`Catalogue page ${page}`} style={{ display: "block", width: "100%", height: "auto" }} />
       </div>
 

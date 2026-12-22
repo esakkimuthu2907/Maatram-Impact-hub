@@ -508,7 +508,8 @@ export default function StudentMeetingsPage() {
       });
       const normalized = filtered.map(normalize);
       setMeetings(normalized);
-      // Hydrate student's own availability responses from backend database records
+
+      // Load the student's saved availability responses
       const uid = String(user?._id || user?.id || "");
       const uEmail = String(user?.email || "").toLowerCase().trim();
       const serverResponses = {};
@@ -574,22 +575,19 @@ export default function StudentMeetingsPage() {
   const upcoming = meetings
     .filter((m) => !isPast(m, now))
     .sort((a, b) => a.dateKey.localeCompare(b.dateKey));
-  const history = meetings
-    .filter((m) => isPast(m, now))
-    .sort((a, b) => b.dateKey.localeCompare(a.dateKey));
   const pending = upcoming.filter((m) => !responses[m.key]);
-  const attended = history.filter((m) => m.status === "Attended").length;
+  const attended = meetings.filter((m) => isPast(m, now) && m.status === "Attended").length;
   const next = upcoming[0];
 
+  // History stays as a button, with no content
   const tabs = [
     { key: "upcoming", label: "Upcoming", items: upcoming },
     { key: "availability", label: "Availability", items: upcoming },
-    { key: "history", label: "History", items: history },
+    { key: "history", label: "History", items: [] },
   ];
-  const tags = ["All", ...new Set(meetings.map((m) => m.tag))];
+  const tags = ["All", ...new Set(upcoming.map((m) => m.tag))];
   const search = query.trim().toLowerCase();
-  // A date picked on the calendar searches every meeting on that day
-  const source = day ? (tab === "availability" ? upcoming : meetings) : tabs.find((t) => t.key === tab).items;
+  const source = tab === "history" ? [] : upcoming;
   const visible = source.filter(
     (m) =>
       (!day || m.dateKey === day) &&
@@ -685,12 +683,12 @@ export default function StudentMeetingsPage() {
           )}
 
           <div className={tab === "availability" ? "mm-forms" : "mm-list"}>
-            {loading ? (
+            {tab === "history" ? null : loading ? (
               [1, 2, 3].map((i) => <div key={i} className="mm-skeleton" />)
             ) : visible.length === 0 ? (
               <div className="mm-panel mm-empty">
-                <b>No meetings found</b>
-                <p>Try another tab, date or search.</p>
+                <b>No upcoming meetings</b>
+                <p>New meetings will appear here.</p>
                 {(query || tag !== "All" || day) && (
                   <button type="button" className="mm-btn" onClick={clearFilters}>Clear filters</button>
                 )}
@@ -710,7 +708,7 @@ export default function StudentMeetingsPage() {
                   key={m.key}
                   m={m}
                   now={now}
-                  past={isPast(m, now)}
+                  past={false}
                   response={responses[m.key]}
                   onView={(x) => setOpenKey(x.key)}
                   onRespond={respond}
@@ -720,7 +718,7 @@ export default function StudentMeetingsPage() {
           </div>
         </main>
 
-        <CalendarWidget meetings={meetings} responses={responses} now={now} selected={day} onSelect={setDay} />
+        <CalendarWidget meetings={upcoming} responses={responses} now={now} selected={day} onSelect={setDay} />
       </div>
 
       {openMeeting && (

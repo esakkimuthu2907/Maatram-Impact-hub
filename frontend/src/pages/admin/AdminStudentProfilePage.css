@@ -6,7 +6,7 @@
   --sp-ink-2: #3d4766;
   --sp-mute: #6b7693;
   --sp-line: #e6eaf4;
-  --sp-bg: #eef2fb;
+  --sp-bg: #ffffff;
   --sp-blue: #2a4fd0;
   --sp-blue-deep: #1b2f86;
   --sp-green: #12804a;
@@ -19,7 +19,7 @@
   padding: 20px 28px 56px;
   max-width: none;
   margin: 0 auto;
-  background: linear-gradient(180deg, #f1f4fc 0%, var(--sp-bg) 100%);
+  background: #ffffff;
   min-height: 100%;
 }
 
@@ -1013,8 +1013,11 @@
   }
 }
 
-.sp-layout {
-  grid-template-columns: 290px minmax(0, 1fr);
+/* Wider identity column, only above the single-column breakpoint */
+@media (min-width: 861px) {
+  .sp-layout {
+    grid-template-columns: 290px minmax(0, 1fr);
+  }
 }
 
 @media (min-width: 1800px) {

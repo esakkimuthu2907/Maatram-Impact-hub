@@ -28,6 +28,15 @@ import useFlipNavigate from "../../components/common/useFlipNavigate";
 import { useApp } from "../../context/AppContext";
 import "./LoginPage.css";
 
+/* Keeps the role buttons still: no hover lift and no animation */
+const STATIC_ROLE_CSS = `
+.login-page .role-switch .role-btn,
+.login-page .role-switch .role-btn:hover {
+  transform: none;
+  transition: none;
+}
+`;
+
 /* Forgot-password styles (kept in this file so no extra CSS file is needed) */
 const FORGOT_PASSWORD_CSS = `
 /* ===== Forgot password modal ===== */
@@ -1101,11 +1110,6 @@ function ForgotPasswordModal({ initialEmail, onClose, onDone }) {
 /*  Login page                                                         */
 /* ------------------------------------------------------------------ */
 
-// The offline admin shortcut is for local development only.
-const IS_LOCAL_DEV =
-  typeof window !== "undefined" &&
-  ["localhost", "127.0.0.1"].includes(window.location.hostname);
-
 export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -1166,35 +1170,6 @@ export default function LoginPage() {
 
     setLoading(true);
 
-    // Local development shortcut, used ONLY when the backend is unreachable.
-    // It is never used for wrong passwords or other server errors.
-    const attemptFallbackLogin = () => {
-      const idLower = cleanIdentifier.toLowerCase();
-      const isAdminLogin =
-        role === "admin" || idLower.includes("admin") || idLower === "adm001";
-
-      if (isAdminLogin) {
-        const adminUser = {
-          id: "user_admin_001",
-          _id: "user_admin_001",
-          applicationId: "ADM001",
-          fullName: "Maatram Administrator",
-          name: "Maatram Administrator",
-          email: cleanIdentifier.includes("@")
-            ? cleanIdentifier
-            : "admin@maatram.org",
-          role: "admin",
-          status: "active",
-          token: "local-admin-token-" + Date.now(),
-        };
-        setAuthUser(adminUser, adminUser.token);
-        navigate("/admin/events", { replace: true });
-        return true;
-      }
-
-      return false;
-    };
-
     try {
       // Race login with a timeout so the user never gets stuck waiting
       const loginPromise = authAPI.login(cleanIdentifier, password, role);
@@ -1204,24 +1179,21 @@ export default function LoginPage() {
 
       const result = await Promise.race([loginPromise, timeoutPromise]);
       const userData = result.data;
+      const accountRole = String(userData?.role || "").toLowerCase();
 
-      setAuthUser(userData, userData.token);
-
-      if (userData.role === "admin") {
-        navigate("/admin/events", { replace: true });
-      } else {
-        navigate("/dashboard", { replace: true });
-      }
-    } catch (err) {
-      const isNetworkFailure =
-        err?.message === "NETWORK_TIMEOUT" ||
-        err?.message === "Network Error" ||
-        err?.code === "ERR_NETWORK";
-
-      if (IS_LOCAL_DEV && isNetworkFailure && attemptFallbackLogin()) {
+      // Block sign-in if the account's role doesn't match the selected button
+      if (accountRole !== role) {
+        setError(
+          `This account is not registered as ${role}. Please select the correct role.`
+        );
         return;
       }
 
+      setAuthUser(userData, userData.token);
+      navigate(role === "admin" ? "/admin/events" : "/dashboard", {
+        replace: true,
+      });
+    } catch (err) {
       if (err?.isPendingApproval) {
         setError(
           "Your account is pending administrator approval. You will be notified once approved."
@@ -1240,6 +1212,7 @@ export default function LoginPage() {
 
   return (
     <div className="flip-scene">
+      <style>{STATIC_ROLE_CSS}</style>
       <main className={`login-page ${flipClass}`}>
         <section className="login-container">
           {/* LEFT PANEL - FULL COVER IMAGE */}
