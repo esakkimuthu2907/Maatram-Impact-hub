@@ -1386,8 +1386,8 @@
 }
 
 .mm .mm-cal-grid button.has {
-    background: #86efac;
-    color: var(--ink);
+    background: #6d28d9;
+    color: #fff;
 }
 
 .mm .mm-cal-grid button.replied {
@@ -1427,7 +1427,7 @@
 }
 
 .mm .mm-legend i.has {
-    background: #86efac;
+    background: #6d28d9;
 }
 
 .mm .mm-legend i.today {
