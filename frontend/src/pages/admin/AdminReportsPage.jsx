@@ -47,14 +47,14 @@ const TABS = [
 const EVENT_COLUMNS = [
   { header: "#", value: (e) => e.id, render: (e) => <span className="pill num">{e.id}</span> },
   { header: "Event Title", value: (e) => e.title, render: (e) => <strong>{e.title}</strong> },
-  { header: "Category", value: (e) => e.category, render: (e) => <span className="pill green">{e.category}</span> },
+  { header: "Category", value: (e) => e.category, render: (e) => <span className="pill outline">{e.category}</span> },
   { header: "Date", value: (e) => e.date, render: (e) => <span className="muted">{e.date}</span> },
   { header: "Volunteers Needed", center: true, value: (e) => e.needed },
   { header: "Applications", center: true, value: (e) => e.applications, render: (e) => <span className="pill blue">{e.applications}</span> },
   { header: "Approved", center: true, value: (e) => e.approved, render: (e) => <span className="pill green">{e.approved}</span> },
   {
     header: "Completion %", center: true, value: (e) => `${completion(e)}%`,
-    render: (e) => <span className={`pill ${completion(e) >= 100 ? "done" : "amber"}`}>{completion(e)}%</span>,
+    render: (e) => <span className="pill amber">{completion(e)}%</span>,
   },
 ];
 
@@ -110,9 +110,9 @@ export default function VolunteeringReports({ summary = SUMMARY, events = EVENTS
         <div className="hero-top">
           <h1>Volunteering Impact Reports</h1>
           <div className="actions">
-            <button type="button" className="btn" onClick={() => window.print()}><Icon name="print" />Print</button>
+            <button type="button" className="btn light" onClick={() => window.print()}><Icon name="print" />Print</button>
             <button type="button" className="btn dark" onClick={exportCSV} disabled={!hasTable}><Icon name="download" />Export CSV</button>
-            <button type="button" className="btn" onClick={refresh}><Icon name="refresh" />Refresh</button>
+            <button type="button" className="btn light" onClick={refresh}><Icon name="refresh" />Refresh</button>
           </div>
         </div>
 
@@ -188,6 +188,8 @@ const CSS = `
 .btn { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 18px; border: 0; border-radius: 9px;
   background: rgba(255,255,255,.65); color: #111827; font-size: 13px; font-weight: 600; }
 .btn.dark { background: #111827; color: #facc15; }
+.btn.light { background: #fff; border: 1px solid #d7d9de; color: #28344e; }
+.btn.light svg { color: #ffc20e; }
 .stats { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
 .stat { display: flex; align-items: center; gap: 12px; min-width: 168px; padding: 14px 20px; background: #fff; border-radius: 14px; }
 .stat-icon { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; }
@@ -203,7 +205,7 @@ const CSS = `
 .tabs { display: flex; flex-wrap: wrap; gap: 9px; margin: 20px 0 24px; }
 .tab { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 20px; border: 2px solid #e2e8f0;
   border-radius: 999px; background: #fff; color: #475569; font-size: 13px; font-weight: 600; }
-.tab.active { background: #eab308; border-color: #eab308; color: #111827; box-shadow: 0 4px 14px rgba(234,179,8,.35); }
+.tab.active { background: #FBD42A; border-color: #FBD42A; color: #111827; box-shadow: 0 4px 14px rgba(251,212,42,.35); }
 
 .card { border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,.04); }
 .card-head { display: flex; align-items: center; gap: 10px; padding: 16px 24px; background: linear-gradient(90deg, #facc15, #fde047); }
@@ -213,15 +215,15 @@ const CSS = `
 .vr th { padding: 12px 14px; background: #000; color: #fff; text-align: left; font-size: 11px;
   text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }
 .vr td { padding: 11px 14px; border-bottom: 1px solid #f1f5f9; white-space: nowrap; }
-.vr tbody tr:nth-child(even) { background: #f8faff; }
 .vr .center { text-align: center; }
 .muted { color: #64748b; }
 .empty { margin: 0; text-align: center; color: #64748b; font-size: 13px; }
 .pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
-.pill.num { background: #fef9c3; color: #854d0e; }
-.pill.green { background: #f0fdf4; color: #16a34a; }
-.pill.done { background: #f0fdf4; color: #15803d; }
-.pill.blue { background: #eff6ff; color: #1d4ed8; }
+.pill.num { min-width: 28px; text-align: center; background: #16213d; color: #ffc20e; }
+.pill.outline { background: #fff; border: 1px solid #e5e7eb; color: #111827; }
+.pill.blue, .pill.green, .pill.amber { min-width: 30px; text-align: center; }
+.pill.blue { background: #dbeafe; color: #1d4ed8; }
+.pill.green { background: #dcfce7; color: #15803d; }
 .pill.amber { background: #fef3c7; color: #b45309; }
 
 @media print {
