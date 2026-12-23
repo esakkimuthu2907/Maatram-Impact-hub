@@ -4229,15 +4229,16 @@
 }
 
 .adm-hero-title {
-  color: #111827 !important;
+  color: #1E293B !important;
+  font-family: "Inter", "Plus Jakarta Sans", system-ui, sans-serif !important;
   font-size: 30px !important;
   font-weight: 800 !important;
   margin: 0 !important;
-  letter-spacing: -0.025em !important;
+  letter-spacing: -0.02em !important;
 }
 
 .adm-hero-highlight {
-  color: #111827 !important;
+  color: #1E293B !important;
 }
 
 .adm-hero-subtitle {
@@ -4417,12 +4418,20 @@
   font-weight: 800 !important;
 }
 
-/* 7. Solid Black Table Headers + Clean Alternating Warm Cream/White Rows */
+/* 7. Solid Black Table Headers + Clean White Rows + Full Horizontal Scroll */
 .admin-events-table-wrapper {
-  border: 1px solid #E2E8F0 !important;
+  border: 1.5px solid #E2E8F0 !important;
   border-radius: 16px !important;
-  overflow: hidden !important;
+  overflow-x: auto !important;
+  overflow-y: visible !important;
+  background: #FFFFFF !important;
   box-shadow: 0 4px 18px rgba(15, 23, 42, 0.06) !important;
+}
+
+.admin-events-table {
+  width: 100% !important;
+  border-collapse: collapse !important;
+  background: #FFFFFF !important;
 }
 
 .admin-events-table thead th,
@@ -4433,49 +4442,139 @@
   font-size: 11px !important;
   letter-spacing: 0.06em !important;
   text-transform: uppercase !important;
-  padding: 14px 16px !important;
-  border-bottom: 1px solid #0B0F19 !important;
+  padding: 14px 14px !important;
+  white-space: nowrap !important;
+  border-bottom: 3px solid #FACC15 !important;
 }
 
-.admin-events-table tbody tr:nth-child(even) {
-  background: #FFFCF2 !important;
-}
-
+.admin-events-table tbody tr,
+.admin-events-table tbody tr:nth-child(even),
 .admin-events-table tbody tr:nth-child(odd) {
   background: #FFFFFF !important;
 }
 
 .admin-events-table tbody tr:hover {
-  background: #F0F9FF !important;
+  background: #F8FAFC !important;
 }
 
 .admin-events-table tbody td {
   border-bottom: 1px solid #F1F5F9 !important;
+  padding: 14px 14px !important;
+  vertical-align: middle !important;
 }
 
-/* Pastel Action Buttons in Tables */
+/* Clean, non-overlapping action buttons in all admin tables */
+.admin-actions-cell {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
+  flex-wrap: nowrap !important;
+  white-space: nowrap !important;
+}
+
+.action-btn-approve,
+.action-btn-reject,
+.action-btn-adjust,
+.action-btn-correction,
+.btn-approve,
+.btn-reject {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  padding: 7px 14px !important;
+  border-radius: 999px !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+  transition: all 0.15s ease !important;
+  width: auto !important;
+  min-width: fit-content !important;
+  flex-shrink: 0 !important;
+}
+
+.action-btn-approve,
 .btn-approve {
   background: #DCFCE7 !important;
   color: #166534 !important;
   border: 1px solid #86EFAC !important;
-  font-weight: 700 !important;
-  border-radius: 10px !important;
 }
 
-.btn-approve:hover {
+.action-btn-approve:hover:not(:disabled),
+.btn-approve:hover:not(:disabled) {
   background: #BBF7D0 !important;
 }
 
+.action-btn-approve:disabled {
+  background: #F1F5F9 !important;
+  color: #64748B !important;
+  border: 1px solid #CBD5E1 !important;
+  cursor: not-allowed !important;
+}
+
+.action-btn-reject,
 .btn-reject {
   background: #FEE2E2 !important;
   color: #991B1B !important;
   border: 1px solid #FCA5A5 !important;
-  font-weight: 700 !important;
-  border-radius: 10px !important;
 }
 
-.btn-reject:hover {
+.action-btn-reject:hover:not(:disabled),
+.btn-reject:hover:not(:disabled) {
   background: #FECACA !important;
+}
+
+.action-btn-adjust {
+  background: #E0F2FE !important;
+  color: #0369A1 !important;
+  border: 1px solid #7DD3FC !important;
+}
+
+.action-btn-adjust:hover {
+  background: #BAE6FD !important;
+}
+
+.action-btn-correction {
+  background: #FEF9C3 !important;
+  color: #854D0E !important;
+  border: 1px solid #FDE047 !important;
+}
+
+.action-btn-correction:hover {
+  background: #FEF08A !important;
+}
+
+/* Status pills matching Image 4 */
+.admin-events-table .status-pill {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  padding: 5px 12px !important;
+  border-radius: 999px !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+}
+
+.admin-events-table .status-pill.pending {
+  background: #FEF3C7 !important;
+  color: #92400E !important;
+  border: 1px solid #FDE68A !important;
+}
+
+.admin-events-table .status-pill.approved {
+  background: #DCFCE7 !important;
+  color: #166534 !important;
+  border: 1px solid #86EFAC !important;
+}
+
+.admin-events-table .status-pill.rejected {
+  background: #FEE2E2 !important;
+  color: #991B1B !important;
+  border: 1px solid #FCA5A5 !important;
 }
 
 /* 8. Full-Page Post / Edit Opportunity Header Bar — Yellow + Sky-Blue Publish Button */

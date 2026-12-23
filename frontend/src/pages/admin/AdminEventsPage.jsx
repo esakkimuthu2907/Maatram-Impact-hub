@@ -1397,20 +1397,8 @@ export default function AdminEventsPage() {
 
                           {(app.status === "Approved" || app.status === "Completed") && (
                             <button
-                              className="action-icon-btn"
-                              style={{
-                                background: "#F0FDF4",
-                                color: "#16A34A",
-                                border: "1.5px solid #86EFAC",
-                                borderRadius: 8,
-                                padding: "5px 10px",
-                                fontSize: 12,
-                                fontWeight: 700,
-                                display: "inline-flex",
-                                alignItems: "center",
-                                gap: 4,
-                                whiteSpace: "nowrap",
-                              }}
+                              type="button"
+                              className="action-btn-adjust"
                               onClick={() => {
                                 setManualPointsModal({
                                   volunteer: {
@@ -1682,17 +1670,9 @@ export default function AdminEventsPage() {
                             </button>
 
                             <button
+                              type="button"
+                              className="action-btn-correction"
                               onClick={() => handleVerifyHourLog(logId, "Request Correction", baseHrs)}
-                              style={{
-                                background: "#FEF9C3",
-                                border: "1px solid #FDE047",
-                                color: "#854D0E",
-                                fontSize: 11,
-                                fontWeight: 700,
-                                padding: "4px 8px",
-                                borderRadius: 6,
-                                cursor: "pointer",
-                              }}
                               title="Request Correction from volunteer"
                             >
                               Correction
