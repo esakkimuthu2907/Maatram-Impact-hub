@@ -835,151 +835,91 @@ export default function AdminUsersPage() {
       )}
 
       {/* 7-Field Verification Inspection Modal */}
-      {inspectStudent && (() => {
-        const results = inspectStudent.verificationDetails?.fieldResults || [];
-        const matchedCount = results.filter((f) => f.matched).length;
-        const reviewCount = results.filter((f) => !f.matched && f.needsReview).length;
-        const mismatchCount = results.filter((f) => !f.matched && !f.needsReview).length;
-        const avgScore = inspectStudent.verificationDetails?.overallScore ?? (
-          results.length ? Math.round(results.reduce((s, f) => s + (typeof f.similarity === "number" ? f.similarity : f.matched ? 100 : 0), 0) / results.length) : 0
-        );
-        return (
-          <div className="usr-modal-overlay" onClick={() => setInspectStudent(null)}>
-            <div
-              className="usr-modal-box"
-              style={{ maxWidth: 820, width: "95%", padding: 0, overflow: "hidden", borderRadius: 20, border: "1px solid #E2E8F0", boxShadow: "0 24px 64px rgba(15,23,42,0.22)" }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              {/* Modal Header */}
-              <div style={{ background: "linear-gradient(135deg, #0B0F19 0%, #1E293B 100%)", padding: "18px 24px", borderBottom: "3px solid #FACC15", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-                <div>
-                  <div style={{ fontSize: 11, fontWeight: 800, color: "#FACC15", letterSpacing: "0.08em", textTransform: "uppercase" }}>AI-Assisted Reference DB Audit</div>
-                  <h3 style={{ margin: "2px 0 0", color: "#FFFFFF", fontSize: 19, fontWeight: 800 }}>7-Field Verification: {inspectStudent.fullName}</h3>
-                </div>
+      {inspectStudent && (
+        <div className="usr-modal-overlay" onClick={() => setInspectStudent(null)}>
+          <div className="usr-modal-box" style={{ maxWidth: 760, width: "95%" }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+              <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: "#0F172A" }}>
+                7-Field Verification: {inspectStudent.fullName}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setInspectStudent(null)}
+                style={{ border: "none", background: "#F1F5F9", color: "#0F172A", borderRadius: 8, width: 32, height: 32, cursor: "pointer", fontWeight: 700, fontSize: 14 }}
+              >
+                ✕
+              </button>
+            </div>
+            <div style={{ overflowX: "auto", marginBottom: 14 }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+                <thead>
+                  <tr style={{ background: "#000000", color: "#FFFFFF", textAlign: "left" }}>
+                    <th style={{ padding: "10px 12px", fontWeight: 700 }}>Field</th>
+                    <th style={{ padding: "10px 12px", fontWeight: 700 }}>Submitted</th>
+                    <th style={{ padding: "10px 12px", fontWeight: 700 }}>Reference DB</th>
+                    <th style={{ padding: "10px 12px", fontWeight: 700, textAlign: "center" }}>Score</th>
+                    <th style={{ padding: "10px 12px", fontWeight: 700 }}>Result</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(inspectStudent.verificationDetails?.fieldResults || []).length === 0 ? (
+                    <tr><td colSpan={5} style={{ padding: 14, textAlign: "center", color: "#64748B" }}>Not yet checked against reference DB. Click Re-Verify below.</td></tr>
+                  ) : (
+                    inspectStudent.verificationDetails.fieldResults.map((f) => {
+                      const sim = typeof f.similarity === "number" ? f.similarity : f.matched ? 100 : 0;
+                      const color = f.matched ? "#15803D" : f.needsReview ? "#B45309" : "#B91C1C";
+                      return (
+                        <tr key={f.field} style={{ background: "#FFFFFF", borderBottom: "1px solid #F1F5F9" }}>
+                          <td style={{ padding: "10px 12px", fontWeight: 700, color: "#0F172A", whiteSpace: "nowrap" }}>{f.label}</td>
+                          <td style={{ padding: "10px 12px", color: "#334155", wordBreak: "break-word" }}>{f.submitted || "—"}</td>
+                          <td style={{ padding: "10px 12px", color: "#334155", wordBreak: "break-word" }}>{f.expected || "—"}</td>
+                          <td style={{ padding: "10px 12px", textAlign: "center", fontWeight: 800, color, whiteSpace: "nowrap" }}>{sim}%</td>
+                          <td style={{ padding: "10px 12px", fontWeight: 700, color, wordBreak: "break-word" }}>
+                            {f.matched ? "✓ Match" : f.needsReview ? `⚠ ${f.reason}` : `✕ ${f.reason}`}
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+            <div className="usr-modal-actions" style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
+              <button
+                type="button"
+                className="usr-mbtn soft"
+                onClick={async () => {
+                  const res = await adminAPI.reverifyStudent(inspectStudent._id || inspectStudent.id);
+                  if (res?.success) {
+                    setInspectStudent(res.data);
+                    loadUsers();
+                    showToast("Re-verified against reference DB.");
+                  }
+                }}
+              >
+                Re-Verify
+              </button>
+              {inspectStudent.status !== "active" && (
                 <button
                   type="button"
-                  onClick={() => setInspectStudent(null)}
-                  style={{ border: "1px solid rgba(255,255,255,0.2)", background: "rgba(255,255,255,0.1)", color: "#FFFFFF", borderRadius: 10, width: 34, height: 34, cursor: "pointer", fontWeight: 800, fontSize: 15 }}
+                  className="usr-mbtn"
+                  style={{ background: "#16A34A", color: "#FFF" }}
+                  onClick={async () => {
+                    const res = await adminAPI.approveVerifiedStudent(inspectStudent._id || inspectStudent.id, { manualConfirm: true });
+                    if (res?.success) {
+                      showToast(res.message || "Approved!");
+                      setInspectStudent(null);
+                      loadUsers();
+                    }
+                  }}
                 >
-                  ✕
+                  {inspectStudent.verificationStatus === "VERIFIED" ? "Direct Approve" : "Manual Verify & Approve"}
                 </button>
-              </div>
-
-              <div style={{ padding: "20px 24px", maxHeight: "76vh", overflowY: "auto", background: "#FFFFFF" }}>
-                {/* Summary KPI Strip */}
-                {results.length > 0 && (
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: 10, marginBottom: 16 }}>
-                    <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: 12, padding: "10px 14px", textAlign: "center" }}>
-                      <div style={{ fontSize: 11, fontWeight: 700, color: "#64748B", textTransform: "uppercase" }}>Overall Score</div>
-                      <div style={{ fontSize: 20, fontWeight: 900, color: avgScore >= 90 ? "#15803D" : avgScore >= 80 ? "#B45309" : "#DC2626" }}>{avgScore}%</div>
-                    </div>
-                    <div style={{ background: "#DCFCE7", border: "1px solid #86EFAC", borderRadius: 12, padding: "10px 14px", textAlign: "center" }}>
-                      <div style={{ fontSize: 11, fontWeight: 700, color: "#166534", textTransform: "uppercase" }}>Matched</div>
-                      <div style={{ fontSize: 20, fontWeight: 900, color: "#15803D" }}>{matchedCount} / 7</div>
-                    </div>
-                    <div style={{ background: "#FEF3C7", border: "1px solid #FDE68A", borderRadius: 12, padding: "10px 14px", textAlign: "center" }}>
-                      <div style={{ fontSize: 11, fontWeight: 700, color: "#92400E", textTransform: "uppercase" }}>Review</div>
-                      <div style={{ fontSize: 20, fontWeight: 900, color: "#B45309" }}>{reviewCount}</div>
-                    </div>
-                    <div style={{ background: "#FEE2E2", border: "1px solid #FCA5A5", borderRadius: 12, padding: "10px 14px", textAlign: "center" }}>
-                      <div style={{ fontSize: 11, fontWeight: 700, color: "#991B1B", textTransform: "uppercase" }}>Mismatch</div>
-                      <div style={{ fontSize: 20, fontWeight: 900, color: "#DC2626" }}>{mismatchCount}</div>
-                    </div>
-                  </div>
-                )}
-
-                {inspectStudent.verificationDetails?.aiAdvisory && (
-                  <div style={{ background: "#F5F3FF", border: "1px solid #DDD6FE", color: "#5B21B6", padding: "10px 14px", borderRadius: 12, fontSize: 12.5, fontWeight: 600, marginBottom: 16 }}>
-                    ✨ {inspectStudent.verificationDetails.aiAdvisory}
-                  </div>
-                )}
-
-                <div style={{ border: "1.5px solid #E2E8F0", borderRadius: 14, overflowX: "auto" }}>
-                  <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
-                    <thead>
-                      <tr style={{ background: "#0B0F19", borderBottom: "3px solid #FACC15", textAlign: "left" }}>
-                        <th style={{ padding: "12px 14px", color: "#FFFFFF", fontSize: 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.06em" }}>Field</th>
-                        <th style={{ padding: "12px 14px", color: "#FFFFFF", fontSize: 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.06em" }}>Submitted</th>
-                        <th style={{ padding: "12px 14px", color: "#FFFFFF", fontSize: 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.06em" }}>Reference DB</th>
-                        <th style={{ padding: "12px 14px", color: "#FFFFFF", fontSize: 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.06em", textAlign: "center" }}>Score</th>
-                        <th style={{ padding: "12px 14px", color: "#FFFFFF", fontSize: 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.06em" }}>Result</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {results.length === 0 ? (
-                        <tr><td colSpan={5} style={{ padding: 20, textAlign: "center", color: "#64748B" }}>Not yet checked against reference DB. Click Re-Verify below.</td></tr>
-                      ) : (
-                        results.map((f) => {
-                          const sim = typeof f.similarity === "number" ? f.similarity : f.matched ? 100 : 0;
-                          const badgeBg = f.matched ? "#DCFCE7" : f.needsReview ? "#FEF3C7" : "#FEE2E2";
-                          const badgeColor = f.matched ? "#166534" : f.needsReview ? "#92400E" : "#991B1B";
-                          const badgeBorder = f.matched ? "#86EFAC" : f.needsReview ? "#FDE68A" : "#FCA5A5";
-                          return (
-                            <tr key={f.field} style={{ background: "#FFFFFF", borderBottom: "1px solid #F1F5F9" }}>
-                              <td style={{ padding: "12px 14px", fontWeight: 700, color: "#0F172A", whiteSpace: "nowrap" }}>{f.label}</td>
-                              <td style={{ padding: "12px 14px", color: "#334155" }}>{f.submitted || "—"}</td>
-                              <td style={{ padding: "12px 14px", color: "#334155" }}>{f.expected || "—"}</td>
-                              <td style={{ padding: "12px 14px", textAlign: "center" }}>
-                                <span style={{ display: "inline-block", padding: "3px 9px", borderRadius: 999, background: badgeBg, color: badgeColor, border: `1px solid ${badgeBorder}`, fontSize: 11.5, fontWeight: 800 }}>
-                                  {sim}%
-                                </span>
-                              </td>
-                              <td style={{ padding: "12px 14px" }}>
-                                <span style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "4px 10px", borderRadius: 999, background: badgeBg, color: badgeColor, border: `1px solid ${badgeBorder}`, fontSize: 12, fontWeight: 700 }}>
-                                  {f.matched ? "✓ " : f.needsReview ? "⚠ " : "✕ "}
-                                  {f.statusLabel || (f.matched ? "Match" : f.reason)}
-                                </span>
-                                {!f.matched && (
-                                  <div style={{ fontSize: 11, color: "#64748B", marginTop: 4 }}>{f.reason}</div>
-                                )}
-                              </td>
-                            </tr>
-                          );
-                        })
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-
-                <div className="usr-modal-actions" style={{ marginTop: 18, paddingTop: 14, borderTop: "1px solid #F1F5F9", display: "flex", justifyContent: "flex-end", gap: 10 }}>
-                  <button
-                    type="button"
-                    className="usr-mbtn soft"
-                    style={{ background: "#E0F2FE", color: "#0369A1", border: "1px solid #7DD3FC", borderRadius: 10, padding: "9px 18px", fontWeight: 800 }}
-                    onClick={async () => {
-                      const res = await adminAPI.reverifyStudent(inspectStudent._id || inspectStudent.id);
-                      if (res?.success) {
-                        setInspectStudent(res.data);
-                        loadUsers();
-                        showToast("Re-verified against reference DB.");
-                      }
-                    }}
-                  >
-                    Re-Verify
-                  </button>
-                  {inspectStudent.status !== "active" && (
-                    <button
-                      type="button"
-                      className="usr-mbtn"
-                      style={{ background: "#16A34A", color: "#FFF", borderRadius: 10, padding: "9px 18px", fontWeight: 800 }}
-                      onClick={async () => {
-                        const res = await adminAPI.approveVerifiedStudent(inspectStudent._id || inspectStudent.id, { manualConfirm: true });
-                        if (res?.success) {
-                          showToast(res.message || "Approved!");
-                          setInspectStudent(null);
-                          loadUsers();
-                        }
-                      }}
-                    >
-                      {inspectStudent.verificationStatus === "VERIFIED" ? "Direct Approve" : "Manual Verify & Approve"}
-                    </button>
-                  )}
-                </div>
-              </div>
+              )}
             </div>
           </div>
-        );
-      })()}
+        </div>
+      )}
     </div>
   );
 }

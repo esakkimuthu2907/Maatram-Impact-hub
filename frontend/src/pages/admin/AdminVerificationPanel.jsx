@@ -551,36 +551,29 @@ export default function AdminVerificationPanel({ students = [], onRefreshStudent
               </div>
             )}
 
-            <div style={{ border: "1.5px solid #E2E8F0", borderRadius: 12, overflowX: "auto", marginBottom: 14 }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12.5 }}>
+            <div style={{ overflowX: "auto", marginBottom: 14 }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
                 <thead>
-                  <tr style={{ background: "#0B0F19", borderBottom: "3px solid #FACC15", textAlign: "left" }}>
-                    <th style={{ padding: "11px 12px", color: "#FFFFFF", fontSize: 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.06em" }}>Field</th>
-                    <th style={{ padding: "11px 12px", color: "#FFFFFF", fontSize: 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.06em" }}>Submitted Value</th>
-                    <th style={{ padding: "11px 12px", color: "#FFFFFF", fontSize: 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.06em" }}>Reference DB Value</th>
-                    <th style={{ padding: "11px 12px", color: "#FFFFFF", fontSize: 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.06em", textAlign: "center" }}>Score</th>
-                    <th style={{ padding: "11px 12px", color: "#FFFFFF", fontSize: 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.06em" }}>Result</th>
+                  <tr style={{ background: "#000000", color: "#FFFFFF", textAlign: "left" }}>
+                    <th style={{ padding: "10px 12px", fontWeight: 700 }}>Field</th>
+                    <th style={{ padding: "10px 12px", fontWeight: 700 }}>Submitted</th>
+                    <th style={{ padding: "10px 12px", fontWeight: 700 }}>Reference DB</th>
+                    <th style={{ padding: "10px 12px", fontWeight: 700, textAlign: "center" }}>Score</th>
+                    <th style={{ padding: "10px 12px", fontWeight: 700 }}>Result</th>
                   </tr>
                 </thead>
                 <tbody>
                   {(inspectStudent.verificationDetails?.fieldResults || []).map((f) => {
                     const sim = typeof f.similarity === "number" ? f.similarity : f.matched ? 100 : 0;
-                    const bg = f.matched ? "#DCFCE7" : f.needsReview ? "#FEF3C7" : "#FEE2E2";
-                    const fg = f.matched ? "#166534" : f.needsReview ? "#92400E" : "#991B1B";
-                    const bd = f.matched ? "#86EFAC" : f.needsReview ? "#FDE68A" : "#FCA5A5";
+                    const color = f.matched ? "#15803D" : f.needsReview ? "#B45309" : "#B91C1C";
                     return (
                       <tr key={f.field} style={{ background: "#FFFFFF", borderBottom: "1px solid #F1F5F9" }}>
-                        <td style={{ padding: "10px 12px", fontWeight: 700, color: "#0F172A" }}>{f.label}</td>
-                        <td style={{ padding: "10px 12px", color: "#334155" }}>{f.submitted || "—"}</td>
-                        <td style={{ padding: "10px 12px", color: "#334155" }}>{f.expected || "—"}</td>
-                        <td style={{ padding: "10px 12px", textAlign: "center" }}>
-                          <span style={{ display: "inline-block", padding: "2px 8px", borderRadius: 999, background: bg, color: fg, border: `1px solid ${bd}`, fontSize: 11.5, fontWeight: 800 }}>{sim}%</span>
-                        </td>
-                        <td style={{ padding: "10px 12px" }}>
-                          <span style={{ display: "inline-flex", alignItems: "center", gap: 4, padding: "3px 9px", borderRadius: 999, background: bg, color: fg, border: `1px solid ${bd}`, fontSize: 11.5, fontWeight: 700 }}>
-                            {f.matched ? <CheckCircle2 size={13} /> : <XCircle size={13} />} {f.statusLabel || (f.matched ? "Match" : f.reason)}
-                          </span>
-                          {!f.matched && <div style={{ fontSize: 11, color: "#64748B", marginTop: 3 }}>{f.reason}</div>}
+                        <td style={{ padding: "10px 12px", fontWeight: 700, color: "#0F172A", whiteSpace: "nowrap" }}>{f.label}</td>
+                        <td style={{ padding: "10px 12px", color: "#334155", wordBreak: "break-word" }}>{f.submitted || "—"}</td>
+                        <td style={{ padding: "10px 12px", color: "#334155", wordBreak: "break-word" }}>{f.expected || "—"}</td>
+                        <td style={{ padding: "10px 12px", textAlign: "center", fontWeight: 800, color, whiteSpace: "nowrap" }}>{sim}%</td>
+                        <td style={{ padding: "10px 12px", fontWeight: 700, color, wordBreak: "break-word" }}>
+                          {f.matched ? "✓ Match" : f.needsReview ? `⚠ ${f.reason}` : `✕ ${f.reason}`}
                         </td>
                       </tr>
                     );
