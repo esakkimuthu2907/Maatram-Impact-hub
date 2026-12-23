@@ -1309,13 +1309,13 @@ export default function LeaderboardPage() {
                   </div>
 
                   {/* College */}
-                  <div className="desktop-only" style={{ color: "#334155", fontSize: 13.5, fontWeight: 600, textAlign: "center" }}>
+                  <div className="desktop-only" style={{ color: "#0F172A", fontSize: 13.5, fontWeight: 700, textAlign: "center" }}>
                     {u.college}
                   </div>
 
                   {/* Zone */}
                   <div className="desktop-only" style={{ textAlign: "center" }}>
-                    <span style={{ background: "#F1F5F9", color: "#334155", padding: "3px 8px", borderRadius: 8, fontSize: 12, fontWeight: 700 }}>
+                    <span style={{ background: "#E2E8F0", color: "#0F172A", border: "1px solid #CBD5E1", padding: "4px 10px", borderRadius: 8, fontSize: 12.5, fontWeight: 800 }}>
                       {u.zone || "Zone 1"}
                     </span>
                   </div>
@@ -1326,17 +1326,17 @@ export default function LeaderboardPage() {
                       style={{
                         display: "inline-flex",
                         alignItems: "center",
-                        gap: 4,
-                        background: "#F1F5F9",
-                        color: "#334155",
-                        border: "1px solid #E2E8F0",
-                        padding: "3px 9px",
+                        gap: 5,
+                        background: "#E2E8F0",
+                        color: "#0F172A",
+                        border: "1px solid #CBD5E1",
+                        padding: "4px 10px",
                         borderRadius: 20,
-                        fontSize: 12,
-                        fontWeight: 700,
+                        fontSize: 12.5,
+                        fontWeight: 800,
                       }}
                     >
-                      <Star size={11} color="#334155" fill="#334155" />
+                      <Star size={12} color="#0F172A" fill="#0F172A" />
                       {u.eventsJoined || u.completedEventsCount || 0} Events
                     </span>
                   </div>
@@ -1348,15 +1348,16 @@ export default function LeaderboardPage() {
                         display: "inline-flex",
                         alignItems: "center",
                         gap: 5,
-                        background: "#F1F5F9",
-                        color: "#334155",
+                        background: "#E2E8F0",
+                        color: "#0F172A",
+                        border: "1px solid #CBD5E1",
                         borderRadius: 10,
                         padding: "4px 10px",
-                        fontSize: 12,
-                        fontWeight: 700,
+                        fontSize: 12.5,
+                        fontWeight: 800,
                       }}
                     >
-                      <Clock size={12} color="#334155" />
+                      <Clock size={13} color="#0F172A" strokeWidth={2.3} />
                       {u.totalHours || 0} hrs
                     </span>
                   </div>
@@ -1365,13 +1366,13 @@ export default function LeaderboardPage() {
                   <div style={{ textAlign: "right" }}>
                     <strong
                       style={{
-                        color: "#334155",
-                        fontSize: 16,
-                        fontWeight: 800,
+                        color: "#0F172A",
+                        fontSize: 18,
+                        fontWeight: 900,
                       }}
                     >
                       {u.points}
-                      <span style={{ fontSize: 11, fontWeight: 600, marginLeft: 2, opacity: 0.75 }}>pts</span>
+                      <span style={{ fontSize: 11.5, fontWeight: 700, marginLeft: 2, opacity: 0.9 }}>pts</span>
                     </strong>
                   </div>
 
