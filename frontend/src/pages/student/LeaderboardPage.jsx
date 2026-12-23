@@ -713,43 +713,55 @@ export default function LeaderboardPage() {
             }}
           >
             {[
-              { label: "College", value: myCollegeLabel || "Not set", icon: <Building2 size={16} color="#93C5FD" />, span: 2, small: true },
-              { label: "Zone", value: myZoneLabel, icon: <MapPin size={16} color="#FCD34D" />, gold: true },
-              { label: "My Rank", value: `#${myRank}`, icon: <Trophy size={16} color="#FDE047" /> },
-              { label: "Points", value: `${myPoints} pts`, icon: <Zap size={16} color="#C4B5FD" /> },
-              { label: "Hours", value: `${myHours} hrs`, icon: <Clock size={16} color="#6EE7B7" /> },
-              { label: "Events", value: `${myEvents} joined`, icon: <Star size={16} color="#FDBA74" /> },
+              { label: "College", value: myCollegeLabel || "Not set", icon: <Building2 size={14} color="#2563EB" />, pillBg: "#EFF6FF", accent: "#3B82F6", span: 2, small: true },
+              { label: "Zone", value: myZoneLabel, icon: <MapPin size={14} color="#D97706" />, pillBg: "#FFFBEB", accent: "#F59E0B" },
+              { label: "My Rank", value: `#${myRank}`, icon: <Trophy size={14} color="#CA8A04" />, pillBg: "#FEFCE8", accent: "#EAB308" },
+              { label: "Points", value: `${myPoints} pts`, icon: <Zap size={14} color="#7C3AED" />, pillBg: "#F5F3FF", accent: "#8B5CF6" },
+              { label: "Hours", value: `${myHours} hrs`, icon: <Clock size={14} color="#059669" />, pillBg: "#ECFDF5", accent: "#10B981" },
+              { label: "Events", value: `${myEvents} joined`, icon: <Star size={14} color="#EA580C" />, pillBg: "#FFF7ED", accent: "#F97316" },
             ].map((tile) => (
               <div
                 key={tile.label}
                 style={{
                   gridColumn: tile.span ? `span ${tile.span}` : undefined,
-                  minHeight: 68,
+                  minHeight: 72,
                   padding: "10px 14px",
                   display: "flex",
                   flexDirection: "column",
                   alignItems: "center",
                   justifyContent: "center",
-                  gap: 5,
+                  gap: 6,
                   textAlign: "center",
-                  borderRadius: 14,
-                  background: "linear-gradient(135deg, #2B2A71 0%, #373688 100%)",
-                  border: tile.gold
-                    ? "1px solid rgba(252,211,77,0.45)"
-                    : "1px solid rgba(255,255,255,0.16)",
-                  boxShadow: "0 8px 20px rgba(43,42,113,0.22)",
-                  color: "#FFFFFF",
+                  borderRadius: 16,
+                  background: "linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%)",
+                  border: "1px solid rgba(255,255,255,0.9)",
+                  borderBottom: `3px solid ${tile.accent}`,
+                  boxShadow: "0 8px 20px rgba(43,42,113,0.12), inset 0 1px 0 rgba(255,255,255,0.95)",
+                  color: "#1E293B",
                 }}
               >
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
-                  {tile.icon}
                   <span
                     style={{
-                      fontSize: 11.5,
-                      color: "#C7D2FE",
+                      width: 24,
+                      height: 24,
+                      borderRadius: 8,
+                      background: tile.pillBg,
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      flexShrink: 0,
+                    }}
+                  >
+                    {tile.icon}
+                  </span>
+                  <span
+                    style={{
+                      fontSize: 11,
+                      color: "#64748B",
                       fontWeight: 700,
                       textTransform: "uppercase",
-                      letterSpacing: 0.8,
+                      letterSpacing: 0.7,
                     }}
                   >
                     {tile.label}
@@ -757,10 +769,10 @@ export default function LeaderboardPage() {
                 </div>
                 <span
                   style={{
-                    fontSize: tile.small ? 15 : 19,
+                    fontSize: tile.small ? 15 : 20,
                     fontWeight: tile.small ? 800 : 900,
-                    color: "#FFFFFF",
-                    lineHeight: 1.25,
+                    color: "#2B2A71",
+                    lineHeight: 1.2,
                   }}
                 >
                   {tile.value}
