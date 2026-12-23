@@ -568,9 +568,9 @@ export default function LeaderboardPage() {
   /* ─── styles ─── */
   const heroStyle = {
     background: "linear-gradient(135deg,#FFD62A 0%,#FDC830 50%,#F5B529 100%)",
-    borderRadius: 20,
-    padding: "16px 22px",
-    marginBottom: 20,
+    borderRadius: 18,
+    padding: "12px 20px",
+    marginBottom: 18,
     position: "relative",
     overflow: "hidden",
     boxShadow: "0 8px 30px rgba(245,181,41,0.35)",
@@ -695,7 +695,7 @@ export default function LeaderboardPage() {
               <Trophy size={26} color="#333333" />
             </div>
             <div style={{ textAlign: "left" }}>
-              <h1 style={{ margin: 0, color: "#000000", fontSize: 24, fontWeight: 900, lineHeight: 1.15, letterSpacing: 0.2 }}>
+              <h1 style={{ margin: 0, color: "#27272A", fontSize: 22, fontWeight: 800, lineHeight: 1.15, letterSpacing: 0.1 }}>
                 Volunteer Impact Leaderboard
               </h1>
             </div>
@@ -708,7 +708,7 @@ export default function LeaderboardPage() {
               display: "grid",
               gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))",
               gap: 10,
-              paddingTop: 12,
+              paddingTop: 9,
               borderTop: "1px solid rgba(51,51,51,0.15)",
             }}
           >
@@ -724,13 +724,13 @@ export default function LeaderboardPage() {
                 key={tile.label}
                 style={{
                   gridColumn: tile.span ? `span ${tile.span}` : undefined,
-                  minHeight: 72,
-                  padding: "10px 14px",
+                  minHeight: 58,
+                  padding: "7px 12px",
                   display: "flex",
                   flexDirection: "column",
                   alignItems: "center",
                   justifyContent: "center",
-                  gap: 6,
+                  gap: 4,
                   textAlign: "center",
                   borderRadius: 16,
                   background: "linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%)",
@@ -1281,8 +1281,8 @@ export default function LeaderboardPage() {
                       <strong
                         style={{
                           color: "#0F172A",
-                          fontSize: 15,
-                          fontWeight: 800,
+                          fontSize: 13.5,
+                          fontWeight: 700,
                           overflow: "hidden",
                           textOverflow: "ellipsis",
                           whiteSpace: "nowrap",
@@ -1570,7 +1570,7 @@ export default function LeaderboardPage() {
                         alt={u.name}
                         style={{ width: 40, height: 40, borderRadius: "50%", objectFit: "cover", flexShrink: 0, border: `2px solid ${isMe ? "#F59E0B" : "#E9D5FF"}` }}
                       />
-                      <strong style={{ color: "#334155", fontSize: 14, fontWeight: 700, whiteSpace: "nowrap" }}>{u.name}</strong>
+                      <strong style={{ color: "#0F172A", fontSize: 13.5, fontWeight: 700, whiteSpace: "nowrap" }}>{u.name}</strong>
                       {isMe && (
                         <span style={{ background: "linear-gradient(90deg,#F59E0B,#FBBF24)", color: "#78350F", fontSize: 10, fontWeight: 800, padding: "2px 8px", borderRadius: 20, flexShrink: 0 }}>
                           You
