@@ -3163,11 +3163,11 @@ input:checked+.slider:before {
   transform: scale(1.08);
 }
 
-/* Unified soft blue gradient icon tiles */
+/* Unified blue gradient icon tiles */
 .sd-theme .stat-card .sd-stat-icon {
   color: #ffffff;
-  background: linear-gradient(145deg, #60a5fa, #3b82f6);
-  box-shadow: 0 8px 16px rgba(59, 130, 246, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  background: linear-gradient(145deg, #3b82f6, #1d4ed8);
+  box-shadow: 0 8px 18px rgba(29, 78, 216, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.3);
   transform: none;
 }
 
@@ -3175,9 +3175,9 @@ input:checked+.slider:before {
 .sd-theme .stat-card .sd-icon-violet,
 .sd-theme .stat-card .sd-icon-green,
 .sd-theme .stat-card .sd-icon-blue {
-  --from: #60a5fa;
-  --to: #3b82f6;
-  --glow: rgba(59, 130, 246, 0.22);
+  --from: #3b82f6;
+  --to: #1d4ed8;
+  --glow: rgba(29, 78, 216, 0.28);
 }
 
 /* ── No highlight behind the name ────────────────── */
@@ -3610,12 +3610,12 @@ input:checked+.slider:before {
   box-shadow: 0 6px 16px rgba(120, 80, 0, 0.18);
 }
 
-/* Leaderboard: soft charcoal/slate button with crisp white text */
+/* Leaderboard: deep navy blue matching Connect button */
 .sd-theme .sd-btn-ghost {
-  background: #334155;
-  border: 1px solid #475569;
+  background: #143275;
+  border: 1px solid #1e3a8a;
   color: #ffffff;
-  box-shadow: 0 6px 16px rgba(51, 65, 85, 0.24);
+  box-shadow: 0 6px 16px rgba(20, 50, 117, 0.28);
 }
 
 /* Welcome heading: heavy bold font with softer charcoal colour */
