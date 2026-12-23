@@ -695,7 +695,7 @@ export default function LeaderboardPage() {
               <Trophy size={26} color="#333333" />
             </div>
             <div style={{ textAlign: "left" }}>
-              <h1 style={{ margin: 0, color: "#334155", fontSize: 24, fontWeight: 800, lineHeight: 1.15, letterSpacing: 0.1 }}>
+              <h1 style={{ margin: 0, color: "#000000", fontSize: 24, fontWeight: 900, lineHeight: 1.15, letterSpacing: 0.2 }}>
                 Volunteer Impact Leaderboard
               </h1>
             </div>
@@ -1044,7 +1044,7 @@ export default function LeaderboardPage() {
           <div
             style={{
               padding: "16px 20px",
-              background: "#FDE68A",
+              background: "#FFD629",
               borderBottom: "1px solid #F5B529",
               display: "flex",
               flexWrap: "wrap",
