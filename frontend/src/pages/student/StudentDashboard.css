@@ -3610,21 +3610,26 @@ input:checked+.slider:before {
   box-shadow: 0 6px 16px rgba(120, 80, 0, 0.18);
 }
 
-/* Leaderboard: medium dark black button with crisp white text */
+/* Leaderboard: soft charcoal/slate button with crisp white text */
 .sd-theme .sd-btn-ghost {
-  background: #27272a;
-  border: 1px solid #3f3f46;
+  background: #334155;
+  border: 1px solid #475569;
   color: #ffffff;
-  box-shadow: 0 6px 16px rgba(24, 24, 27, 0.25);
+  box-shadow: 0 6px 16px rgba(51, 65, 85, 0.24);
 }
 
-/* Welcome heading: heavy bold font like the "Volunteer Opportunities" heading */
+/* Welcome heading: heavy bold font with softer charcoal colour */
 .sd-theme .sd-hero-title,
 .sd-theme .sd-hero-name {
   font-family: "Inter", "Plus Jakarta Sans", system-ui, sans-serif !important;
   font-weight: 800;
   letter-spacing: -0.025em;
-  color: #0a0a0a;
+  color: #27272a;
+}
+
+/* KPI stat numbers: softer charcoal instead of harsh pure black */
+.sd-theme .stat-value {
+  color: #27272a !important;
 }
 
 /* Level card: white background again */
