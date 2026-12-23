@@ -3610,12 +3610,12 @@ input:checked+.slider:before {
   box-shadow: 0 6px 16px rgba(120, 80, 0, 0.18);
 }
 
-/* Leaderboard: deep navy blue matching Connect button */
+/* Leaderboard: medium black button with crisp white text */
 .sd-theme .sd-btn-ghost {
-  background: #143275;
-  border: 1px solid #1e3a8a;
+  background: #27272a;
+  border: 1px solid #3f3f46;
   color: #ffffff;
-  box-shadow: 0 6px 16px rgba(20, 50, 117, 0.28);
+  box-shadow: 0 6px 16px rgba(24, 24, 27, 0.25);
 }
 
 /* Welcome heading: heavy bold font with softer charcoal colour */

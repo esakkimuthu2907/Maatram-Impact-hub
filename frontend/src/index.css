@@ -327,6 +327,7 @@ ol {
   color: #0F172A;
 }
 
+.sidebar-nav-item:active,
 .sidebar-nav-item.active {
   background: #0F172A;
   color: #FFFFFF;
@@ -334,6 +335,7 @@ ol {
   box-shadow: 0 4px 14px rgba(15, 23, 42, 0.18);
 }
 
+.sidebar-nav-item:active .nav-icon,
 .sidebar-nav-item.active .nav-icon {
   color: var(--yellow);
 }
