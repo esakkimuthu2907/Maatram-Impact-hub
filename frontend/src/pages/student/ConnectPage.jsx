@@ -855,7 +855,7 @@ export default function ConnectPage() {
                             <button
                               type="button"
                               className="mc2-btn"
-                              style={{ background: "#DC2626", color: "#FFFFFF", border: "1.5px solid #DC2626", padding: "6px 10px" }}
+                              style={{ background: "#EF4444", color: "#FFFFFF", border: "1.5px solid #EF4444", padding: "6px 10px" }}
                               onClick={() => handleRemoveConnection(info.connectionId, u)}
                               title={`Remove ${u.fullName} from connections`}
                             >

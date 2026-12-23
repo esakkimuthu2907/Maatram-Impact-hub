@@ -3163,11 +3163,36 @@ input:checked+.slider:before {
   transform: scale(1.08);
 }
 
-/* Medium-black icon tile with a white icon */
+/* Polished coloured icon tiles */
 .sd-theme .stat-card .sd-stat-icon {
   color: #ffffff;
-  background: #3f3f46;
-  box-shadow: 0 8px 18px rgba(63, 63, 70, 0.22);
+  background: linear-gradient(145deg, var(--from), var(--to));
+  box-shadow: 0 10px 20px var(--glow), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transform: none;
+}
+
+.sd-theme .stat-card .sd-icon-gold {
+  --from: #f59e0b;
+  --to: #ea580c;
+  --glow: rgba(245, 158, 11, 0.32);
+}
+
+.sd-theme .stat-card .sd-icon-violet {
+  --from: #6366f1;
+  --to: #8b5cf6;
+  --glow: rgba(99, 102, 241, 0.32);
+}
+
+.sd-theme .stat-card .sd-icon-green {
+  --from: #10b981;
+  --to: #0d9488;
+  --glow: rgba(16, 185, 129, 0.3);
+}
+
+.sd-theme .stat-card .sd-icon-blue {
+  --from: #0ea5e9;
+  --to: #2563eb;
+  --glow: rgba(37, 99, 235, 0.3);
 }
 
 /* ── No highlight behind the name ────────────────── */
@@ -3600,12 +3625,12 @@ input:checked+.slider:before {
   box-shadow: 0 6px 16px rgba(120, 80, 0, 0.18);
 }
 
-/* Leaderboard: deep navy button matching reference with white text */
+/* Leaderboard: vibrant blue button with crisp white text */
 .sd-theme .sd-btn-ghost {
-  background: linear-gradient(135deg, #0b142c 0%, #111c3a 100%);
-  border: 1px solid #0b142c;
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  border: 1px solid #1d4ed8;
   color: #ffffff;
-  box-shadow: 0 6px 16px rgba(11, 20, 44, 0.25);
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28);
 }
 
 /* Welcome heading: heavy bold font like the "Volunteer Opportunities" heading */
