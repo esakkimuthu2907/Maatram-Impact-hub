@@ -902,7 +902,7 @@ export default function AdminEventsPage() {
         </div>
 
         <div className="adm-quick-card">
-          <div className="adm-quick-icon-circle" style={{ background: "#F3E8FF", color: "#7E22CE" }}>
+          <div className="adm-quick-icon-circle">
             <Award size={22} />
           </div>
           <div className="adm-quick-content">

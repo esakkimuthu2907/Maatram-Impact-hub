@@ -4208,3 +4208,322 @@
 .adm-event-fullpage-content .form-accordion-body {
   padding: 24px 28px 12px !important;
 }
+
+/* =====================================================================
+   ADMIN THEME v5 — Yellow Hero Banner · Sky-Blue Accents · Black Headers
+   Matches all 5 reference screenshots (Events, Apps, Hours, Emails, Post)
+   ===================================================================== */
+
+/* 1. Yellow Hero Banner */
+.adm-hero-banner {
+  background: linear-gradient(135deg, #FFD629 0%, #FDE047 55%, #FACC15 100%) !important;
+  color: #111827 !important;
+  border-radius: 22px !important;
+  padding: 26px 32px !important;
+  box-shadow: 0 8px 26px rgba(250, 204, 21, 0.30) !important;
+  border: 1px solid rgba(255, 255, 255, 0.55) !important;
+}
+
+.adm-hero-banner::after {
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.35) 0%, transparent 70%) !important;
+}
+
+.adm-hero-title {
+  color: #111827 !important;
+  font-size: 30px !important;
+  font-weight: 800 !important;
+  margin: 0 !important;
+  letter-spacing: -0.025em !important;
+}
+
+.adm-hero-highlight {
+  color: #111827 !important;
+}
+
+.adm-hero-subtitle {
+  display: none !important;
+}
+
+.adm-glass-stat {
+  background: rgba(255, 255, 255, 0.52) !important;
+  border: 1px solid rgba(255, 255, 255, 0.78) !important;
+  color: #111827 !important;
+  border-radius: 16px !important;
+  padding: 12px 18px !important;
+  min-width: 84px !important;
+  box-shadow: 0 4px 12px rgba(120, 80, 0, 0.08) !important;
+}
+
+.adm-glass-stat svg {
+  color: #1F2937 !important;
+}
+
+.adm-glass-stat-text strong {
+  color: #111827 !important;
+}
+
+.adm-glass-stat-text span {
+  color: #374151 !important;
+  font-weight: 700 !important;
+  font-size: 11px !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.4px !important;
+}
+
+/* 2. Quick Stats Row + Sky-Blue Post Event Button */
+.adm-quick-card {
+  background: #FFFFFF !important;
+  border: 1.5px solid #E2E8F0 !important;
+  border-radius: 16px !important;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.05) !important;
+}
+
+.adm-quick-icon-circle {
+  background: linear-gradient(145deg, #E0F2FE 0%, #BAE6FD 100%) !important;
+  color: #0369A1 !important;
+  box-shadow: 0 4px 12px rgba(56, 189, 248, 0.22) !important;
+}
+
+.adm-quick-number {
+  color: #0F172A !important;
+}
+
+.adm-quick-label {
+  color: #475569 !important;
+}
+
+.adm-quick-post-btn {
+  background: linear-gradient(135deg, #BAE6FD 0%, #7DD3FC 50%, #38BDF8 100%) !important;
+  color: #0F172A !important;
+  font-weight: 800 !important;
+  border: 1px solid #7DD3FC !important;
+  border-radius: 16px !important;
+  box-shadow: 0 6px 20px rgba(56, 189, 248, 0.30) !important;
+}
+
+.adm-quick-post-btn:hover {
+  background: linear-gradient(135deg, #7DD3FC 0%, #38BDF8 100%) !important;
+  box-shadow: 0 8px 24px rgba(14, 165, 233, 0.36) !important;
+}
+
+/* 3. Tabs Navigation */
+.admin-tabs-nav {
+  border-bottom: 1.5px solid #E2E8F0 !important;
+  background: transparent !important;
+}
+
+.admin-tab-btn {
+  color: #334155 !important;
+  font-weight: 600 !important;
+  border-radius: 12px 12px 0 0 !important;
+  border-bottom: 3px solid transparent !important;
+}
+
+.admin-tab-btn:hover {
+  background: #F0F9FF !important;
+  color: #0F172A !important;
+}
+
+.admin-tab-btn.active {
+  background: #E0F2FE !important;
+  color: #0369A1 !important;
+  font-weight: 800 !important;
+  border-bottom: 3px solid #38BDF8 !important;
+}
+
+.admin-tab-badge {
+  background: #EF4444 !important;
+  color: #FFFFFF !important;
+}
+
+/* 4. 6 Event Summary KPI Cards — uniform sky-blue top line */
+.adm-sum-card {
+  background: #FFFFFF !important;
+  border: 1.5px solid #E2E8F0 !important;
+  border-radius: 14px !important;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.05) !important;
+}
+
+.adm-sum-card::before,
+.adm-sum-card.total::before,
+.adm-sum-card.upcoming::before,
+.adm-sum-card.pending::before,
+.adm-sum-card.approved::before,
+.adm-sum-card.assigned::before,
+.adm-sum-card.completed::before {
+  background: #38BDF8 !important;
+  height: 3.5px !important;
+}
+
+/* 5. Event Cards — crisp soft blue info box, progress bar & action buttons */
+.adm-event-meta-list {
+  background: #F0F9FF !important;
+  border: 1px solid #E0F2FE !important;
+  border-radius: 12px !important;
+}
+
+.adm-slots-bar>div {
+  background: linear-gradient(90deg, #38BDF8 0%, #0EA5E9 100%) !important;
+}
+
+.adm-card-btn-manage {
+  background: linear-gradient(135deg, #FFD629 0%, #FACC15 100%) !important;
+  color: #111827 !important;
+  border: 1px solid #FACC15 !important;
+  font-weight: 800 !important;
+  border-radius: 12px !important;
+}
+
+.adm-card-btn-manage:hover {
+  background: linear-gradient(135deg, #FACC15 0%, #EAB308 100%) !important;
+}
+
+.adm-card-btn-manage.completed {
+  background: #E0F2FE !important;
+  color: #0369A1 !important;
+  border: 1px solid #BAE6FD !important;
+}
+
+.adm-card-btn-edit {
+  background: #F0F9FF !important;
+  color: #0369A1 !important;
+  border: 1px solid #BAE6FD !important;
+  font-weight: 700 !important;
+  border-radius: 12px !important;
+}
+
+.adm-card-btn-edit:hover {
+  background: #E0F2FE !important;
+}
+
+/* 6. Filter Pills — Active yellow, inactive cream */
+.format-pill-btn {
+  background: #FEF9E7 !important;
+  color: #374151 !important;
+  border: 1px solid #FDE68A !important;
+  font-weight: 700 !important;
+  border-radius: 999px !important;
+}
+
+.format-pill-btn:hover {
+  background: #FEF08A !important;
+  color: #111827 !important;
+}
+
+.format-pill-btn.active {
+  background: #FFD629 !important;
+  color: #111827 !important;
+  border-color: #FACC15 !important;
+  font-weight: 800 !important;
+}
+
+/* 7. Solid Black Table Headers + Clean Alternating Warm Cream/White Rows */
+.admin-events-table-wrapper {
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 16px !important;
+  overflow: hidden !important;
+  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.06) !important;
+}
+
+.admin-events-table thead th,
+.admin-table thead th {
+  background: #0B0F19 !important;
+  color: #FFFFFF !important;
+  font-weight: 800 !important;
+  font-size: 11px !important;
+  letter-spacing: 0.06em !important;
+  text-transform: uppercase !important;
+  padding: 14px 16px !important;
+  border-bottom: 1px solid #0B0F19 !important;
+}
+
+.admin-events-table tbody tr:nth-child(even) {
+  background: #FFFCF2 !important;
+}
+
+.admin-events-table tbody tr:nth-child(odd) {
+  background: #FFFFFF !important;
+}
+
+.admin-events-table tbody tr:hover {
+  background: #F0F9FF !important;
+}
+
+.admin-events-table tbody td {
+  border-bottom: 1px solid #F1F5F9 !important;
+}
+
+/* Pastel Action Buttons in Tables */
+.btn-approve {
+  background: #DCFCE7 !important;
+  color: #166534 !important;
+  border: 1px solid #86EFAC !important;
+  font-weight: 700 !important;
+  border-radius: 10px !important;
+}
+
+.btn-approve:hover {
+  background: #BBF7D0 !important;
+}
+
+.btn-reject {
+  background: #FEE2E2 !important;
+  color: #991B1B !important;
+  border: 1px solid #FCA5A5 !important;
+  font-weight: 700 !important;
+  border-radius: 10px !important;
+}
+
+.btn-reject:hover {
+  background: #FECACA !important;
+}
+
+/* 8. Full-Page Post / Edit Opportunity Header Bar — Yellow + Sky-Blue Publish Button */
+.adm-event-fullpage-header {
+  background: linear-gradient(135deg, #FFD629 0%, #FDE047 60%, #FACC15 100%) !important;
+  border-bottom: 1px solid #F59E0B !important;
+  box-shadow: 0 4px 18px rgba(250, 204, 21, 0.28) !important;
+}
+
+.adm-event-fullpage-back-btn {
+  background: #FFFFFF !important;
+  color: #111827 !important;
+  border: 1px solid #E5E7EB !important;
+  border-radius: 10px !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08) !important;
+}
+
+.adm-event-fullpage-back-btn:hover {
+  background: #F9FAFB !important;
+}
+
+.adm-event-fullpage-title-box h2 {
+  color: #111827 !important;
+}
+
+.adm-event-fullpage-header-right .admin-btn-outline {
+  background: #FFFFFF !important;
+  color: #111827 !important;
+  border: 1px solid #E5E7EB !important;
+  border-radius: 10px !important;
+  font-weight: 700 !important;
+}
+
+.adm-event-fullpage-header-right .admin-btn-primary {
+  background: linear-gradient(135deg, #BAE6FD 0%, #7DD3FC 50%, #38BDF8 100%) !important;
+  color: #0F172A !important;
+  border: 1px solid #38BDF8 !important;
+  border-radius: 10px !important;
+  font-weight: 800 !important;
+  box-shadow: 0 4px 14px rgba(56, 189, 248, 0.30) !important;
+}
+
+.adm-event-fullpage-header-right .admin-btn-primary:hover {
+  background: linear-gradient(135deg, #7DD3FC 0%, #0EA5E9 100%) !important;
+}
+
+.adm-event-fullpage-content .form-accordion-section {
+  border: 1px solid #E2E8F0 !important;
+  border-radius: 18px !important;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04) !important;
+}
