@@ -322,11 +322,19 @@ ol {
   position: relative;
 }
 
-.sidebar-nav-item:hover {
-  background: #F1F5F9;
-  color: #0F172A;
+/* Ensure only ONE dark pill ever shows: when hovering another item, temporarily unhighlight .active */
+.sidebar-nav:has(.sidebar-nav-item:hover) .sidebar-nav-item.active:not(:hover) {
+  background: transparent;
+  color: #475569;
+  font-weight: 600;
+  box-shadow: none;
 }
 
+.sidebar-nav:has(.sidebar-nav-item:hover) .sidebar-nav-item.active:not(:hover) .nav-icon {
+  color: inherit;
+}
+
+.sidebar-nav-item:hover,
 .sidebar-nav-item:active,
 .sidebar-nav-item.active {
   background: #0F172A;
@@ -335,6 +343,7 @@ ol {
   box-shadow: 0 4px 14px rgba(15, 23, 42, 0.18);
 }
 
+.sidebar-nav-item:hover .nav-icon,
 .sidebar-nav-item:active .nav-icon,
 .sidebar-nav-item.active .nav-icon {
   color: var(--yellow);

@@ -1174,8 +1174,8 @@
     flex: 0 0 54px;
     height: 54px;
     font-size: 0;
-    background: linear-gradient(145deg, #3b82f6, #1d4ed8);
-    box-shadow: 0 8px 18px rgba(29, 78, 216, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    background: linear-gradient(145deg, #0ea5e9, #2563eb);
+    box-shadow: 0 10px 20px rgba(37, 99, 235, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 
 .mm-stat>span::before {
