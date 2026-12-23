@@ -855,11 +855,11 @@ export default function ConnectPage() {
                             <button
                               type="button"
                               className="mc2-btn"
-                              style={{ background: "#F87171", color: "#FFFFFF", border: "1.5px solid #F87171", padding: "6px 10px" }}
+                              style={{ background: "#FEE2E2", color: "#DC2626", border: "1.5px solid #F87171", padding: "6px 10px" }}
                               onClick={() => handleRemoveConnection(info.connectionId, u)}
                               title={`Remove ${u.fullName} from connections`}
                             >
-                              <UserMinus size={13} />
+                              <UserMinus size={14} strokeWidth={2.4} />
                             </button>
                           </div>
                         ) : info.status === "pending_sent" ? (
