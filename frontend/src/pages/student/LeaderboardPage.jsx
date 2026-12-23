@@ -620,16 +620,7 @@ export default function LeaderboardPage() {
     cursor: "pointer",
   });
 
-  const rowBorderLeft = (u, isMe) =>
-    isMe
-      ? "4px solid #F59E0B"
-      : u.rank === 1
-        ? "4px solid #FBBF24"
-        : u.rank === 2
-          ? "4px solid #94A3B8"
-          : u.rank === 3
-            ? "4px solid #EA580C"
-            : "4px solid transparent";
+  const rowBorderLeft = () => "none";
 
   const rowBackground = () => "#FFFFFF";
 
@@ -1550,7 +1541,7 @@ export default function LeaderboardPage() {
                       alignItems: "center",
                       borderBottom: "1px solid #F1F5F9",
                       background: base,
-                      borderLeft: isMe ? "4px solid #F59E0B" : "4px solid transparent",
+                      borderLeft: "none",
                       transition: "background .15s",
                     }}
                   >
@@ -1745,7 +1736,7 @@ export default function LeaderboardPage() {
                       alignItems: "center",
                       borderBottom: "1px solid #F1F5F9",
                       background: base,
-                      borderLeft: mine ? "4px solid #F59E0B" : "4px solid transparent",
+                      borderLeft: "none",
                       transition: "background .15s",
                     }}
                   >
