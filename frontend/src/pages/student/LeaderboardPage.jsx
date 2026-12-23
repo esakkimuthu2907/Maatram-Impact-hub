@@ -631,12 +631,7 @@ export default function LeaderboardPage() {
             ? "4px solid #EA580C"
             : "4px solid transparent";
 
-  const rowBackground = (isMe, i) =>
-    isMe
-      ? "linear-gradient(90deg,#FFF7ED,#FFFBEB)"
-      : i % 2 === 0
-        ? "#fff"
-        : "#F8FAFF";
+  const rowBackground = () => "#FFFFFF";
 
   return (
     <div
@@ -1541,11 +1536,7 @@ export default function LeaderboardPage() {
 
               {myCollegeRanked.map((u, i) => {
                 const isMe = u.isCurrentUser;
-                const base = isMe
-                  ? "linear-gradient(90deg,#FFF7ED,#FFFBEB)"
-                  : i % 2 === 0
-                    ? "#FFFFFF"
-                    : "#FAFAFF";
+                const base = "#FFFFFF";
                 return (
                   <div
                     key={u.rank + "_" + u.name + "_" + i}
@@ -1740,11 +1731,7 @@ export default function LeaderboardPage() {
                 const mine =
                   myCollegeLabel &&
                   (c.collegeName || "").toLowerCase().includes(myCollegeLabel.toLowerCase().trim());
-                const base = mine
-                  ? "linear-gradient(90deg,#FFF7ED,#FFFBEB)"
-                  : idx % 2 === 0
-                    ? "#FFFFFF"
-                    : "#F7FDFA";
+                const base = "#FFFFFF";
                 return (
                   <div
                     key={c.collegeName + idx}
