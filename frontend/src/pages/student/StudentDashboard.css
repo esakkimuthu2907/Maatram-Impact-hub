@@ -3163,11 +3163,11 @@ input:checked+.slider:before {
   transform: scale(1.08);
 }
 
-/* Unified blue gradient icon tiles */
+/* Unified soft blue gradient icon tiles */
 .sd-theme .stat-card .sd-stat-icon {
   color: #ffffff;
-  background: linear-gradient(145deg, #0ea5e9, #2563eb);
-  box-shadow: 0 10px 20px rgba(37, 99, 235, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  background: linear-gradient(145deg, #60a5fa, #3b82f6);
+  box-shadow: 0 8px 16px rgba(59, 130, 246, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.35);
   transform: none;
 }
 
@@ -3175,9 +3175,9 @@ input:checked+.slider:before {
 .sd-theme .stat-card .sd-icon-violet,
 .sd-theme .stat-card .sd-icon-green,
 .sd-theme .stat-card .sd-icon-blue {
-  --from: #0ea5e9;
-  --to: #2563eb;
-  --glow: rgba(37, 99, 235, 0.3);
+  --from: #60a5fa;
+  --to: #3b82f6;
+  --glow: rgba(59, 130, 246, 0.22);
 }
 
 /* ── No highlight behind the name ────────────────── */
