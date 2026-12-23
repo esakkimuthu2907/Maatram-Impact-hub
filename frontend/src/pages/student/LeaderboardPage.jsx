@@ -735,7 +735,6 @@ export default function LeaderboardPage() {
                   borderRadius: 16,
                   background: "linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%)",
                   border: "1px solid rgba(255,255,255,0.9)",
-                  borderBottom: `3px solid ${tile.accent}`,
                   boxShadow: "0 8px 20px rgba(43,42,113,0.12), inset 0 1px 0 rgba(255,255,255,0.95)",
                   color: "#1E293B",
                 }}
