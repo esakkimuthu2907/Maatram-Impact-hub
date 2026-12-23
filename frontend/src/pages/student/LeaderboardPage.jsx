@@ -33,7 +33,7 @@ const TABLE_HEAD_BG = "linear-gradient(90deg,#0F172A 0%,#4C1D95 200%)";
 const TABLE_HEAD_BORDER = "3px solid #C026D3";
 
 const STUDENT_GRID = "56px 235px 1.3fr 80px 110px 100px 90px 200px";
-const COLLEGE_STUDENT_GRID = "50px 220px 1fr 80px 90px 80px 90px 200px";
+const COLLEGE_STUDENT_GRID = "50px 260px 1fr 80px 90px 80px 90px 200px";
 const ZONE_COLLEGE_GRID = "50px 330px 80px 90px 90px 100px 1fr";
 
 /* Zone-wise tab shows only this zone */
@@ -695,7 +695,7 @@ export default function LeaderboardPage() {
               <Trophy size={26} color="#333333" />
             </div>
             <div style={{ textAlign: "left" }}>
-              <h1 style={{ margin: 0, color: "#000000", fontSize: 24, fontWeight: 900, lineHeight: 1.15, letterSpacing: 0.2 }}>
+              <h1 style={{ margin: 0, color: "#334155", fontSize: 24, fontWeight: 800, lineHeight: 1.15, letterSpacing: 0.1 }}>
                 Volunteer Impact Leaderboard
               </h1>
             </div>
@@ -768,9 +768,9 @@ export default function LeaderboardPage() {
                 </div>
                 <span
                   style={{
-                    fontSize: tile.small ? 15 : 20,
-                    fontWeight: tile.small ? 800 : 900,
-                    color: "#2B2A71",
+                    fontSize: tile.small ? 15 : 19,
+                    fontWeight: tile.small ? 700 : 800,
+                    color: "#334155",
                     lineHeight: 1.2,
                   }}
                 >
@@ -1315,7 +1315,7 @@ export default function LeaderboardPage() {
 
                   {/* Zone */}
                   <div className="desktop-only" style={{ textAlign: "center" }}>
-                    <span style={{ background: "#F1F5F9", color: "#1E293B", padding: "3px 8px", borderRadius: 8, fontSize: 12, fontWeight: 800 }}>
+                    <span style={{ background: "#F1F5F9", color: "#334155", padding: "3px 8px", borderRadius: 8, fontSize: 12, fontWeight: 700 }}>
                       {u.zone || "Zone 1"}
                     </span>
                   </div>
@@ -1328,15 +1328,15 @@ export default function LeaderboardPage() {
                         alignItems: "center",
                         gap: 4,
                         background: "#F1F5F9",
-                        color: "#1E293B",
+                        color: "#334155",
                         border: "1px solid #E2E8F0",
                         padding: "3px 9px",
                         borderRadius: 20,
                         fontSize: 12,
-                        fontWeight: 800,
+                        fontWeight: 700,
                       }}
                     >
-                      <Star size={11} color="#1E293B" fill="#1E293B" />
+                      <Star size={11} color="#334155" fill="#334155" />
                       {u.eventsJoined || u.completedEventsCount || 0} Events
                     </span>
                   </div>
@@ -1349,14 +1349,14 @@ export default function LeaderboardPage() {
                         alignItems: "center",
                         gap: 5,
                         background: "#F1F5F9",
-                        color: "#1E293B",
+                        color: "#334155",
                         borderRadius: 10,
                         padding: "4px 10px",
                         fontSize: 12,
-                        fontWeight: 800,
+                        fontWeight: 700,
                       }}
                     >
-                      <Clock size={12} color="#1E293B" />
+                      <Clock size={12} color="#334155" />
                       {u.totalHours || 0} hrs
                     </span>
                   </div>
@@ -1365,13 +1365,13 @@ export default function LeaderboardPage() {
                   <div style={{ textAlign: "right" }}>
                     <strong
                       style={{
-                        color: "#1E293B",
-                        fontSize: 18,
-                        fontWeight: 900,
+                        color: "#334155",
+                        fontSize: 16,
+                        fontWeight: 800,
                       }}
                     >
                       {u.points}
-                      <span style={{ fontSize: 11, fontWeight: 600, marginLeft: 2, opacity: 0.7 }}>pts</span>
+                      <span style={{ fontSize: 11, fontWeight: 600, marginLeft: 2, opacity: 0.75 }}>pts</span>
                     </strong>
                   </div>
 
@@ -1591,15 +1591,15 @@ export default function LeaderboardPage() {
                     }}
                   >
                     <div>{rankMedal(u.rank)}</div>
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 12, minWidth: 0 }}>
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-start", gap: 12, minWidth: 0 }}>
                       <img
                         src={u.avatar}
                         alt={u.name}
                         style={{ width: 40, height: 40, borderRadius: "50%", objectFit: "cover", flexShrink: 0, border: `2px solid ${isMe ? "#F59E0B" : "#E9D5FF"}` }}
                       />
-                      <strong style={{ color: "#0F172A", fontSize: 15, fontWeight: 800 }}>{u.name}</strong>
+                      <strong style={{ color: "#334155", fontSize: 14, fontWeight: 700, whiteSpace: "nowrap" }}>{u.name}</strong>
                       {isMe && (
-                        <span style={{ background: "linear-gradient(90deg,#F59E0B,#FBBF24)", color: "#78350F", fontSize: 10, fontWeight: 800, padding: "2px 8px", borderRadius: 20 }}>
+                        <span style={{ background: "linear-gradient(90deg,#F59E0B,#FBBF24)", color: "#78350F", fontSize: 10, fontWeight: 800, padding: "2px 8px", borderRadius: 20, flexShrink: 0 }}>
                           You
                         </span>
                       )}
@@ -1607,20 +1607,20 @@ export default function LeaderboardPage() {
                     <div style={{ color: "#334155", fontSize: 13.5, fontWeight: 600, lineHeight: 1.3, textAlign: "center" }}>
                       {u.college}
                     </div>
-                    <div style={{ textAlign: "center", color: "#1E293B", fontSize: 13.5, fontWeight: 800 }}>
+                    <div style={{ textAlign: "center", color: "#334155", fontSize: 13.5, fontWeight: 600 }}>
                       {u.zone || "Zone 1"}
                     </div>
-                    <div style={{ textAlign: "center", color: "#1E293B", fontWeight: 800, fontSize: 15 }}>
+                    <div style={{ textAlign: "center", color: "#334155", fontWeight: 600, fontSize: 13.5 }}>
                       {u.eventsJoined || u.completedEventsCount || 0}
-                      <span style={{ fontSize: 11, fontWeight: 600, marginLeft: 3, opacity: 0.7 }}>Events</span>
+                      <span style={{ fontSize: 12, fontWeight: 500, marginLeft: 3, opacity: 0.85 }}>Events</span>
                     </div>
-                    <div style={{ textAlign: "center", color: "#1E293B", fontWeight: 800, fontSize: 15 }}>
+                    <div style={{ textAlign: "center", color: "#334155", fontWeight: 600, fontSize: 13.5 }}>
                       {u.totalHours || 0}
-                      <span style={{ fontSize: 11, fontWeight: 600, marginLeft: 3, opacity: 0.7 }}>hrs</span>
+                      <span style={{ fontSize: 12, fontWeight: 500, marginLeft: 3, opacity: 0.85 }}>hrs</span>
                     </div>
-                    <div style={{ textAlign: "center", color: "#1E293B", fontWeight: 900, fontSize: 17 }}>
+                    <div style={{ textAlign: "center", color: "#334155", fontWeight: 700, fontSize: 14.5 }}>
                       {u.points}
-                      <span style={{ fontSize: 11, fontWeight: 600, marginLeft: 2, opacity: 0.7 }}>pts</span>
+                      <span style={{ fontSize: 12, fontWeight: 500, marginLeft: 2, opacity: 0.85 }}>pts</span>
                     </div>
                     <div style={{ textAlign: "center" }}>
                       <TierBadge tier={u.badgeTier} />
@@ -1810,19 +1810,19 @@ export default function LeaderboardPage() {
                         )}
                       </span>
                     </div>
-                    <div style={{ textAlign: "center", color: "#1E293B", fontSize: 13.5, fontWeight: 800 }}>
+                    <div style={{ textAlign: "center", color: "#334155", fontSize: 13.5, fontWeight: 600 }}>
                       {ZONE_TO_SHOW}
                     </div>
-                    <div style={{ textAlign: "center", color: "#1E293B", fontWeight: 800, fontSize: 15 }}>
+                    <div style={{ textAlign: "center", color: "#334155", fontWeight: 600, fontSize: 13.5 }}>
                       {c.totalStudents}
                     </div>
-                    <div style={{ textAlign: "center", color: "#1E293B", fontWeight: 800, fontSize: 15 }}>
+                    <div style={{ textAlign: "center", color: "#334155", fontWeight: 600, fontSize: 13.5 }}>
                       {c.totalHours}
-                      <span style={{ fontSize: 11, fontWeight: 600, marginLeft: 3, opacity: 0.7 }}>hrs</span>
+                      <span style={{ fontSize: 12, fontWeight: 500, marginLeft: 3, opacity: 0.85 }}>hrs</span>
                     </div>
-                    <div style={{ textAlign: "center", color: "#1E293B", fontWeight: 900, fontSize: 17 }}>
+                    <div style={{ textAlign: "center", color: "#334155", fontWeight: 700, fontSize: 14.5 }}>
                       {c.totalPoints}
-                      <span style={{ fontSize: 11, fontWeight: 600, marginLeft: 2, opacity: 0.7 }}>pts</span>
+                      <span style={{ fontSize: 12, fontWeight: 500, marginLeft: 2, opacity: 0.85 }}>pts</span>
                     </div>
                     <div style={{ color: "#334155", fontSize: 13.5, fontWeight: 700 }}>
                       ⭐ {c.topVolunteer}
