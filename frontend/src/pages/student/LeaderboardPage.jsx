@@ -1314,49 +1314,21 @@ export default function LeaderboardPage() {
                   </div>
 
                   {/* Zone */}
-                  <div className="desktop-only" style={{ textAlign: "center" }}>
-                    <span style={{ background: "#E2E8F0", color: "#0F172A", border: "1px solid #CBD5E1", padding: "4px 10px", borderRadius: 8, fontSize: 12.5, fontWeight: 800 }}>
-                      {u.zone || "Zone 1"}
-                    </span>
+                  <div className="desktop-only" style={{ textAlign: "center", color: "#0F172A", fontSize: 13.5, fontWeight: 700 }}>
+                    {u.zone || "Zone 1"}
                   </div>
 
                   {/* Event Participation */}
-                  <div className="desktop-only" style={{ textAlign: "center" }}>
-                    <span
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 5,
-                        background: "#E2E8F0",
-                        color: "#0F172A",
-                        border: "1px solid #CBD5E1",
-                        padding: "4px 10px",
-                        borderRadius: 20,
-                        fontSize: 12.5,
-                        fontWeight: 800,
-                      }}
-                    >
+                  <div className="desktop-only" style={{ textAlign: "center", color: "#0F172A", fontSize: 13.5, fontWeight: 700 }}>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
                       <Star size={12} color="#0F172A" fill="#0F172A" />
                       {u.eventsJoined || u.completedEventsCount || 0} Events
                     </span>
                   </div>
 
                   {/* Hours */}
-                  <div className="desktop-only" style={{ textAlign: "right" }}>
-                    <span
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: 5,
-                        background: "#E2E8F0",
-                        color: "#0F172A",
-                        border: "1px solid #CBD5E1",
-                        borderRadius: 10,
-                        padding: "4px 10px",
-                        fontSize: 12.5,
-                        fontWeight: 800,
-                      }}
-                    >
+                  <div className="desktop-only" style={{ textAlign: "right", color: "#0F172A", fontSize: 13.5, fontWeight: 700 }}>
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
                       <Clock size={13} color="#0F172A" strokeWidth={2.3} />
                       {u.totalHours || 0} hrs
                     </span>
@@ -1605,23 +1577,27 @@ export default function LeaderboardPage() {
                         </span>
                       )}
                     </div>
-                    <div style={{ color: "#334155", fontSize: 13.5, fontWeight: 600, lineHeight: 1.3, textAlign: "center" }}>
+                    <div style={{ color: "#0F172A", fontSize: 13.5, fontWeight: 700, lineHeight: 1.3, textAlign: "center" }}>
                       {u.college}
                     </div>
-                    <div style={{ textAlign: "center", color: "#334155", fontSize: 13.5, fontWeight: 600 }}>
+                    <div style={{ textAlign: "center", color: "#0F172A", fontSize: 13.5, fontWeight: 700 }}>
                       {u.zone || "Zone 1"}
                     </div>
-                    <div style={{ textAlign: "center", color: "#334155", fontWeight: 600, fontSize: 13.5 }}>
-                      {u.eventsJoined || u.completedEventsCount || 0}
-                      <span style={{ fontSize: 12, fontWeight: 500, marginLeft: 3, opacity: 0.85 }}>Events</span>
+                    <div style={{ textAlign: "center", color: "#0F172A", fontWeight: 700, fontSize: 13.5 }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                        <Star size={12} color="#0F172A" fill="#0F172A" />
+                        {u.eventsJoined || u.completedEventsCount || 0} Events
+                      </span>
                     </div>
-                    <div style={{ textAlign: "center", color: "#334155", fontWeight: 600, fontSize: 13.5 }}>
-                      {u.totalHours || 0}
-                      <span style={{ fontSize: 12, fontWeight: 500, marginLeft: 3, opacity: 0.85 }}>hrs</span>
+                    <div style={{ textAlign: "center", color: "#0F172A", fontWeight: 700, fontSize: 13.5 }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                        <Clock size={13} color="#0F172A" strokeWidth={2.3} />
+                        {u.totalHours || 0} hrs
+                      </span>
                     </div>
-                    <div style={{ textAlign: "center", color: "#334155", fontWeight: 700, fontSize: 14.5 }}>
+                    <div style={{ textAlign: "center", color: "#0F172A", fontWeight: 900, fontSize: 17 }}>
                       {u.points}
-                      <span style={{ fontSize: 12, fontWeight: 500, marginLeft: 2, opacity: 0.85 }}>pts</span>
+                      <span style={{ fontSize: 11.5, fontWeight: 700, marginLeft: 2, opacity: 0.9 }}>pts</span>
                     </div>
                     <div style={{ textAlign: "center" }}>
                       <TierBadge tier={u.badgeTier} />
@@ -1811,19 +1787,21 @@ export default function LeaderboardPage() {
                         )}
                       </span>
                     </div>
-                    <div style={{ textAlign: "center", color: "#334155", fontSize: 13.5, fontWeight: 600 }}>
+                    <div style={{ textAlign: "center", color: "#0F172A", fontSize: 13.5, fontWeight: 700 }}>
                       {ZONE_TO_SHOW}
                     </div>
-                    <div style={{ textAlign: "center", color: "#334155", fontWeight: 600, fontSize: 13.5 }}>
+                    <div style={{ textAlign: "center", color: "#0F172A", fontWeight: 700, fontSize: 13.5 }}>
                       {c.totalStudents}
                     </div>
-                    <div style={{ textAlign: "center", color: "#334155", fontWeight: 600, fontSize: 13.5 }}>
-                      {c.totalHours}
-                      <span style={{ fontSize: 12, fontWeight: 500, marginLeft: 3, opacity: 0.85 }}>hrs</span>
+                    <div style={{ textAlign: "center", color: "#0F172A", fontWeight: 700, fontSize: 13.5 }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}>
+                        <Clock size={13} color="#0F172A" strokeWidth={2.3} />
+                        {c.totalHours} hrs
+                      </span>
                     </div>
-                    <div style={{ textAlign: "center", color: "#334155", fontWeight: 700, fontSize: 14.5 }}>
+                    <div style={{ textAlign: "center", color: "#0F172A", fontWeight: 900, fontSize: 17 }}>
                       {c.totalPoints}
-                      <span style={{ fontSize: 12, fontWeight: 500, marginLeft: 2, opacity: 0.85 }}>pts</span>
+                      <span style={{ fontSize: 11.5, fontWeight: 700, marginLeft: 2, opacity: 0.9 }}>pts</span>
                     </div>
                     <div style={{ color: "#334155", fontSize: 13.5, fontWeight: 700 }}>
                       ⭐ {c.topVolunteer}
