@@ -3,6 +3,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import {
   Check,
+  CheckCircle2,
   ArrowRight,
   MoreVertical,
   Trophy,
@@ -242,7 +243,13 @@ export default function GamesDashboard() {
             className={`game-card-badge ${userProg.zipDone ? "badge-completed" : "badge-pending"
               }`}
           >
-            {userProg.zipDone ? "Completed ✓" : "Ready to Play"}
+            {userProg.zipDone ? (
+              <>
+                <CheckCircle2 size={14} strokeWidth={2.4} /> Completed
+              </>
+            ) : (
+              "Ready to Play"
+            )}
           </div>
 
           <div className="game-card-top">
@@ -267,7 +274,13 @@ export default function GamesDashboard() {
             className={`game-card-badge ${userProg.wendDone ? "badge-completed" : "badge-pending"
               }`}
           >
-            {userProg.wendDone ? "Completed ✓" : "Ready to Play"}
+            {userProg.wendDone ? (
+              <>
+                <CheckCircle2 size={14} strokeWidth={2.4} /> Completed
+              </>
+            ) : (
+              "Ready to Play"
+            )}
           </div>
 
           <div className="game-card-top">
