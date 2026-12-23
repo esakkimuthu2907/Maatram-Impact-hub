@@ -13,7 +13,7 @@ import {
   ArrowLeft, Sparkles, Users, QrCode, Award, CheckCircle2, XCircle, Calendar,
   MapPin, Clock, Mail, GraduationCap, Star, RefreshCw, Send, Check, X,
   ShieldCheck, AlertCircle, Compass, UserCheck, Eye, Copy, Download,
-  SlidersHorizontal, ChevronDown, Search,
+  SlidersHorizontal, ChevronDown, Search, FileText,
 } from "lucide-react";
 import { useApp } from "../../context/AppContext";
 import { eventsAPI } from "../../api/eventsAPI";
@@ -184,7 +184,7 @@ function CandidateCard({ c, selected, onToggle, onOpen }) {
 export default function AdminManageEventPage() {
   const { id: eventId } = useParams();
   const navigate = useNavigate();
-  const { user } = useApp();
+  const { user, updateApplicationStatus } = useApp();
   const isAdmin =
     user?.role === "admin" && (user?.email || "").toLowerCase().trim() === "admin@maatram.org";
   const backPath = isAdmin ? "/admin/events" : "/dashboard";
@@ -193,7 +193,10 @@ export default function AdminManageEventPage() {
   const [event, setEvent] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [activeTab, setActiveTab] = useState("selection"); // selection | selected | attendance | feedback
+  const [activeTab, setActiveTab] = useState("selection"); // selection | selected | attendance | feedback | applications
+  const [appSearch, setAppSearch] = useState("");
+  const [appStatusFilter, setAppStatusFilter] = useState("All");
+  const [updatingAppId, setUpdatingAppId] = useState(null);
 
   // toast
   const [toast, setToast] = useState(null);
@@ -735,7 +738,21 @@ export default function AdminManageEventPage() {
     return { start, elapsed, hours, pts, locked: Boolean(lockAt), reason };
   };
 
+  const handleReviewApp = async (appId, status, note) => {
+    try {
+      setUpdatingAppId(appId);
+      await updateApplicationStatus(appId, status, note);
+      showToast(`Application ${status.toLowerCase()}!`);
+      await fetchAI();
+    } catch (err) {
+      showToast(err.message || "Failed to update application", "error");
+    } finally {
+      setUpdatingAppId(null);
+    }
+  };
+
   const TABS = [
+    { key: "applications", label: "Applications", icon: <FileText size={15} />, count: totalApps },
     { key: "selection", label: "AI Selection", icon: <Sparkles size={15} />, count: totalApps },
     { key: "selected", label: "Selected", icon: <Users size={15} />, count: approvedAll.length },
     {
@@ -947,6 +964,155 @@ export default function AdminManageEventPage() {
           </button>
         ))}
       </nav>
+
+      {/* ═════════ TAB: APPLICATIONS (PER-EVENT) ═════════ */}
+      {activeTab === "applications" && (() => {
+        const q = appSearch.trim().toLowerCase();
+        const list = allApps.filter((c) => {
+          const st = String(c.status || "Pending");
+          if (appStatusFilter !== "All" && st.toLowerCase() !== appStatusFilter.toLowerCase()) return false;
+          if (!q) return true;
+          return (
+            String(c.studentName || c.name || "").toLowerCase().includes(q) ||
+            String(c.email || "").toLowerCase().includes(q) ||
+            String(c.college || "").toLowerCase().includes(q) ||
+            String(c.maatramId || c.referenceId || "").toLowerCase().includes(q)
+          );
+        });
+        const pendingCnt = allApps.filter((c) => String(c.status || "Pending").toLowerCase() === "pending").length;
+        return (
+          <section style={{ marginTop: 14 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 14 }}>
+              <div style={{ position: "relative", flex: "1 1 280px", maxWidth: 420 }}>
+                <Search size={16} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "#64748B" }} />
+                <input
+                  type="text"
+                  value={appSearch}
+                  onChange={(e) => setAppSearch(e.target.value)}
+                  placeholder="Search applicants by name, email, or college..."
+                  style={{
+                    width: "100%", padding: "10px 14px 10px 38px", borderRadius: 12,
+                    border: "1.5px solid #CBD5E1", background: "#FFFFFF", fontSize: 13.5, outline: "none",
+                  }}
+                />
+              </div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                {["All", "Pending", "Approved", "Completed", "Rejected"].map((st) => {
+                  const active = appStatusFilter === st;
+                  return (
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() => setAppStatusFilter(st)}
+                      style={{
+                        padding: "7px 14px", borderRadius: 999, fontSize: 12.5, fontWeight: 700, cursor: "pointer",
+                        border: active ? "1px solid #FACC15" : "1px solid #FDE68A",
+                        background: active ? "#FFD629" : "#FEF9E7",
+                        color: "#111827", display: "inline-flex", alignItems: "center", gap: 6,
+                      }}
+                    >
+                      {st}
+                      {st === "Pending" && pendingCnt > 0 && (
+                        <span style={{ background: "#EF4444", color: "#FFFFFF", fontSize: 10.5, fontWeight: 800, padding: "1px 6px", borderRadius: 999 }}>
+                          {pendingCnt}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {list.length === 0 ? (
+              <div style={{ background: "#FFFFFF", border: "1.5px solid #E2E8F0", borderRadius: 16, padding: "40px 20px", textAlign: "center", color: "#64748B" }}>
+                <Users size={38} style={{ marginBottom: 8, opacity: 0.5 }} />
+                <h4 style={{ margin: "0 0 4px", color: "#0F172A" }}>No applications found</h4>
+                <p style={{ margin: 0, fontSize: 13 }}>Students who register for this event will appear here.</p>
+              </div>
+            ) : (
+              <div style={{ background: "#FFFFFF", border: "1.5px solid #E2E8F0", borderRadius: 16, overflowX: "auto", boxShadow: "0 4px 18px rgba(15,23,42,0.06)" }}>
+                <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 680 }}>
+                  <thead>
+                    <tr style={{ background: "#0B0F19", borderBottom: "3px solid #FACC15" }}>
+                      {["REF / ID", "STUDENT DETAILS", "DEPARTMENT & YEAR", "STATUS", "REVIEW ACTIONS"].map((h) => (
+                        <th key={h} style={{ padding: "14px 16px", textAlign: "left", fontSize: 11, fontWeight: 800, letterSpacing: "0.06em", color: "#FFFFFF", whiteSpace: "nowrap" }}>
+                          {h}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {list.map((c) => {
+                      const st = String(c.status || "Pending");
+                      const stLow = st.toLowerCase();
+                      const appId = c.applicationId || c._id || c.id;
+                      const isBusy = updatingAppId === appId;
+                      return (
+                        <tr key={appId} style={{ background: "#FFFFFF", borderBottom: "1px solid #F1F5F9" }}>
+                          <td style={{ padding: "14px 16px", fontSize: 12.5, fontWeight: 700, color: "#0F172A", whiteSpace: "nowrap" }}>
+                            {c.maatramId || c.referenceId || String(appId || "").slice(-6).toUpperCase()}
+                          </td>
+                          <td style={{ padding: "14px 16px" }}>
+                            <div style={{ fontWeight: 700, fontSize: 13.5, color: "#0F172A" }}>{c.studentName || c.name || "Volunteer"}</div>
+                            <div style={{ fontSize: 12, color: "#475569" }}>{c.college || "—"}</div>
+                            <div style={{ fontSize: 12, color: "#64748B" }}>{c.email || "—"}</div>
+                          </td>
+                          <td style={{ padding: "14px 16px", fontSize: 12.5, color: "#334155" }}>
+                            <div>{c.department || "—"}</div>
+                            <div style={{ fontSize: 11.5, color: "#64748B" }}>{c.year || ""}</div>
+                          </td>
+                          <td style={{ padding: "14px 16px" }}>
+                            <span style={{
+                              display: "inline-flex", alignItems: "center", gap: 5, padding: "5px 12px", borderRadius: 999,
+                              fontSize: 12, fontWeight: 700, whiteSpace: "nowrap",
+                              background: stLow === "approved" || stLow === "completed" ? "#DCFCE7" : stLow === "rejected" ? "#FEE2E2" : "#FEF3C7",
+                              color: stLow === "approved" || stLow === "completed" ? "#166534" : stLow === "rejected" ? "#991B1B" : "#92400E",
+                              border: `1px solid ${stLow === "approved" || stLow === "completed" ? "#86EFAC" : stLow === "rejected" ? "#FCA5A5" : "#FDE68A"}`,
+                            }}>
+                              {stLow === "approved" || stLow === "completed" ? <CheckCircle2 size={13} /> : stLow === "rejected" ? <XCircle size={13} /> : <Clock size={13} />}
+                              {st}
+                            </span>
+                          </td>
+                          <td style={{ padding: "14px 16px" }}>
+                            <div style={{ display: "inline-flex", alignItems: "center", gap: 8, whiteSpace: "nowrap" }}>
+                              {stLow !== "approved" && stLow !== "completed" && (
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={() => handleReviewApp(appId, "Approved", "Application approved by event coordinator.")}
+                                  style={{
+                                    display: "inline-flex", alignItems: "center", gap: 5, padding: "7px 14px", borderRadius: 999,
+                                    background: "#DCFCE7", color: "#166534", border: "1px solid #86EFAC", fontSize: 12.5, fontWeight: 700, cursor: "pointer",
+                                  }}
+                                >
+                                  <Check size={14} /> {isBusy ? "Saving..." : "Approve"}
+                                </button>
+                              )}
+                              {stLow !== "rejected" && (
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={() => handleReviewApp(appId, "Rejected", "Application declined due to slot capacity.")}
+                                  style={{
+                                    display: "inline-flex", alignItems: "center", gap: 5, padding: "7px 14px", borderRadius: 999,
+                                    background: "#FEE2E2", color: "#991B1B", border: "1px solid #FCA5A5", fontSize: 12.5, fontWeight: 700, cursor: "pointer",
+                                  }}
+                                >
+                                  <X size={14} /> Reject
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        );
+      })()}
 
       {/* ═════════ TAB: AI SELECTION ═════════ */}
       {activeTab === "selection" && (
