@@ -1169,6 +1169,33 @@ export default function LeaderboardPage() {
             </div>
           )}
 
+          {/* Overall summary strip */}
+          <div
+            style={{
+              display: "flex",
+              gap: 24,
+              flexWrap: "wrap",
+              margin: "16px 20px",
+              padding: "14px 18px",
+              background: "#ECFDF5",
+              borderRadius: 14,
+              border: "1px solid #A7F3D0",
+            }}
+          >
+            {[
+              { label: "Colleges", value: new Set(filteredUsers.map((u) => (u.college || "").trim()).filter(Boolean)).size, icon: <Building2 size={15} color="#047857" /> },
+              { label: "Volunteers", value: filteredUsers.length, icon: <Users size={15} color="#047857" /> },
+              { label: "Total Points", value: filteredUsers.reduce((sum, u) => sum + (Number(u.points) || 0), 0).toLocaleString(), icon: <Star size={15} color="#F59E0B" fill="#F59E0B" /> },
+              { label: "Total Hours", value: Number(filteredUsers.reduce((sum, u) => sum + (Number(u.totalHours) || 0), 0).toFixed(2)) + " hrs", icon: <Clock size={15} color="#059669" /> },
+            ].map((stat) => (
+              <div key={stat.label} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                {stat.icon}
+                <span style={{ fontSize: 13, color: "#64748B", fontWeight: 600 }}>{stat.label}:</span>
+                <strong style={{ fontSize: 14, color: "#0F172A" }}>{stat.value}</strong>
+              </div>
+            ))}
+          </div>
+
           {/* Table header – dark navy with white text */}
           <div
             style={{

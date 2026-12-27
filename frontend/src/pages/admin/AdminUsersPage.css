@@ -94,8 +94,8 @@
 }
 
 .theme-total {
-  background: #fffbe6;
-  border-color: #fbeea0;
+  background: #FFFFFF;
+  border-color: #E2E8F0;
 }
 
 .theme-total .usr-card-icon-wrap {
@@ -104,8 +104,8 @@
 }
 
 .theme-active {
-  background: #ecfdf3;
-  border-color: #bdeed3;
+  background: #FFFFFF;
+  border-color: #E2E8F0;
 }
 
 .theme-active .usr-card-icon-wrap {
@@ -114,8 +114,8 @@
 }
 
 .theme-inactive {
-  background: #fff1f2;
-  border-color: #fbcfd4;
+  background: #FFFFFF;
+  border-color: #E2E8F0;
 }
 
 .theme-inactive .usr-card-icon-wrap {
@@ -124,8 +124,8 @@
 }
 
 .theme-hours {
-  background: #fffbe6;
-  border-color: #fbeea0;
+  background: #FFFFFF;
+  border-color: #E2E8F0;
 }
 
 .theme-hours .usr-card-icon-wrap {
@@ -134,8 +134,8 @@
 }
 
 .theme-points {
-  background: #fff6bf;
-  border-color: #f7e17a;
+  background: #FFFFFF;
+  border-color: #E2E8F0;
 }
 
 .theme-points .usr-card-icon-wrap {
