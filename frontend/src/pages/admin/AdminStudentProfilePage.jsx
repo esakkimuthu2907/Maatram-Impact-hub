@@ -476,7 +476,33 @@ export default function AdminStudentProfilePage() {
         {/* ───── Left identity card ───── */}
         <aside className="sp-identity">
           <div className="sp-identity-cover" />
-          <div className="sp-avatar">{initialsOf(fullName)}</div>
+          {(() => {
+            const avatarSrc = student.avatar || student.profilePhoto || student.photoUrl || student.profileImage || "";
+            return (
+              <div className="sp-avatar">
+                {avatarSrc ? (
+                  <>
+                    <img
+                      src={avatarSrc}
+                      alt={fullName}
+                      className="sp-avatar-img"
+                      onError={(e) => {
+                        e.currentTarget.style.display = "none";
+                        if (e.currentTarget.nextSibling) {
+                          e.currentTarget.nextSibling.style.display = "grid";
+                        }
+                      }}
+                    />
+                    <span style={{ display: "none", placeItems: "center", width: "100%", height: "100%" }}>
+                      {initialsOf(fullName)}
+                    </span>
+                  </>
+                ) : (
+                  initialsOf(fullName)
+                )}
+              </div>
+            );
+          })()}
           <h1 className="sp-name">{fullName}</h1>
           <p className="sp-sub">{rollNumber} • Batch {batch}</p>
           <div className="sp-pills">

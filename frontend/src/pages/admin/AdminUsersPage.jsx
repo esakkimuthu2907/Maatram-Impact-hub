@@ -560,10 +560,36 @@ export default function AdminUsersPage() {
                       key={std._id || std.id || std.applicationId}
                       onClick={() => openProfile(std)}
                     >
-                      {/* 1. Student (initials avatar + name + batch) */}
+                      {/* 1. Student (profile image or initials avatar + name + batch) */}
                       <td>
                         <div className="usr-student-col">
-                          <div className="usr-avatar-badge">{initials}</div>
+                          {(() => {
+                            const avatarSrc = std.avatar || std.profilePhoto || std.photoUrl || std.profileImage || "";
+                            return (
+                              <div className="usr-avatar-badge">
+                                {avatarSrc ? (
+                                  <>
+                                    <img
+                                      src={avatarSrc}
+                                      alt={std.fullName || "Student"}
+                                      className="usr-avatar-img"
+                                      onError={(e) => {
+                                        e.currentTarget.style.display = "none";
+                                        if (e.currentTarget.nextSibling) {
+                                          e.currentTarget.nextSibling.style.display = "grid";
+                                        }
+                                      }}
+                                    />
+                                    <span style={{ display: "none", placeItems: "center", width: "100%", height: "100%" }}>
+                                      {initials}
+                                    </span>
+                                  </>
+                                ) : (
+                                  initials
+                                )}
+                              </div>
+                            );
+                          })()}
                           <div className="usr-name-batch">
                             <span className="usr-student-name">{std.fullName}</span>
                             <span className="usr-student-batch">{std.batch || "2022-2026"}</span>
