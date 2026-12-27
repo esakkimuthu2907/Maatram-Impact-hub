@@ -373,7 +373,6 @@ export default function HackathonPortalShell() {
             <button type="button" className="mhx-toggle mhx-topbar-toggle" title={collapsed ? "Open sidebar" : "Close sidebar"} aria-label="Toggle sidebar" aria-expanded={!collapsed || mobileOpen} onClick={toggleSidebar}>
               <Menu size={18} />
             </button>
-            {portalMode !== "student" && <span className="mh-role-chip">{portalMode}</span>}
           </div>
 
           <div className="mh-topbar-right">
