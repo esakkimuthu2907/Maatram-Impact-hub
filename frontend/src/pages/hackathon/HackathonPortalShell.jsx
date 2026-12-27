@@ -376,17 +376,17 @@ export default function HackathonPortalShell() {
           </div>
 
           <div className="mh-topbar-right">
-            {isAdmin && (
+            {(isAdmin || meData?.isAssignedEvaluator || userRole === "evaluator") && (
               <select
                 className="mh-select"
-                style={{ width: 170 }}
+                style={{ width: 175 }}
                 value={portalMode}
                 onChange={(e) => setPortalMode(e.target.value)}
                 title="Switch Portal View"
               >
-                <option value="admin">Hackathon Admin</option>
+                {isAdmin && <option value="admin">Hackathon Admin</option>}
                 <option value="student">Student / Team View</option>
-                <option value="mentor">Mentor Portal</option>
+                {isAdmin && <option value="mentor">Mentor Portal</option>}
                 <option value="evaluator">Evaluator Portal</option>
               </select>
             )}

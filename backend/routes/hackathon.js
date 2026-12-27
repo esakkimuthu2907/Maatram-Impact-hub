@@ -34,9 +34,17 @@ const isMentorRole = (user) => {
   return r === "mentor" || r === "alumni" || isHackathonAdmin(user);
 };
 
-const isEvaluatorRole = (user) => {
+const isEvaluatorRole = (user, db = null) => {
   const r = String(user?.role || "").toLowerCase();
-  return r === "evaluator" || isHackathonAdmin(user);
+  if (r === "evaluator" || isHackathonAdmin(user)) return true;
+  if (!db) return false;
+  const uId = String(user?.id || user?._id || "");
+  const uEmail = String(user?.email || "").trim().toLowerCase();
+  return (db.evaluatorAssignments || []).some(
+    (a) =>
+      (uId && String(a.evaluatorId || "") === uId) ||
+      (uEmail && String(a.evaluatorEmail || "").trim().toLowerCase() === uEmail)
+  );
 };
 
 const requireHackathonAdmin = (req, res, next) => {
@@ -54,7 +62,8 @@ const requireMentor = (req, res, next) => {
 };
 
 const requireEvaluator = (req, res, next) => {
-  if (!isEvaluatorRole(req.user)) {
+  const db = readDb();
+  if (!isEvaluatorRole(req.user, db)) {
     return res.status(403).json({ success: false, message: "Evaluator access required." });
   }
   next();
@@ -670,6 +679,7 @@ router.get("/me", protect, (req, res) => {
     data: {
       settings: db.settings,
       hackathonEnrolled: Boolean(user.hackathonEnrolled || isHackathonAdmin(user) || team),
+      isAssignedEvaluator: isEvaluatorRole(user, db),
       criteria: db.evaluationCriteria,
       team,
       members,
@@ -1393,24 +1403,42 @@ router.post("/mentor/guidance", protect, requireMentor, (req, res) => {
 router.get("/evaluator/assigned", protect, requireEvaluator, (req, res) => {
   const db = readDb();
   const uId = String(req.user.id || req.user._id || "");
-  const uEmail = String(req.user.email || "").toLowerCase();
+  const uEmail = String(req.user.email || "").trim().toLowerCase();
 
-  const assignedSubIds = new Set(
-    db.evaluatorAssignments
-      .filter((a) => String(a.evaluatorId) === uId || String(a.evaluatorEmail || "").toLowerCase() === uEmail)
-      .map((a) => a.submissionId)
+  const myAssignments = db.evaluatorAssignments.filter(
+    (a) =>
+      (uId && String(a.evaluatorId || "") === uId) ||
+      (uEmail && String(a.evaluatorEmail || "").trim().toLowerCase() === uEmail)
   );
+  const assignedSubIds = new Set(myAssignments.map((a) => a.submissionId).filter(Boolean));
+  const assignedTeamIds = new Set(myAssignments.map((a) => a.teamId).filter(Boolean));
 
-  const filterSub = (s) => isHackathonAdmin(req.user) || assignedSubIds.has(s.submissionId);
+  const filterSub = (s) =>
+    isHackathonAdmin(req.user) ||
+    assignedSubIds.has(s.submissionId) ||
+    assignedTeamIds.has(s.teamId) ||
+    (uEmail && String(s.evaluatorEmail || "").trim().toLowerCase() === uEmail);
+
+  const enrichTeam = (teamId) => {
+    const t = db.teams.find((x) => x.teamId === teamId);
+    if (!t) return null;
+    return {
+      ...t,
+      members: db.teamMembers.filter((m) => m.teamId === t.teamId && m.status === "Accepted"),
+    };
+  };
 
   const p1 = db.phase1Submissions
     .filter((s) => s.status !== "Draft" && filterSub(s))
     .map((s) => ({
       ...s,
       phase: "phase1",
-      team: db.teams.find((t) => t.teamId === s.teamId),
+      team: enrichTeam(s.teamId),
       myEvaluation: db.evaluations.find(
-        (e) => e.submissionId === s.submissionId && (String(e.evaluatorId) === uId || e.evaluatorEmail === uEmail)
+        (e) =>
+          e.submissionId === s.submissionId &&
+          ((uId && String(e.evaluatorId || "") === uId) ||
+            (uEmail && String(e.evaluatorEmail || "").trim().toLowerCase() === uEmail))
       ),
     }));
 
@@ -1419,9 +1447,12 @@ router.get("/evaluator/assigned", protect, requireEvaluator, (req, res) => {
     .map((s) => ({
       ...s,
       phase: "phase2",
-      team: db.teams.find((t) => t.teamId === s.teamId),
+      team: enrichTeam(s.teamId),
       myEvaluation: db.evaluations.find(
-        (e) => e.submissionId === s.submissionId && (String(e.evaluatorId) === uId || e.evaluatorEmail === uEmail)
+        (e) =>
+          e.submissionId === s.submissionId &&
+          ((uId && String(e.evaluatorId || "") === uId) ||
+            (uEmail && String(e.evaluatorEmail || "").trim().toLowerCase() === uEmail))
       ),
     }));
 
@@ -1430,7 +1461,12 @@ router.get("/evaluator/assigned", protect, requireEvaluator, (req, res) => {
     data: {
       criteria: db.evaluationCriteria,
       submissions: [...p1, ...p2],
-      history: db.evaluations.filter((e) => isHackathonAdmin(req.user) || String(e.evaluatorId) === uId),
+      history: db.evaluations.filter(
+        (e) =>
+          isHackathonAdmin(req.user) ||
+          (uId && String(e.evaluatorId || "") === uId) ||
+          (uEmail && String(e.evaluatorEmail || "").trim().toLowerCase() === uEmail)
+      ),
     },
   });
 });
@@ -2006,6 +2042,16 @@ router.post("/admin/evaluator-assign", protect, requireHackathonAdmin, (req, res
     assignedAt: new Date().toISOString(),
   };
   db.evaluatorAssignments.unshift(assign);
+
+  const targetSubList = phase === "phase2" ? db.phase2Submissions : db.phase1Submissions;
+  const targetSub = targetSubList.find(
+    (s) => (submissionId && s.submissionId === submissionId) || s.teamId === teamId
+  );
+  if (targetSub) {
+    targetSub.evaluatorEmail = cleanEmail;
+    targetSub.evaluatorName = evaluatorName || cleanEmail;
+  }
+
   addAudit(db, req.user, "ASSIGN_EVALUATOR", "team", teamId, `${assign.evaluatorName} (${phase})`);
   writeDb(db);
   res.json({ success: true, data: assign });
