@@ -183,8 +183,8 @@ const generateLinkedInSuggestions = async (req, res) => {
     const groqKey = (process.env.GROQ_API_KEY || "").trim();
     const openaiKey = (process.env.OPENAI_API_KEY || "").trim();
 
-    const prompt = `You are a professional LinkedIn career coach for Maatram Foundation student & alumni volunteers.
-Generate 5 distinct, authentic, high-engagement LinkedIn post options for:
+    const prompt = `You are an executive LinkedIn personal branding strategist for Maatram Foundation student & alumni leaders.
+Generate 5 distinct, detailed, impressive, high-engagement LinkedIn post options for:
 - Volunteer Name: ${name} (${role})
 - Achievement Type: ${type === "summary" ? "Volunteering Journey Milestone Summary" : `Official Certificate for "${eventTitle}"`}
 - Verified Hours: ${hours} hrs
@@ -193,14 +193,13 @@ ${date ? `- Date: ${date}` : ""}
 ${certificateId ? `- Certificate ID: ${certificateId}` : ""}
 
 Return ONLY valid JSON (no markdown fences) as an array of exactly 5 objects with keys: "tone", "headline", "content".
+Each post should be well-structured (strong opening hook, 2-3 short paragraphs or crisp bullet takeaways, reflection on social impact/skills, gratitude, and 4-5 hashtags including #MaatramFoundation #Volunteering #SocialImpact #StudentLeadership).
 Use these 5 tones in order:
-1. "Storytelling" (warm personal narrative + emoji)
-2. "Impact & Metrics" (highlights ${hours} hrs, ${points} pts, and youth empowerment)
-3. "Leadership & Skills" (highlights teamwork, communication, mentoring)
-4. "Short & Punchy" (crisp 3-4 line post)
-5. "Gratitude & Community" (thanks mentors, coordinators, and Maatram Foundation)
-
-Each "content" must end with 4-5 relevant hashtags including #MaatramFoundation #Volunteering #SocialImpact.`;
+1. "Storytelling" (inspiring personal narrative + real-world reflection)
+2. "Impact & Metrics" (structured bullet points highlighting ${hours} hrs, ${points} pts, and measurable youth impact)
+3. "Leadership & Skills" (deep dive on communication, teamwork, mentoring, and empathy)
+4. "Executive Summary" (confident, polished career-portfolio style)
+5. "Gratitude & Community" (heartfelt appreciation for mentors, coordinators, peers, and Maatram Foundation)`;
 
     let suggestions = null;
     let provider = "template";

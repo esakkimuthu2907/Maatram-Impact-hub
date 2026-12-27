@@ -1117,7 +1117,6 @@ export default function StudentDashboard() {
   const handleShareLinkedInWithCert = async (postItem, activeContent) => {
     try {
       setSharingPostId(postItem.id);
-      await navigator.clipboard.writeText(activeContent).catch(() => {});
 
       const certToRender = postItem.cert || allCertificates?.[0] || {
         volunteerName: user?.fullName || user?.name || "Student Volunteer",
@@ -1132,6 +1131,19 @@ export default function StudentDashboard() {
         user?.fullName || user?.name || "Student Volunteer"
       );
 
+      // Copy the Certificate PNG directly to clipboard so Ctrl+V in LinkedIn attaches it immediately
+      let imageCopied = false;
+      if (blob && navigator.clipboard && typeof window.ClipboardItem !== "undefined") {
+        try {
+          await navigator.clipboard.write([new window.ClipboardItem({ "image/png": blob })]);
+          imageCopied = true;
+        } catch (_) {}
+      }
+      if (!imageCopied) {
+        await navigator.clipboard.writeText(activeContent).catch(() => {});
+      }
+
+      // Download PNG backup so user can also pick or drag-drop it
       if (blob) {
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
@@ -1145,7 +1157,11 @@ export default function StudentDashboard() {
 
       const linkedInUrl = `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(activeContent)}`;
       window.open(linkedInUrl, "_blank", "noopener,noreferrer");
-      showToast("Post copied & Certificate PNG downloaded! Attach the downloaded certificate image in the LinkedIn post window.");
+      showToast(
+        imageCopied
+          ? "LinkedIn opened with your post! Certificate image copied to clipboard — press Ctrl+V in LinkedIn (or attach the downloaded PNG) to include your certificate."
+          : "LinkedIn opened with your post & Certificate PNG downloaded! Attach the downloaded PNG in LinkedIn."
+      );
     } catch (err) {
       showToast("Opened LinkedIn composer with your post content.", "info");
       window.open(`https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(activeContent)}`, "_blank", "noopener,noreferrer");
@@ -2290,14 +2306,11 @@ export default function StudentDashboard() {
             }}
           >
             <div style={{ maxWidth: 640 }}>
-              <div style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "rgba(250, 204, 21, 0.18)", border: "1px solid rgba(250, 204, 21, 0.45)", color: "#FDE047", fontSize: 11, fontWeight: 800, letterSpacing: 1.2, textTransform: "uppercase", padding: "4px 12px", borderRadius: 999, marginBottom: 10 }}>
-                <Sparkles size={13} /> AI LinkedIn Content Studio
-              </div>
               <h2 style={{ fontSize: 26, fontWeight: 900, margin: "0 0 6px", color: "#FFFFFF", letterSpacing: "-0.02em" }}>
                 Share Your Impact &amp; Official Certificates
               </h2>
               <p style={{ margin: 0, fontSize: 13.5, color: "#CBD5E1", lineHeight: 1.5 }}>
-                Generate 5 tailored AI post styles (via Groq / OpenAI) for every milestone or certificate, then share directly to LinkedIn with your Certificate PNG ready to attach.
+                Pick from 5 detailed AI-crafted post styles for every milestone or certificate, then share directly to LinkedIn with your Certificate PNG ready to paste (`Ctrl+V`) or attach.
               </p>
             </div>
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
