@@ -122,56 +122,46 @@ function Empty({ icon, title, text }) {
 function CandidateCard({ c, selected, onToggle, onOpen }) {
   return (
     <article className={`adm-card ${selected ? "is-selected" : ""} ${c.recommended ? "is-ai" : ""}`}>
-      {c.recommended && (
-        <span className="adm-ai-ribbon">
-          <Sparkles size={11} /> AI Match #{c.rank}
-        </span>
-      )}
-
       <header className="adm-card-head">
-        <Avatar person={c} />
+        <Avatar person={c} size={38} />
         <div className="adm-card-id">
           <h4>{c.studentName}</h4>
-          <p>{[c.college, c.department].filter(Boolean).join(" • ")}</p>
+          <p>{[c.college, c.department].filter(Boolean).join(", ")}</p>
         </div>
+        <span className={`adm-match-badge ${c.recommended ? "ai" : "none"}`}>
+          {c.recommended ? `AI match #${c.rank}` : "Not ranked"}
+        </span>
       </header>
+
+      <div className="adm-mini-stats adm-mini-stats-5">
+        <div><b>{c.totalPoints || 0}</b><span>Points</span></div>
+        <div><b>{c.completedEventsCount || 0}</b><span>Drives</span></div>
+        <div><b>{c.totalHours || 0}</b><span>Hours</span></div>
+        <div><b>{typeof c.similarityScore === "number" ? `${Math.round(c.similarityScore * 100)}%` : "—"}</b><span>Fit</span></div>
+        <div><b>{c.distanceKm !== undefined && c.distanceKm !== null ? `${c.distanceKm} km` : "—"}</b><span>Away</span></div>
+      </div>
 
       <div className="adm-chips">
         <span className={`adm-chip tier-${tierOf(c)}`}>
           {c.groupLabel || `${c.group || "Low"} repeat`}
         </span>
-        <span className="adm-chip neutral">{isHostel(c) ? "🏠 Hosteller" : "🎒 Day Scholar"}</span>
-        {c.distanceKm !== undefined && c.distanceKm !== null && (
-          <span className="adm-chip blue"><MapPin size={11} /> {c.distanceKm} km</span>
-        )}
-        {typeof c.similarityScore === "number" && (
-          <span className="adm-chip purple"><Compass size={11} /> {Math.round(c.similarityScore * 100)}% fit</span>
-        )}
-      </div>
-
-      <div className="adm-mini-stats">
-        <div><b>{c.totalPoints || 0}</b><span>Points</span></div>
-        <div><b>{c.completedEventsCount || 0}</b><span>Drives</span></div>
-        <div><b>{c.totalHours || 0}</b><span>Hours</span></div>
+        <span className="adm-chip neutral">{isHostel(c) ? "Hosteller" : "Day scholar"}</span>
       </div>
 
       {c.aiRationale && (
-        <div className="adm-why">
-          <Sparkles size={13} className="adm-why-icon" />
-          <span className="adm-why-text">{c.aiRationale}</span>
-        </div>
+        <p className="adm-card-rationale">{c.aiRationale}</p>
       )}
 
       <footer className="adm-card-actions">
         <button type="button" className="adm-btn ghost" onClick={() => onOpen(c)}>
-          <Eye size={14} /> Profile
+          View profile
         </button>
         <button
           type="button"
           className={`adm-btn ${selected ? "success" : "dark"}`}
           onClick={() => onToggle(c.applicationId)}
         >
-          {selected ? <Check size={14} /> : <UserCheck size={14} />}
+          {selected ? <Check size={14} /> : null}
           {selected ? "Selected" : "Select"}
         </button>
       </footer>
