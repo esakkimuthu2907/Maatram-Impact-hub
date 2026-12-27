@@ -1,21 +1,6 @@
 // frontend/src/pages/student/ContributionsPage.jsx
-import React, { useState, useEffect } from "react";
-import {
-  Clock,
-  Award,
-  PlusCircle,
-  FileCheck,
-  ShieldCheck,
-  Download,
-  Coins,
-  Share2,
-  Star,
-  Camera,
-  Building2,
-  CheckCircle2,
-  Save,
-} from "lucide-react";
-
+import React, { useState, useEffect, useRef } from "react";
+import { Clock, Award, PlusCircle, FileCheck, ShieldCheck, Download, Coins, Share2, Star, Upload, X, Save, Building2, Camera, CheckCircle2 } from "lucide-react";
 import { useApp } from "../../context/AppContext";
 import { usersAPI } from "../../api/usersAPI";
 import { hoursAPI } from "../../api/hoursAPI";
@@ -25,12 +10,11 @@ import "./StudentDashboard.css";
 import "./OpportunityDetailPage.css";
 
 const BLACK = "#334155";
-
-// true when the value is a real, readable date
+const today = () => new Date().toISOString().split("T")[0];
+const emptyLog = () => ({ draftId: "", eventTitle: "", category: "School Visits", date: today(), timeline: "09:00 AM - 01:00 PM", submittedHours: 4, schoolName: "", schoolLocation: "", schoolContact: "", evidenceRemarks: "" });
 const isValidDate = (v) => Boolean(v) && !Number.isNaN(new Date(v).getTime());
 
-// The server can send the same points transaction more than once.
-// Keep one row per identical transaction, preferring the copy that has a valid date.
+// Keep one row per identical transaction, preferring the copy with a valid date
 const dedupePoints = (rows) => {
   const byKey = new Map();
   for (const t of Array.isArray(rows) ? rows : []) {
@@ -41,47 +25,226 @@ const dedupePoints = (rows) => {
   return [...byKey.values()];
 };
 
-export default function ContributionsPage() {
-  const {
-    user,
-    certificates = [],
-    hourLogs = [],
-    fetchCertificates,
-    fetchHourLogs,
-    submitHourLog,
-    openLinkedInShare,
-    openCertificate,
-    showToast,
-  } = useApp();
+const panel = { background: "#FFF", borderRadius: 16, border: "1px solid #CBD5E1", overflow: "hidden" };
+const head = { padding: "16px 20px", borderBottom: "1px solid #CBD5E1", display: "flex", justifyContent: "space-between", alignItems: "center" };
+const h3 = { margin: 0, fontSize: 16, fontWeight: 800, color: BLACK };
+const td = { padding: "13px 16px", fontWeight: 700 };
+const pill = (background, color) => ({ background, color, padding: "4px 10px", borderRadius: 12, fontSize: 12, fontWeight: 800, display: "inline-block" });
+const button = (background, color = "#FFF") => ({ background, color, border: "none", borderRadius: 8, padding: "7px 12px", fontSize: 12.5, fontWeight: 700, cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6 });
 
-  const [activeTab, setActiveTab] = useState("hours"); // 'hours' | 'certificates' | 'points'
+const Empty = ({ icon: Icon, title, text, children }) => (
+  <div style={{ padding: "48px 24px", textAlign: "center" }}>
+    <Icon size={38} color="#64748B" />
+    <h4 style={{ margin: "12px 0 6px", fontSize: 16, fontWeight: 800 }}>{title}</h4>
+    <p style={{ margin: "0 0 16px", fontSize: 14 }}>{text}</p>
+    {children}
+  </div>
+);
+
+const Table = ({ heads, children }) => (
+  <div style={{ overflowX: "auto" }}>
+    <table className="contrib-table" style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
+      <thead><tr>{heads.map((h) => <th key={h} style={{ padding: "12px 16px" }}>{h}</th>)}</tr></thead>
+      <tbody>{children}</tbody>
+    </table>
+  </div>
+);
+
+// ───── Log visit form ─────
+// Timeline is stored as text, e.g. "09:00 AM - 01:00 PM"
+const to24 = (t = "") => {
+  const m = t.match(/(\d+):(\d+)\s*(AM|PM)/i);
+  if (!m) return "";
+  const h = (Number(m[1]) % 12) + (m[3].toUpperCase() === "PM" ? 12 : 0);
+  return `${String(h).padStart(2, "0")}:${m[2]}`;
+};
+const to12 = (t) => {
+  if (!t) return "";
+  const [h, min] = t.split(":").map(Number);
+  return `${String(h % 12 || 12).padStart(2, "0")}:${String(min).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+};
+const minutes = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
+
+const PHOTO_KEYS = ["upload1", "upload2", "upload3", "upload4", "upload5"]; // max 5
+const GPS_SLOTS = [
+  ["start", "1. School Entrance", "(with GPS) *"],
+  ["mid", "2. Mid Guidance", "(Inside School) *"],
+  ["end", "3. End Time", "(Outside School) *"],
+];
+const MIN_PHOTOS = 2;
+
+// Each category asks its own details, saved in the existing three fields
+const DETAILS = {
+  "School Visits": ["School Details", "School Name", "Location / Address", "Contact Number"],
+  "Sangamam": ["Sangamam Details", "Sangamam Name", "Venue", "Coordinator Contact"],
+  "Admissions": ["Admission Drive Details", "Institution / Camp Name", "Area Covered", "Contact Number"],
+  "Outside Events": ["Event Details", "Organiser Name", "Venue", "Organiser Contact"],
+  "Karpom Karpipom": ["Session Details", "Centre Name", "Centre Location", "Centre Contact"],
+  "Special Projects": ["Project Details", "Project Name", "Project Location", "Mentor Contact"],
+};
+
+const Y = "#FACC15", INK = "#1F2937", LINE = "#E5E7EB";
+const label = { display: "block", fontSize: 13, fontWeight: 700, marginBottom: 5 };
+const input = { width: "100%", boxSizing: "border-box", padding: "11px 13px", borderRadius: 12, border: "1.5px solid #E5E7EB", background: "#FFF", color: INK, fontSize: 14 };
+const grid = { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12 };
+const btn = { border: `1px solid ${Y}`, borderRadius: 999, padding: "11px 22px", fontWeight: 700, cursor: "pointer", background: "#FFF", color: INK };
+
+function LogVisitModal({ newLog, setNewLog, photos, setPhotos, onSubmit, onClose, onSaveDraft, draftSaving, draftSavedAt, submitting, showToast, onCapture, onDelete }) {
+  const [title, nameLabel, placeLabel, contactLabel] = DETAILS[newLog.category] || DETAILS["School Visits"];
+  const used = PHOTO_KEYS.filter((k) => photos[k]?.imageData);
+
+
+  const [from = "", to = ""] = (newLog.timeline || "").split(" - ");
+  const setTime = (start, end) => setNewLog((p) => {
+    const a = to24(start), b = to24(end);
+    const hours = a && b ? Math.round((minutes(b) - minutes(a)) / 30) / 2 : 0;
+    return { ...p, timeline: `${start} - ${end}`, submittedHours: hours > 0 ? hours : p.submittedHours };
+  });
+  const set = (key, value) => setNewLog((p) => ({ ...p, [key]: value }));
+
+  const field = (text, key, props = {}) => (
+    <div>
+      <label style={label}>{text}</label>
+      <input style={input} value={newLog[key]} onChange={(e) => set(key, e.target.value)} {...props} />
+    </div>
+  );
+
+  const addFiles = (e) => {
+    const files = [...e.target.files].filter((f) => f.type.startsWith("image/"));
+    e.target.value = "";
+    const free = PHOTO_KEYS.filter((k) => !photos[k]?.imageData);
+    if (files.length > free.length) showToast("You can upload a maximum of 5 photos.", "error");
+    files.slice(0, free.length).forEach((file, i) => {
+      const reader = new FileReader();
+      reader.onload = () => setPhotos((p) => ({ ...p, [free[i]]: { imageData: reader.result, isNew: true } }));
+      reader.readAsDataURL(file);
+    });
+  };
+
+  return (
+    <div style={{ position: "fixed", inset: 0, background: "rgba(31,41,55,0.55)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 3000, padding: 14 }}>
+      <div style={{ background: "#FFF", color: INK, borderRadius: 24, boxShadow: "0 30px 60px rgba(0,0,0,0.3)", width: "100%", maxWidth: 720, maxHeight: "92vh", overflowY: "auto" }}>
+        <style>{`.lv input:focus,.lv select:focus,.lv textarea:focus{outline:none;border-color:#EAB308!important;box-shadow:0 0 0 4px rgba(250,204,21,.25)}`}</style>
+        <div style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "22px 28px", background: "linear-gradient(110deg, #FDE047, #FBBF24)" }}>
+          <div>
+            <h3 style={{ margin: 0, fontSize: 23, fontWeight: 800 }}>Submit Visit Details</h3>
+            <p style={{ margin: "4px 0 0", fontSize: 13.5, fontWeight: 600, color: "#422006" }}>Log your contribution and upload photos</p>
+          </div>
+          <button type="button" aria-label="Close" onClick={onClose} style={{ width: 36, height: 36, flexShrink: 0, borderRadius: 18, background: "#FFF", border: "none", cursor: "pointer" }}><X size={20} /></button>
+        </div>
+
+        <form className="lv" onSubmit={onSubmit} style={{ display: "flex", flexDirection: "column", gap: 18, padding: "22px 28px 0" }}>
+          <div style={grid}>
+            {field("Event Name *", "eventTitle", { required: true, placeholder: "e.g. Career Guidance Program" })}
+            <div>
+              <label style={label}>Category *</label>
+              <select style={input} value={newLog.category} onChange={(e) => setNewLog((p) => ({ ...p, category: e.target.value, schoolName: "", schoolLocation: "", schoolContact: "" }))}>
+                {Object.keys(DETAILS).map((c) => <option key={c}>{c}</option>)}
+              </select>
+            </div>
+          </div>
+
+          <div style={{ background: "#FEFCE8", border: "1px solid #FDE68A", borderLeft: `5px solid ${Y}`, borderRadius: 16, padding: 16 }}>
+            <div style={{ display: "flex", gap: 8, fontWeight: 800, fontSize: 14, marginBottom: 10 }}><Building2 size={16} /> {title}</div>
+            <div style={grid}>
+              {field(`${nameLabel} *`, "schoolName", { required: true })}
+              {field(placeLabel, "schoolLocation")}
+              {field(contactLabel, "schoolContact", { type: "tel" })}
+            </div>
+          </div>
+
+          <div style={{ ...grid, gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))" }}>
+            {field("Expected Hours *", "submittedHours", { type: "number", min: 0.5, max: 24, step: 0.5, required: true })}
+            {field("Date *", "date", { type: "date", required: true })}
+            <div>
+              <label style={label}>Start Time *</label>
+              <input type="time" required style={input} value={to24(from)} onChange={(e) => setTime(to12(e.target.value), to)} />
+            </div>
+            <div>
+              <label style={label}>End Time *</label>
+              <input type="time" required style={input} value={to24(to)} onChange={(e) => setTime(from, to12(e.target.value))} />
+            </div>
+          </div>
+
+          <div>
+            <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 6, marginBottom: 10 }}>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 14, fontWeight: 800 }}><Camera size={17} color="#CA8A04" /> Capture Photos (Camera + GPS Only)</span>
+              <span style={{ fontSize: 12, fontWeight: 600, color: "#64748B" }}>Entrance, Mid &amp; End photos required</span>
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 10 }}>
+              {GPS_SLOTS.map(([key, name, sub]) => {
+                const photo = photos[key];
+                const done = Boolean(photo?.imageData);
+                return (
+                  <div key={key} style={{ display: "flex", flexDirection: "column", textAlign: "center", gap: 10, padding: "16px 12px", borderRadius: 16, border: `2px ${done ? "solid #22C55E" : "dashed #FACC15"}`, background: done ? "#F0FDF4" : "#FFFDF0" }}>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: 12.5, fontWeight: 700 }}>{name}</div>
+                      <div style={{ fontSize: 11.5, fontWeight: 600, color: done ? "#15803D" : "#64748B" }}>
+                        {done ? `Captured (${Number(photo.lat).toFixed(3)}, ${Number(photo.lng).toFixed(3)})` : sub}
+                      </div>
+                    </div>
+                    <button type="button" onClick={() => onCapture(key, name)} style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "8px 18px", borderRadius: 999, border: "none", background: done ? "#DCFCE7" : Y, color: done ? "#166534" : INK, fontSize: 12.5, fontWeight: 700, cursor: "pointer" }}>
+                      {done ? <CheckCircle2 size={16} /> : <Camera size={16} />} {done ? "Retake" : "Capture"}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <label style={label}>Upload Photos *</label>
+            {used.length < 5 && (
+              <label style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, padding: 26, border: `2px dashed ${Y}`, borderRadius: 16, background: "#FEFCE8", cursor: "pointer", fontWeight: 700, fontSize: 14 }}>
+                <span style={{ width: 46, height: 46, borderRadius: 23, background: Y, display: "flex", alignItems: "center", justifyContent: "center" }}><Upload size={22} /></span> Choose photos
+                <span style={{ fontSize: 12, fontWeight: 500, color: "#6B7280" }}>Select several images at once</span>
+                <input type="file" accept="image/*" multiple onChange={addFiles} style={{ display: "none" }} />
+              </label>
+            )}
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 10 }}>
+              {used.map((k, i) => (
+                <div key={k} style={{ position: "relative" }}>
+                  <img src={photos[k].imageData} alt={`Upload ${i + 1}`} style={{ width: 96, height: 72, objectFit: "cover", borderRadius: 8, border: `1px solid ${LINE}` }} />
+                  {photos[k].isNew && (
+                    <button type="button" aria-label={`Remove photo ${i + 1}`} onClick={() => setPhotos((p) => ({ ...p, [k]: null }))} style={{ position: "absolute", top: -6, right: -6, width: 22, height: 22, padding: 0, borderRadius: 11, border: "none", background: Y, cursor: "pointer" }}><X size={13} /></button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label style={label}>Summary / Remarks</label>
+            <textarea rows={2} style={{ ...input, resize: "vertical" }} value={newLog.evidenceRemarks} onChange={(e) => set("evidenceRemarks", e.target.value)} />
+          </div>
+
+          <div style={{ position: "sticky", bottom: 0, background: "#FFF", margin: "0 -28px", padding: "14px 28px 18px", borderTop: "1px solid #FEF08A", display: "flex", flexWrap: "wrap", justifyContent: "flex-end", alignItems: "center", gap: 10 }}>
+            <span style={{ width: "100%", order: 1, fontSize: 12, color: "#4B5563" }}>{draftSavedAt}</span>
+            {newLog.draftId && (
+              <button type="button" style={{ ...btn, borderColor: "#FCA5A5", color: "#B91C1C" }} onClick={() => onDelete(newLog.draftId)}>Delete Draft</button>
+            )}
+            <button type="button" style={btn} disabled={draftSaving} onClick={onSaveDraft}><Save size={13} /> {draftSaving ? "Saving..." : "Save Draft"}</button>
+            <button type="button" style={{ ...btn, borderColor: LINE }} onClick={onClose}>Cancel</button>
+            <button type="submit" style={{ ...btn, background: Y }} disabled={submitting}>{submitting ? "Submitting..." : "Submit Visit"}</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+// ───── Contributions page ─────
+export default function ContributionsPage() {
+  const { user, certificates = [], hourLogs = [], fetchCertificates, fetchHourLogs, submitHourLog, openLinkedInShare, openCertificate, showToast } = useApp();
+
+  const [activeTab, setActiveTab] = useState("hours");
   const [showLogModal, setShowLogModal] = useState(false);
   const [pointsHistory, setPointsHistory] = useState([]);
   const [submittingHours, setSubmittingHours] = useState(false);
-  // Feedback unlock state
   const [selectedFeedbackCert, setSelectedFeedbackCert] = useState(null);
   const [unlockedCerts, setUnlockedCerts] = useState(new Set());
-
-  const [newLog, setNewLog] = useState({
-    draftId: "",
-    eventTitle: "",
-    category: "School Visits",
-    date: new Date().toISOString().split("T")[0],
-    timeline: "09:00 AM - 01:00 PM",
-    submittedHours: 4,
-    schoolName: "",
-    schoolLocation: "",
-    schoolContact: "",
-    evidenceRemarks: "",
-  });
-  const [capturedPhotos, setCapturedPhotos] = useState({
-    start: null,
-    mid: null,
-    end: null,
-    school_info: null,
-    activity: null,
-    other: null,
-  });
+  const [newLog, setNewLog] = useState(emptyLog);
+  const [capturedPhotos, setCapturedPhotos] = useState({});
   const [draftSaving, setDraftSaving] = useState(false);
   const [draftSavedAt, setDraftSavedAt] = useState("");
   const [captureStage, setCaptureStage] = useState(null);
@@ -89,55 +252,33 @@ export default function ContributionsPage() {
   useEffect(() => {
     fetchCertificates?.();
     fetchHourLogs?.();
-    const fetchPoints = async () => {
-      try {
-        const res = await usersAPI.getPointsHistory();
-        if (res && res.data) {
-          setPointsHistory(dedupePoints(res.data));
-        }
-      } catch (err) { }
-    };
-    fetchPoints();
+    usersAPI.getPointsHistory()
+      .then((res) => res?.data && setPointsHistory(dedupePoints(res.data)))
+      .catch(() => { });
   }, [fetchCertificates, fetchHourLogs]);
 
-  const totalPoints = user?.points ?? 0;
-  const verifiedHours = user?.totalHours ?? 0;
+  const sessionRef = useRef({ id: "", sent: new Set() }); // one per open form
+  const queueRef = useRef(Promise.resolve()); // saves run one at a time, so no duplicate drafts
 
   const resetLogForm = () => {
-    setNewLog({
-      draftId: "",
-      eventTitle: "",
-      category: "School Visits",
-      date: new Date().toISOString().split("T")[0],
-      timeline: "09:00 AM - 01:00 PM",
-      submittedHours: 4,
-      schoolName: "",
-      schoolLocation: "",
-      schoolContact: "",
-      evidenceRemarks: "",
-    });
-    setCapturedPhotos({
-      start: null,
-      mid: null,
-      end: null,
-      school_info: null,
-      activity: null,
-      other: null,
-    });
+    sessionRef.current = { id: "", sent: new Set() };
+    setNewLog(emptyLog());
+    setCapturedPhotos({});
     setDraftSavedAt("");
   };
 
-  const handleOpenNewVisit = () => {
+  const openNewVisit = () => {
     resetLogForm();
     setShowLogModal(true);
   };
 
   const handleResumeDraft = (log) => {
+    sessionRef.current = { id: log.id || log._id, sent: new Set() };
     setNewLog({
       draftId: log.id || log._id,
-      eventTitle: log.eventTitle || "",
+      eventTitle: log.eventTitle === "Untitled Visit" ? "" : log.eventTitle || "",
       category: log.eventCategory || "School Visits",
-      date: log.participationDate || new Date().toISOString().split("T")[0],
+      date: log.participationDate || today(),
       timeline: log.timeline || "09:00 AM - 01:00 PM",
       submittedHours: log.submittedHours || 4,
       schoolName: log.schoolName || "",
@@ -145,56 +286,86 @@ export default function ContributionsPage() {
       schoolContact: log.schoolContact || "",
       evidenceRemarks: log.evidenceRemarks || "",
     });
-    setCapturedPhotos({
-      start: log.startPhoto || null,
-      mid: log.midPhoto || null,
-      end: log.endPhoto || null,
-      school_info: log.schoolInfoPhoto || null,
-      activity: log.activityPhoto || null,
-      other: log.otherPhoto || null,
-    });
+    setCapturedPhotos(Object.fromEntries(["start", "mid", "end", ...PHOTO_KEYS].map((k) => [k, log[`${k}Photo`] || null])));
     setDraftSavedAt("Saved draft loaded");
     setShowLogModal(true);
   };
 
-  const ensureDraftSaved = async (silent = false) => {
-    if (!newLog.eventTitle?.trim()) {
-      if (!silent) showToast("Please fill Event Name & Category in the first row first.", "error");
-      return null;
-    }
+  const handleDeleteDraft = async (id) => {
+    if (!window.confirm("Delete this draft? This cannot be undone.")) return;
     try {
-      setDraftSaving(true);
-      const res = await hoursAPI.saveDraft(newLog);
-      const saved = res?.data || res;
-      const savedId = saved?.id || saved?._id;
-      if (savedId) {
-        setNewLog((p) => ({ ...p, draftId: savedId }));
-        setDraftSavedAt(`Draft saved at ${new Date().toLocaleTimeString()}`);
-        fetchHourLogs?.();
+      await queueRef.current;
+      await hoursAPI.deleteDraft(id);
+      if (newLog.draftId === id) {
+        setShowLogModal(false);
+        resetLogForm();
       }
-      return savedId;
+      await fetchHourLogs?.();
+      showToast("Draft deleted");
     } catch (err) {
-      if (!silent) showToast(err.message || "Could not save draft", "error");
-      return null;
-    } finally {
-      setDraftSaving(false);
+      showToast(err.message || "Could not delete draft", "error");
     }
   };
 
+  const hasInput = () => [newLog.eventTitle, newLog.schoolName, newLog.schoolLocation, newLog.schoolContact, newLog.evidenceRemarks].some((v) => v.trim()) || PHOTO_KEYS.some((k) => capturedPhotos[k]?.isNew);
+
+  const saveDraft = (withPhotos = false, silent = false) => {
+    const session = sessionRef.current;
+    const data = newLog;
+    const photos = capturedPhotos;
+    const task = queueRef.current.then(async () => {
+      try {
+        setDraftSaving(true);
+        const res = await hoursAPI.saveDraft({ ...data, draftId: session.id, eventTitle: data.eventTitle.trim() || "Untitled Visit" });
+        const saved = res?.data || res;
+        const id = saved?.id || saved?._id;
+        if (!id) throw new Error("Could not save draft");
+        session.id = id;
+        for (const k of withPhotos ? PHOTO_KEYS : []) {
+          const photo = photos[k];
+          if (!photo?.isNew || session.sent.has(photo.imageData)) continue;
+          await hoursAPI.capturePhoto(id, { stage: k, imageData: photo.imageData });
+          session.sent.add(photo.imageData);
+          if (sessionRef.current === session) setCapturedPhotos((p) => ({ ...p, [k]: { ...photo, isNew: false } }));
+        }
+        if (sessionRef.current === session) {
+          setNewLog((p) => ({ ...p, draftId: id }));
+          setDraftSavedAt(`Draft saved at ${new Date().toLocaleTimeString()}`);
+        }
+        fetchHourLogs?.();
+        return id;
+      } catch (err) {
+        setDraftSavedAt("Draft not saved");
+        if (!silent) showToast(err.message || "Could not save draft", "error");
+        return null;
+      } finally {
+        setDraftSaving(false);
+      }
+    });
+    queueRef.current = task;
+    return task;
+  };
+  const ensureDraftSaved = () => saveDraft();
+
+  // Auto-save typed details shortly after the student stops typing
+  const { draftId, ...details } = newLog;
+  const detailsKey = JSON.stringify(details);
+  useEffect(() => {
+    if (!showLogModal || submittingHours || !(sessionRef.current.id || hasInput())) return;
+    const timer = setTimeout(() => saveDraft(false, true), 1200);
+    return () => clearTimeout(timer);
+  }, [detailsKey, showLogModal, submittingHours]);
+
+  // Closing the form keeps everything, photos included
+  const handleCloseForm = () => {
+    setShowLogModal(false);
+    if (sessionRef.current.id || hasInput()) saveDraft(true);
+  };
+
   const handleOpenCameraSlot = async (key, label) => {
-    if (key === "mid" && !capturedPhotos.start?.imageData) {
-      showToast("Please capture 1. School Entrance (with GPS) photo first.", "error");
-      return;
-    }
-    if (key === "end" && (!capturedPhotos.start?.imageData || !capturedPhotos.mid?.imageData)) {
-      showToast("Please capture School Entrance and Mid Guidance photos before End Time.", "error");
-      return;
-    }
-    let id = newLog.draftId;
-    if (!id) {
-      id = await ensureDraftSaved(false);
-      if (!id) return;
-    }
+    if (key === "mid" && !capturedPhotos.start?.imageData) return showToast("Please capture School Entrance first.", "error");
+    if (key === "end" && !(capturedPhotos.start?.imageData && capturedPhotos.mid?.imageData)) return showToast("Please capture Entrance and Mid Guidance first.", "error");
+    if (!newLog.draftId && !(await ensureDraftSaved())) return;
     setCaptureStage({ key, label });
   };
 
@@ -202,24 +373,11 @@ export default function ContributionsPage() {
     if (!captureStage) return;
     const { key, label } = captureStage;
     try {
-      let id = newLog.draftId;
-      if (!id) {
-        id = await ensureDraftSaved(false);
-        if (!id) return;
-      }
-      const res = await hoursAPI.capturePhoto(id, {
-        stage: key,
-        ...gpsPayload,
-      });
+      const id = newLog.draftId || (await ensureDraftSaved());
+      if (!id) return;
+      const res = await hoursAPI.capturePhoto(id, { stage: key, ...gpsPayload });
       const updated = res?.data || res;
-      setCapturedPhotos({
-        start: updated?.startPhoto || (key === "start" ? gpsPayload : capturedPhotos.start),
-        mid: updated?.midPhoto || (key === "mid" ? gpsPayload : capturedPhotos.mid),
-        end: updated?.endPhoto || (key === "end" ? gpsPayload : capturedPhotos.end),
-        school_info: updated?.schoolInfoPhoto || (key === "school_info" ? gpsPayload : capturedPhotos.school_info),
-        activity: updated?.activityPhoto || (key === "activity" ? gpsPayload : capturedPhotos.activity),
-        other: updated?.otherPhoto || (key === "other" ? gpsPayload : capturedPhotos.other),
-      });
+      setCapturedPhotos((prev) => ({ ...prev, [key]: updated?.[`${key}Photo`] || gpsPayload }));
       setCaptureStage(null);
       fetchHourLogs?.();
       showToast(`${label} GPS photo captured & saved!`);
@@ -230,25 +388,20 @@ export default function ContributionsPage() {
 
   const handleLogSubmit = async (e) => {
     e.preventDefault();
-    if (!newLog.eventTitle.trim()) {
-      showToast("Please enter an Event Name", "error");
-      return;
-    }
-    if (!newLog.schoolName.trim()) {
-      showToast("Please enter School Name", "error");
-      return;
-    }
-    if (!capturedPhotos.start?.imageData || !capturedPhotos.mid?.imageData || !capturedPhotos.end?.imageData) {
-      showToast("Please capture all 3 required GPS photos: School Entrance, Mid Guidance, and End Time.", "error");
-      return;
-    }
+    if (!newLog.eventTitle.trim() || !newLog.schoolName.trim()) return showToast("Please fill all required details.", "error");
+    if (["start", "mid", "end"].some((k) => !capturedPhotos[k]?.imageData)) return showToast("Please capture Entrance, Mid and End GPS photos.", "error");
+    if (PHOTO_KEYS.filter((k) => capturedPhotos[k]?.imageData).length < MIN_PHOTOS) return showToast("Please upload at least 2 photos.", "error");
+    const [start, end] = newLog.timeline.split(" - ").map(to24);
+    if (!start || !end || end <= start) return showToast("End Time must be after Start Time.", "error");
     try {
       setSubmittingHours(true);
-      await submitHourLog(newLog);
+      const id = await saveDraft(true);
+      if (!id) return;
+      await submitHourLog({ ...newLog, draftId: id });
       setShowLogModal(false);
       resetLogForm();
       fetchHourLogs?.();
-      showToast("School visit & GPS photos submitted for admin verification!");
+      showToast("Visit submitted for admin verification!");
     } catch (err) {
       showToast(err.message || "Could not submit hours", "error");
     } finally {
@@ -256,823 +409,165 @@ export default function ContributionsPage() {
     }
   };
 
-  const labelStyle = { display: "block", fontSize: 13, fontWeight: 700, color: BLACK, marginBottom: 5 };
-  const inputStyle = { width: "100%", padding: "9px 12px", borderRadius: 8, border: "1px solid #94A3B8", fontSize: 14, color: BLACK, background: "#FFFFFF" };
+  const stats = [
+    [Clock, "blue", "Total Verified Hours", user?.totalHours ?? 0, "hrs", "✓ Official Audited Record", "#E0F2FE", "#075985"],
+    [Award, "yellow", "Impact Points Earned", user?.points ?? 0, "pts", `Tier: ${user?.tier || "Bronze"}`, "#FEF9C3", "#854D0E"],
+    [ShieldCheck, "green", "Official Certificates", certificates.length, "issued", "Verified Credentials", "#DCFCE7", "#166534"],
+    [FileCheck, "purple", "Completed Drives", user?.completedEventsCount || 0, "drives", "Community Service", "#EEF2FF", "#3730A3"],
+  ];
+  const tabs = [
+    ["hours", "Hours Audit Log", Clock],
+    ["certificates", `Certificates (${certificates.length})`, ShieldCheck],
+    ["points", `Points History (${pointsHistory.length})`, Coins],
+  ];
 
   return (
-    <div
-      className="dashboard-container contrib-page"
-      style={{
-        width: "100%",
-        maxWidth: "100%",
-        margin: 0,
-        padding: "16px 24px 40px",
-        background: "#FFFFFF",
-        minHeight: "100%",
-        color: BLACK,
-      }}
-    >
+    <div className="dashboard-container contrib-page" style={{ padding: "16px 24px 40px", background: "#FFF", minHeight: "100%", color: BLACK }}>
       <style>{`
-        /* Use the full left-to-right width of the page */
         .contrib-page { max-width: 100% !important; width: 100% !important; margin: 0 !important; }
-
-        /* Dark, clearly visible text */
-        .contrib-page .stat-label,
-        .contrib-page .stat-value,
-        .contrib-page .stat-subtext { color: #334155 !important; }
-        .contrib-page .stat-label { font-weight: 800 !important; }
-        .contrib-page .stat-value { font-weight: 800 !important; }
-        .contrib-page .stat-subtext { font-weight: 700 !important; }
+        .contrib-page .stat-label, .contrib-page .stat-value, .contrib-page .stat-subtext { color: #334155 !important; font-weight: 800 !important; }
         .contrib-page .stat-period-tag { font-weight: 700 !important; display: inline-block !important; width: fit-content !important; align-self: flex-start !important; padding: 2px 6px !important; }
-
-        .contrib-table thead tr,
-        .contrib-table thead th {
-          background: #000000 !important;
-          color: #FFFFFF !important;
-        }
-        .contrib-table th,
-        .contrib-table td {
-          text-align: center !important;
-          color: #334155;
-        }
-        .contrib-table thead th { color: #FFFFFF !important; }
+        .contrib-table th { background: #000 !important; color: #FFF !important; text-align: center !important; }
+        .contrib-table td { text-align: center !important; color: #334155; border-bottom: 1px solid #CBD5E1; }
       `}</style>
 
-      {/* ─── BANNER ──────────────────────────────────────────────────────── */}
-      <div
-        style={{
-          background: "linear-gradient(105deg, #FFD42A 0%, #FDC830 55%, #F9B62E 100%)",
-          borderRadius: 20,
-          padding: "20px 24px",
-          color: "#333333",
-          boxShadow: "0 8px 24px rgba(249, 182, 46, 0.25)",
-          marginBottom: 20,
-          display: "flex",
-          flexWrap: "wrap",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 16,
-        }}
-      >
-        <div style={{ flex: "1 1 320px", minWidth: 260 }}>
-          <div style={{ marginBottom: 6 }}>
-            <h1 style={{ fontSize: "clamp(20px, 2.4vw, 26px)", fontWeight: 800, margin: 0, letterSpacing: "-0.02em", color: "#333333" }}>
-              My Contributions & Achievements
-            </h1>
-          </div>
-          <p style={{ margin: 0, fontSize: 14, fontWeight: 500, color: "#333333", lineHeight: 1.4 }}>
-            Official record of verified field hours, community certificates, and impact points.
-          </p>
-        </div>
-
+      <div style={{ background: "linear-gradient(105deg, #FFD42A, #FDC830 55%, #F9B62E)", borderRadius: 20, padding: "20px 24px", marginBottom: 20, display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
         <div>
-          <button
-            onClick={handleOpenNewVisit}
-            style={{
-              background: "#3A3A3A",
-              color: "#FFFFFF",
-              border: "none",
-              borderRadius: 12,
-              padding: "10px 26px",
-              fontSize: 14,
-              fontWeight: 700,
-              cursor: "pointer",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 8,
-              boxShadow: "0 4px 12px rgba(0, 0, 0, 0.1)",
-              transition: "transform 0.15s ease",
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.transform = "translateY(-1px)")}
-            onMouseLeave={(e) => (e.currentTarget.style.transform = "translateY(0)")}
-          >
-            <PlusCircle size={16} color="#FFFFFF" /> Log Service Hours
-          </button>
+          <h1 style={{ fontSize: "clamp(20px, 2.4vw, 26px)", fontWeight: 800, margin: "0 0 6px", color: "#333" }}>My Contributions & Achievements</h1>
+          <p style={{ margin: 0, fontSize: 14, color: "#333" }}>Official record of verified field hours, community certificates, and impact points.</p>
         </div>
+        <button onClick={openNewVisit} style={{ ...button("#3A3A3A"), borderRadius: 12, padding: "10px 26px", fontSize: 14 }}>
+          <PlusCircle size={16} /> Log Service Hours
+        </button>
       </div>
 
-      {/* ─── SUMMARY STATS ROW ───────────────────────────────────────────── */}
       <div className="stats-grid" style={{ marginBottom: 20 }}>
-        <div className="stat-card" style={{ border: "1px solid #CBD5E1" }}>
-          <div className="stat-icon-wrap blue">
-            <Clock size={22} />
-          </div>
-          <div className="stat-content">
-            <span className="stat-label">Total Verified Hours</span>
-            <div className="stat-value-row">
-              <span className="stat-value">{verifiedHours}</span>
-              <span className="stat-subtext">hrs</span>
+        {stats.map(([Icon, tone, label, value, unit, tag, bg, fg]) => (
+          <div key={label} className="stat-card" style={{ border: "1px solid #CBD5E1" }}>
+            <div className={`stat-icon-wrap ${tone}`}><Icon size={22} /></div>
+            <div className="stat-content">
+              <span className="stat-label">{label}</span>
+              <div className="stat-value-row"><span className="stat-value">{value}</span> <span className="stat-subtext">{unit}</span></div>
+              <span className="stat-period-tag" style={{ color: fg, background: bg }}>{tag}</span>
             </div>
-            <span className="stat-period-tag" style={{ color: "#075985", background: "#E0F2FE" }}>
-              ✓ Official Audited Record
-            </span>
           </div>
-        </div>
-
-        <div className="stat-card" style={{ border: "1px solid #CBD5E1" }}>
-          <div className="stat-icon-wrap yellow">
-            <Award size={22} />
-          </div>
-          <div className="stat-content">
-            <span className="stat-label">Impact Points Earned</span>
-            <div className="stat-value-row">
-              <span className="stat-value">{totalPoints}</span>
-              <span className="stat-subtext">pts</span>
-            </div>
-            <span className="stat-period-tag" style={{ color: "#854D0E", background: "#FEF9C3" }}>
-              Tier: {user?.tier || "Bronze"}
-            </span>
-          </div>
-        </div>
-
-        <div className="stat-card" style={{ border: "1px solid #CBD5E1" }}>
-          <div className="stat-icon-wrap green">
-            <ShieldCheck size={22} />
-          </div>
-          <div className="stat-content">
-            <span className="stat-label">Official Certificates</span>
-            <div className="stat-value-row">
-              <span className="stat-value">{certificates.length}</span>
-              <span className="stat-subtext">issued</span>
-            </div>
-            <span className="stat-period-tag" style={{ color: "#166534", background: "#DCFCE7" }}>
-              Verified Credentials
-            </span>
-          </div>
-        </div>
-
-        <div className="stat-card" style={{ border: "1px solid #CBD5E1" }}>
-          <div className="stat-icon-wrap purple">
-            <FileCheck size={22} />
-          </div>
-          <div className="stat-content">
-            <span className="stat-label">Completed Drives</span>
-            <div className="stat-value-row">
-              <span className="stat-value">{user?.completedEventsCount || 0}</span>
-              <span className="stat-subtext">drives</span>
-            </div>
-            <span className="stat-period-tag" style={{ color: "#3730A3", background: "#EEF2FF" }}>
-              Community Service
-            </span>
-          </div>
-        </div>
+        ))}
       </div>
 
-      {/* ─── TAB NAVIGATION (Recognition Badges removed) ─────────────────── */}
-      <div
-        style={{
-          display: "flex",
-          gap: 8,
-          borderBottom: "2px solid #CBD5E1",
-          marginBottom: 20,
-          flexWrap: "wrap",
-          overflow: "visible",
-        }}
-      >
-        {[
-          { key: "hours", label: "Hours Audit Log", icon: Clock },
-          { key: "certificates", label: `Certificates (${certificates.length})`, icon: ShieldCheck },
-          { key: "points", label: `Points History (${pointsHistory.length})`, icon: Coins },
-        ].map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.key;
-          return (
-            <button
-              key={tab.key}
-              onClick={() => setActiveTab(tab.key)}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 8,
-                padding: "10px 16px",
-                border: "none",
-                background: "transparent",
-                color: BLACK,
-                fontWeight: isActive ? 800 : 700,
-                fontSize: 14.5,
-                cursor: "pointer",
-                borderBottom: isActive ? "3px solid #334155" : "3px solid transparent",
-                marginBottom: -2,
-                transition: "all 0.15s ease",
-                whiteSpace: "nowrap",
-              }}
-            >
-              <Icon size={16} color={BLACK} />
-              {tab.label}
-            </button>
-          );
-        })}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, borderBottom: "2px solid #CBD5E1", marginBottom: 20 }}>
+        {tabs.map(([key, label, Icon]) => (
+          <button key={key} onClick={() => setActiveTab(key)} style={{ ...button("transparent", BLACK), borderRadius: 0, padding: "10px 16px", fontSize: 14.5, borderBottom: `3px solid ${activeTab === key ? BLACK : "transparent"}`, marginBottom: -2 }}>
+            <Icon size={16} /> {label}
+          </button>
+        ))}
       </div>
 
-      {/* ─── TAB 1: HOURS LOG ────────────────────────────────────────────── */}
       {activeTab === "hours" && (
-        <div style={{ background: "#FFFFFF", borderRadius: 16, border: "1px solid #CBD5E1", overflow: "hidden" }}>
-          <div style={{ padding: "16px 20px", borderBottom: "1px solid #CBD5E1", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: BLACK }}>
-              Volunteering Hours Submissions & Audits
-            </h3>
-            <span style={{ fontSize: 14, color: BLACK, fontWeight: 800 }}>{hourLogs.length} Records</span>
-          </div>
-
+        <div style={panel}>
+          <div style={head}><h3 style={h3}>Volunteering Hours Submissions & Audits</h3><strong>{hourLogs.length} Records</strong></div>
           {hourLogs.length === 0 ? (
-            <div style={{ padding: "48px 24px", textAlign: "center", color: BLACK }}>
-              <Clock size={36} color="#64748B" style={{ marginBottom: 12 }} />
-              <h4 style={{ margin: "0 0 6px", color: BLACK, fontSize: 16, fontWeight: 800 }}>No hours logged yet</h4>
-              <p style={{ margin: "0 0 16px", fontSize: 14, fontWeight: 500, color: BLACK }}>
-                Participate in an event or log your community field hours for administrative audit.
-              </p>
-              <button
-                onClick={() => setShowLogModal(true)}
-                style={{
-                  background: "linear-gradient(90deg, #FFE360 0%, #FFC504 100%)",
-                  color: "#3B2410",
-                  border: "none",
-                  borderRadius: 10,
-                  padding: "8px 18px",
-                  fontSize: 13,
-                  fontWeight: 700,
-                  cursor: "pointer",
-                }}
-              >
-                Log First Hours
-              </button>
-            </div>
+            <Empty icon={Clock} title="No hours logged yet" text="Participate in an event or log your community field hours for administrative audit.">
+              <button onClick={openNewVisit} style={button("#FFC504", "#3B2410")}>Log First Hours</button>
+            </Empty>
           ) : (
-            <div style={{ overflowX: "auto" }}>
-              <table className="contrib-table" style={{ width: "100%", borderCollapse: "collapse", fontSize: 14, textAlign: "left" }}>
-                <thead>
-                  <tr style={{ background: "#000000", borderBottom: "1px solid #000000", color: "#FFFFFF", fontWeight: 700 }}>
-                    <th style={{ padding: "12px 16px" }}>Event / Activity</th>
-                    <th style={{ padding: "12px 16px" }}>Category</th>
-                    <th style={{ padding: "12px 16px" }}>Date</th>
-                    <th style={{ padding: "12px 16px" }}>Submitted</th>
-                    <th style={{ padding: "12px 16px" }}>Verified</th>
-                    <th style={{ padding: "12px 16px" }}>Status</th>
-                    <th style={{ padding: "12px 16px", textAlign: "right" }}>Action</th>
+            <Table heads={["Event / Activity", "Category", "Date", "Submitted", "Verified", "Status", "Action"]}>
+              {hourLogs.map((log) => {
+                const status = log.verificationStatus || "Pending";
+                const isDraft = status === "Draft" || status === "In Progress";
+                const colors = status === "Verified" ? ["#DCFCE7", "#166534"] : status === "Rejected" ? ["#FEE2E2", "#991B1B"] : isDraft ? ["#DBEAFE", "#1E40AF"] : ["#FEF3C7", "#92400E"];
+                return (
+                  <tr key={log.id || log._id}>
+                    <td style={td}>{log.eventTitle}{log.schoolName && <div style={{ fontSize: 12, color: "#64748B" }}>{log.schoolName}</div>}</td>
+                    <td style={td}>{log.eventCategory}</td>
+                    <td style={td}>{log.participationDate}</td>
+                    <td style={td}>{log.submittedHours ? `${log.submittedHours} hrs` : "Tracking"}</td>
+                    <td style={td}>{log.verifiedHours || 0} hrs</td>
+                    <td style={td}><span style={pill(...colors)}>{status}</span></td>
+                    <td style={td}>
+                      {isDraft ? (
+                        <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
+                          <button type="button" onClick={() => handleResumeDraft(log)} style={button("#2563EB")}>Resume Visit</button>
+                          <button type="button" onClick={() => handleDeleteDraft(log.id || log._id)} style={{ ...button("#FFF", "#B91C1C"), border: "1px solid #FCA5A5" }}>Delete</button>
+                        </div>
+                      ) : log.pointsAwarded ? `+${log.pointsAwarded} pts` : "—"}
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {hourLogs.map((log) => {
-                    const isVer = log.verificationStatus === "Verified";
-                    const isRej = log.verificationStatus === "Rejected";
-                    const isDraft = log.verificationStatus === "Draft" || log.verificationStatus === "In Progress";
-                    const badgeBg = isVer ? "#DCFCE7" : isRej ? "#FEE2E2" : isDraft ? "#DBEAFE" : "#FEF3C7";
-                    const badgeCol = isVer ? "#166534" : isRej ? "#991B1B" : isDraft ? "#1E40AF" : "#92400E";
-
-                    return (
-                      <tr key={log.id || log._id} style={{ borderBottom: "1px solid #CBD5E1" }}>
-                        <td style={{ padding: "14px 16px", fontWeight: 700, color: BLACK }}>
-                          {log.eventTitle}
-                          {log.schoolName && <div style={{ fontSize: 12, color: "#64748B", fontWeight: 500 }}>{log.schoolName}</div>}
-                        </td>
-                        <td style={{ padding: "14px 16px", color: BLACK, fontWeight: 600 }}>{log.eventCategory}</td>
-                        <td style={{ padding: "14px 16px", color: BLACK, fontWeight: 600 }}>{log.participationDate}</td>
-                        <td style={{ padding: "14px 16px", color: BLACK, fontWeight: 700 }}>{log.submittedHours ? `${log.submittedHours} hrs` : "Tracking"}</td>
-                        <td style={{ padding: "14px 16px", fontWeight: 800, color: BLACK }}>{log.verifiedHours || 0} hrs</td>
-                        <td style={{ padding: "14px 16px" }}>
-                          <span
-                            style={{
-                              background: badgeBg,
-                              color: badgeCol,
-                              padding: "4px 10px",
-                              borderRadius: 12,
-                              fontSize: 12.5,
-                              fontWeight: 800,
-                              display: "inline-block",
-                            }}
-                          >
-                            {log.verificationStatus || "Pending"}
-                          </span>
-                        </td>
-                        <td style={{ padding: "14px 16px", textAlign: "right" }}>
-                          {isDraft ? (
-                            <button
-                              type="button"
-                              onClick={() => handleResumeDraft(log)}
-                              style={{
-                                background: "#2563EB",
-                                color: "#FFFFFF",
-                                border: "none",
-                                borderRadius: 8,
-                                padding: "6px 12px",
-                                fontSize: 12,
-                                fontWeight: 700,
-                                cursor: "pointer",
-                              }}
-                            >
-                              Resume Visit
-                            </button>
-                          ) : (
-                            <span style={{ fontSize: 12, color: "#64748B", fontWeight: 600 }}>
-                              {log.pointsAwarded ? `+${log.pointsAwarded} pts` : "—"}
-                            </span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                );
+              })}
+            </Table>
           )}
         </div>
       )}
 
-      {/* ─── TAB 2: CERTIFICATES ─────────────────────────────────────────── */}
       {activeTab === "certificates" && (
-        <div style={{ background: "#FFFFFF", borderRadius: 16, border: "1px solid #CBD5E1", padding: "20px" }}>
-          <div style={{ marginBottom: 16 }}>
-            <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: BLACK }}>
-              Official Volunteering Certificates
-            </h3>
-          </div>
-
+        <div style={{ ...panel, padding: 20 }}>
+          <h3 style={{ ...h3, marginBottom: 16 }}>Official Volunteering Certificates</h3>
           {certificates.length === 0 ? (
-            <div style={{ padding: "48px 24px", textAlign: "center", color: BLACK }}>
-              <ShieldCheck size={40} color="#64748B" style={{ marginBottom: 12 }} />
-              <h4 style={{ margin: "0 0 6px", color: BLACK, fontSize: 16, fontWeight: 800 }}>
-                No certificates issued yet
-              </h4>
-              <p style={{ margin: 0, fontSize: 14, fontWeight: 500, color: BLACK }}>
-                Complete a volunteering drive to automatically receive your signed official certificate!
-              </p>
-            </div>
+            <Empty icon={ShieldCheck} title="No certificates issued yet" text="Complete a volunteering drive to automatically receive your signed official certificate!" />
           ) : (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 16 }}>
-              {certificates.map((cert) => (
-                <div
-                  key={cert.certificateId || cert.id}
-                  style={{
-                    background: "#FFFFFF",
-                    border: "1.5px solid #CBD5E1",
-                    borderRadius: 14,
-                    padding: "16px 18px",
-                    display: "flex",
-                    flexDirection: "column",
-                    justifyContent: "space-between",
-                  }}
-                >
-                  <div>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 8 }}>
-                      <span
-                        style={{
-                          background: "#EEF2FF",
-                          color: "#3730A3",
-                          padding: "3px 8px",
-                          borderRadius: 8,
-                          fontSize: 11.5,
-                          fontWeight: 800,
-                        }}
-                      >
-                        {cert.certificateId}
-                      </span>
-                      <span style={{ fontSize: 12.5, fontWeight: 600, color: BLACK }}>{cert.issueDate}</span>
-                    </div>
-
-                    <h4 style={{ margin: "0 0 6px", fontSize: 15, fontWeight: 800, color: BLACK }}>
-                      {cert.eventTitle}
-                    </h4>
-                    <p style={{ margin: "0 0 12px", fontSize: 13, fontWeight: 500, color: BLACK }}>
-                      Verified Hours: <strong>{cert.verifiedHours} hrs</strong> &bull; Points: <strong>+{cert.pointsAwarded || 50} pts</strong>
-                    </p>
-                  </div>
-
-                  <div style={{ display: "flex", gap: 8, paddingTop: 12, borderTop: "1px solid #CBD5E1" }}>
-                    {(!cert.unlocked && !cert.feedbackSubmitted && !unlockedCerts.has(cert.certificateId || cert.eventId)) ? (
-                      /* Locked — feedback required */
-                      <button
-                        onClick={() => setSelectedFeedbackCert(cert)}
-                        style={{
-                          flex: 1,
-                          background: "#FACC15",
-                          color: "#000000",
-                          border: "none",
-                          borderRadius: 8,
-                          padding: "9px 12px",
-                          fontSize: 12.5,
-                          fontWeight: 900,
-                          cursor: "pointer",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          gap: 6,
-                          boxShadow: "0 3px 8px rgba(234,179,8,0.3)",
-                        }}
-                      >
-                        <Star size={13} fill="#000" color="#000" /> Submit Feedback to Unlock
-                      </button>
-                    ) : (
-                      /* Unlocked */
-                      <>
-                        <button
-                          onClick={() => openCertificate?.(cert)}
-                          style={{
-                            flex: 1,
-                            background: "#1D4ED8",
-                            color: "#FFFFFF",
-                            border: "none",
-                            borderRadius: 8,
-                            padding: "7px 12px",
-                            fontSize: 12.5,
-                            fontWeight: 700,
-                            cursor: "pointer",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            gap: 6,
-                          }}
-                        >
-                          <Download size={13} /> View / Save
-                        </button>
-                        <button
-                          onClick={() => openLinkedInShare?.(cert)}
-                          style={{
-                            background: "#0A66C2",
-                            color: "#FFFFFF",
-                            border: "none",
-                            borderRadius: 8,
-                            padding: "7px 12px",
-                            fontSize: 12.5,
-                            fontWeight: 700,
-                            cursor: "pointer",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            gap: 6,
-                          }}
-                        >
-                          <Share2 size={13} /> LinkedIn
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* ─── TAB 3: POINTS HISTORY ──────────────────────────────────────── */}
-      {activeTab === "points" && (
-        <div style={{ background: "#FFFFFF", borderRadius: 16, border: "1px solid #CBD5E1", overflow: "hidden" }}>
-          <div style={{ padding: "16px 20px", borderBottom: "1px solid #CBD5E1", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: BLACK }}>
-              Points Ledger & Audit History
-            </h3>
-            <span style={{ fontSize: 14, color: BLACK, fontWeight: 800 }}>Total Balance: {totalPoints} pts</span>
-          </div>
-
-          {pointsHistory.length === 0 ? (
-            <div style={{ padding: "48px 24px", textAlign: "center", color: BLACK }}>
-              <Coins size={36} color="#64748B" style={{ marginBottom: 12 }} />
-              <h4 style={{ margin: "0 0 6px", color: BLACK, fontSize: 16, fontWeight: 800 }}>No transactions yet</h4>
-              <p style={{ margin: 0, fontSize: 14, fontWeight: 500, color: BLACK }}>
-                Points earned from volunteer drives and activities will be listed here chronologically.
-              </p>
-            </div>
-          ) : (
-            <div style={{ overflowX: "auto" }}>
-              <table className="contrib-table" style={{ width: "100%", borderCollapse: "collapse", fontSize: 14, textAlign: "left" }}>
-                <thead>
-                  <tr style={{ background: "#000000", borderBottom: "1px solid #000000", color: "#FFFFFF", fontWeight: 700 }}>
-                    <th style={{ padding: "12px 16px" }}>Type</th>
-                    <th style={{ padding: "12px 16px" }}>Points</th>
-                    <th style={{ padding: "12px 16px" }}>Activity / Reason</th>
-                    <th style={{ padding: "12px 16px" }}>Admin Remarks</th>
-                    <th style={{ padding: "12px 16px" }}>Date</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {pointsHistory.map((tx, i) => {
-                    const isCredit = tx.type === "CREDIT";
-                    return (
-                      <tr key={tx.id || tx._id || i} style={{ borderBottom: "1px solid #CBD5E1" }}>
-                        <td style={{ padding: "12px 16px" }}>
-                          <span
-                            style={{
-                              background: isCredit ? "#DCFCE7" : "#FEE2E2",
-                              color: isCredit ? "#166534" : "#991B1B",
-                              padding: "3px 8px",
-                              borderRadius: 8,
-                              fontSize: 12,
-                              fontWeight: 800,
-                            }}
-                          >
-                            {tx.type}
-                          </span>
-                        </td>
-                        <td style={{ padding: "12px 16px", fontWeight: 800, color: isCredit ? "#166534" : "#991B1B", fontSize: 14.5 }}>
-                          {isCredit ? `+${tx.points}` : `-${tx.points}`} pts
-                        </td>
-                        <td style={{ padding: "12px 16px", color: BLACK, fontWeight: 700 }}>{tx.reason}</td>
-                        <td style={{ padding: "12px 16px", color: BLACK, fontSize: 14, fontWeight: 600 }}>{tx.adminRemarks || "Verified"}</td>
-                        <td style={{ padding: "12px 16px", color: BLACK, fontSize: 14, fontWeight: 700 }}>
-                          {isValidDate(tx.createdAt) ? new Date(tx.createdAt).toLocaleDateString() : "—"}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* ─── SUBMIT SCHOOL VISIT DETAILS MODAL (CAMERA + GPS ONLY) ────── */}
-      {showLogModal && (
-        <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "rgba(15, 23, 42, 0.65)",
-            backdropFilter: "blur(4px)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 3000,
-            padding: 14,
-          }}
-        >
-          <div
-            style={{
-              background: "#FFFFFF",
-              borderRadius: 20,
-              maxWidth: 780,
-              width: "100%",
-              maxHeight: "92vh",
-              overflowY: "auto",
-              padding: "22px 26px",
-              boxShadow: "0 24px 50px rgba(15, 23, 42, 0.28)",
-              color: "#0F172A",
-            }}
-          >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 18 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                <div style={{ width: 44, height: 44, borderRadius: 12, background: "#DBEAFE", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  <Building2 size={22} color="#1D4ED8" />
-                </div>
-                <div>
-                  <h3 style={{ margin: 0, fontSize: 19, fontWeight: 800, color: "#0F172A" }}>Submit School Visit Details</h3>
-                  <p style={{ margin: "2px 0 0", fontSize: 13, color: "#475569", fontWeight: 500 }}>
-                    Log your school visit and capture live GPS camera photos to track your contribution
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowLogModal(false)}
-                style={{ background: "none", border: "none", fontSize: 20, color: "#475569", cursor: "pointer", padding: 4 }}
-              >
-                ✕
-              </button>
-            </div>
-
-            <form onSubmit={handleLogSubmit} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
-                <div>
-                  <label style={labelStyle}>Event Name *</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Career Guidance Program"
-                    value={newLog.eventTitle}
-                    onChange={(e) => setNewLog({ ...newLog, eventTitle: e.target.value })}
-                    onBlur={() => { if (newLog.eventTitle.trim()) ensureDraftSaved(true); }}
-                    style={inputStyle}
-                  />
-                </div>
-                <div>
-                  <label style={labelStyle}>Category *</label>
-                  <select
-                    value={newLog.category}
-                    onChange={(e) => setNewLog({ ...newLog, category: e.target.value })}
-                    onBlur={() => { if (newLog.eventTitle.trim()) ensureDraftSaved(true); }}
-                    style={inputStyle}
-                  >
-                    <option value="School Visits">School Visits</option>
-                    <option value="Sangamam">Sangamam</option>
-                    <option value="Admissions">Admissions</option>
-                    <option value="Outside Events">Outside Events</option>
-                    <option value="Karpom Karpipom">Karpom Karpipom</option>
-                    <option value="Special Projects">Special Projects</option>
-                  </select>
-                </div>
-              </div>
-
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12 }}>
-                <div>
-                  <label style={labelStyle}>Expected Hours *</label>
-                  <input
-                    type="number"
-                    min="0.5"
-                    max="24"
-                    step="0.5"
-                    required
-                    value={newLog.submittedHours}
-                    onChange={(e) => setNewLog({ ...newLog, submittedHours: Number(e.target.value) })}
-                    onBlur={() => { if (newLog.eventTitle.trim()) ensureDraftSaved(true); }}
-                    style={inputStyle}
-                  />
-                </div>
-                <div>
-                  <label style={labelStyle}>Date *</label>
-                  <input
-                    type="date"
-                    required
-                    value={newLog.date}
-                    onChange={(e) => setNewLog({ ...newLog, date: e.target.value })}
-                    onBlur={() => { if (newLog.eventTitle.trim()) ensureDraftSaved(true); }}
-                    style={inputStyle}
-                  />
-                </div>
-                <div>
-                  <label style={labelStyle}>Timeline *</label>
-                  <select
-                    value={newLog.timeline}
-                    onChange={(e) => setNewLog({ ...newLog, timeline: e.target.value })}
-                    onBlur={() => { if (newLog.eventTitle.trim()) ensureDraftSaved(true); }}
-                    style={inputStyle}
-                  >
-                    <option value="09:00 AM - 01:00 PM">09:00 AM - 01:00 PM</option>
-                    <option value="01:30 PM - 05:30 PM">01:30 PM - 05:30 PM</option>
-                    <option value="09:00 AM - 04:30 PM">09:00 AM - 04:30 PM</option>
-                  </select>
-                </div>
-              </div>
-
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, padding: "8px 12px", borderRadius: 10, background: "#EFF6FF", border: "1px solid #DBEAFE" }}>
-                <span style={{ fontSize: 12.5, fontWeight: 600, color: "#1E40AF" }}>
-                  {draftSaving
-                    ? "Saving draft..."
-                    : draftSavedAt || (newLog.draftId ? "Draft saved — capture entrance GPS photo to start visit tracking" : "Fill the first row above to auto-save as Draft")}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => ensureDraftSaved(false)}
-                  disabled={draftSaving}
-                  style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "5px 12px", borderRadius: 7, border: "1px solid #93C5FD", background: "#FFFFFF", color: "#1D4ED8", fontSize: 12, fontWeight: 700, cursor: "pointer" }}
-                >
-                  <Save size={13} /> Save Draft
-                </button>
-              </div>
-
-              <div>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
-                  <span style={{ display: "inline-flex", alignItems: "center", gap: 7, fontSize: 14, fontWeight: 800, color: "#0F172A" }}>
-                    <Camera size={17} color="#2563EB" /> Capture Photos (Camera + GPS Only)
-                  </span>
-                  <span style={{ fontSize: 12, fontWeight: 600, color: "#64748B" }}>
-                    Entrance, Mid &amp; End photos required
-                  </span>
-                </div>
-
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 10 }}>
-                  {[
-                    { key: "start", title: "1. School Entrance", sub: "(with GPS) *" },
-                    { key: "mid", title: "2. Mid Guidance", sub: "(Inside School) *" },
-                    { key: "end", title: "3. End Time", sub: "(Outside School) *" },
-                    { key: "school_info", title: "4. School Details", sub: "(Info / Board)" },
-                    { key: "activity", title: "5. Activity Photos", sub: "(Optional)" },
-                    { key: "other", title: "6. Others", sub: "(Optional)" },
-                  ].map((slot) => {
-                    const photo = capturedPhotos[slot.key];
-                    return (
-                      <div
-                        key={slot.key}
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                          gap: 10,
-                          padding: "10px 12px",
-                          borderRadius: 12,
-                          border: `1.5px dashed ${photo?.imageData ? "#16A34A" : "#93C5FD"}`,
-                          background: photo?.imageData ? "#F0FDF4" : "#F8FAFC",
-                        }}
-                      >
-                        <div style={{ minWidth: 0 }}>
-                          <div style={{ fontSize: 12.5, fontWeight: 700, color: "#0F172A" }}>{slot.title}</div>
-                          <div style={{ fontSize: 11.5, color: photo?.imageData ? "#15803D" : "#64748B", fontWeight: 600 }}>
-                            {photo?.imageData ? `Captured (${Number(photo.lat).toFixed(3)}, ${Number(photo.lng).toFixed(3)})` : slot.sub}
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => handleOpenCameraSlot(slot.key, slot.title)}
-                          style={{
-                            flexShrink: 0,
-                            padding: "7px 10px",
-                            borderRadius: 9,
-                            border: "1px solid #BFDBFE",
-                            background: photo?.imageData ? "#DCFCE7" : "#FFFFFF",
-                            color: photo?.imageData ? "#166534" : "#1D4ED8",
-                            fontSize: 11.5,
-                            fontWeight: 700,
-                            cursor: "pointer",
-                            display: "inline-flex",
-                            flexDirection: "column",
-                            alignItems: "center",
-                            gap: 2,
-                          }}
-                        >
-                          {photo?.imageData ? <CheckCircle2 size={16} /> : <Camera size={16} />}
-                          <span>{photo?.imageData ? "Retake" : "Capture"}</span>
-                        </button>
+              {certificates.map((cert) => {
+                const unlocked = cert.unlocked || cert.feedbackSubmitted || unlockedCerts.has(cert.certificateId || cert.eventId);
+                return (
+                  <div key={cert.certificateId || cert.id} style={{ border: "1.5px solid #CBD5E1", borderRadius: 14, padding: "16px 18px", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+                    <div>
+                      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5 }}>
+                        <span style={pill("#EEF2FF", "#3730A3")}>{cert.certificateId}</span><span>{cert.issueDate}</span>
                       </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div style={{ background: "#EFF6FF", border: "1px solid #DBEAFE", borderRadius: 14, padding: "14px 16px" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 800, fontSize: 13.5, color: "#1E3A8A", marginBottom: 10 }}>
-                  <Building2 size={16} color="#2563EB" /> School Details
-                </div>
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10 }}>
-                  <div>
-                    <label style={labelStyle}>School Name *</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Enter school name"
-                      value={newLog.schoolName}
-                      onChange={(e) => setNewLog({ ...newLog, schoolName: e.target.value })}
-                      style={inputStyle}
-                    />
+                      <h4 style={{ margin: "10px 0 6px", fontSize: 15 }}>{cert.eventTitle}</h4>
+                      <p style={{ margin: "0 0 12px", fontSize: 13 }}>Verified Hours: <strong>{cert.verifiedHours} hrs</strong> &bull; Points: <strong>+{cert.pointsAwarded || 50} pts</strong></p>
+                    </div>
+                    <div style={{ display: "flex", gap: 8, paddingTop: 12, borderTop: "1px solid #CBD5E1" }}>
+                      {!unlocked ? (
+                        <button onClick={() => setSelectedFeedbackCert(cert)} style={{ ...button("#FACC15", "#000"), flex: 1 }}><Star size={13} fill="#000" /> Submit Feedback to Unlock</button>
+                      ) : (
+                        <>
+                          <button onClick={() => openCertificate?.(cert)} style={{ ...button("#1D4ED8"), flex: 1 }}><Download size={13} /> View / Save</button>
+                          <button onClick={() => openLinkedInShare?.(cert)} style={button("#0A66C2")}><Share2 size={13} /> LinkedIn</button>
+                        </>
+                      )}
+                    </div>
                   </div>
-                  <div>
-                    <label style={labelStyle}>Location / Address</label>
-                    <input
-                      type="text"
-                      placeholder="Enter address"
-                      value={newLog.schoolLocation}
-                      onChange={(e) => setNewLog({ ...newLog, schoolLocation: e.target.value })}
-                      style={inputStyle}
-                    />
-                  </div>
-                  <div>
-                    <label style={labelStyle}>Contact Number</label>
-                    <input
-                      type="tel"
-                      placeholder="Enter contact number"
-                      value={newLog.schoolContact}
-                      onChange={(e) => setNewLog({ ...newLog, schoolContact: e.target.value })}
-                      style={inputStyle}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <label style={labelStyle}>Visit Summary / Remarks</label>
-                <textarea
-                  rows={2}
-                  placeholder="Briefly describe the guidance session or notes..."
-                  value={newLog.evidenceRemarks}
-                  onChange={(e) => setNewLog({ ...newLog, evidenceRemarks: e.target.value })}
-                  style={{ ...inputStyle, resize: "vertical" }}
-                />
-              </div>
-
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 4 }}>
-                <button
-                  type="button"
-                  onClick={() => setShowLogModal(false)}
-                  style={{
-                    background: "#FFFFFF",
-                    color: "#334155",
-                    border: "1px solid #CBD5E1",
-                    borderRadius: 10,
-                    padding: "10px 18px",
-                    fontSize: 13.5,
-                    fontWeight: 700,
-                    cursor: "pointer",
-                  }}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submittingHours}
-                  style={{
-                    background: "#2563EB",
-                    color: "#FFFFFF",
-                    border: "none",
-                    borderRadius: 10,
-                    padding: "10px 22px",
-                    fontSize: 13.5,
-                    fontWeight: 700,
-                    cursor: "pointer",
-                  }}
-                >
-                  {submittingHours ? "Submitting..." : "Submit School Visit"}
-                </button>
-              </div>
-            </form>
-          </div>
+                );
+              })}
+            </div>
+          )}
         </div>
+      )}
+
+      {activeTab === "points" && (
+        <div style={panel}>
+          <div style={head}><h3 style={h3}>Points Ledger & Audit History</h3><strong>Total Balance: {user?.points ?? 0} pts</strong></div>
+          {pointsHistory.length === 0 ? (
+            <Empty icon={Coins} title="No transactions yet" text="Points earned from volunteer drives and activities will be listed here chronologically." />
+          ) : (
+            <Table heads={["Type", "Points", "Activity / Reason", "Admin Remarks", "Date"]}>
+              {pointsHistory.map((tx, i) => {
+                const credit = tx.type === "CREDIT";
+                return (
+                  <tr key={tx.id || tx._id || i}>
+                    <td style={td}><span style={pill(credit ? "#DCFCE7" : "#FEE2E2", credit ? "#166534" : "#991B1B")}>{tx.type}</span></td>
+                    <td style={td}>{credit ? "+" : "-"}{tx.points} pts</td>
+                    <td style={td}>{tx.reason}</td>
+                    <td style={td}>{tx.adminRemarks || "Verified"}</td>
+                    <td style={td}>{isValidDate(tx.createdAt) ? new Date(tx.createdAt).toLocaleDateString() : "—"}</td>
+                  </tr>
+                );
+              })}
+            </Table>
+          )}
+        </div>
+      )}
+
+      {showLogModal && (
+        <LogVisitModal
+          newLog={newLog} setNewLog={setNewLog}
+          photos={capturedPhotos} setPhotos={setCapturedPhotos}
+          onSubmit={handleLogSubmit} onClose={handleCloseForm}
+          onSaveDraft={() => saveDraft(true)} onDelete={handleDeleteDraft}
+          onCapture={handleOpenCameraSlot} showToast={showToast}
+          draftSaving={draftSaving} draftSavedAt={draftSavedAt} submitting={submittingHours}
+        />
       )}
 
       <CameraGpsCaptureModal
@@ -1082,21 +577,15 @@ export default function ContributionsPage() {
         onCaptureComplete={handleCameraCaptured}
       />
 
-      {/* FEEDBACK MODAL — submit feedback to unlock certificate */}
       <EventFeedbackModal
         isOpen={Boolean(selectedFeedbackCert)}
         certificate={selectedFeedbackCert}
         onClose={() => setSelectedFeedbackCert(null)}
-        onFeedbackSuccess={(unlockedCert) => {
-          setUnlockedCerts((prev) => {
-            const next = new Set(prev);
-            if (unlockedCert.certificateId) next.add(unlockedCert.certificateId);
-            if (unlockedCert.eventId) next.add(unlockedCert.eventId);
-            return next;
-          });
+        onFeedbackSuccess={(cert) => {
+          setUnlockedCerts((prev) => new Set([...prev, cert.certificateId, cert.eventId].filter(Boolean)));
           showToast("🎉 Certificate unlocked! Feedback submitted successfully.");
           setSelectedFeedbackCert(null);
-          setTimeout(() => openCertificate?.(unlockedCert), 400);
+          setTimeout(() => openCertificate?.(cert), 400);
         }}
       />
     </div>

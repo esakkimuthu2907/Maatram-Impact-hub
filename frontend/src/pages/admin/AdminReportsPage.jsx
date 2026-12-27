@@ -222,9 +222,9 @@ const CSS = `
 .pill.num { min-width: 28px; text-align: center; background: #16213d; color: #ffc20e; }
 .pill.outline { background: #fff; border: 1px solid #e5e7eb; color: #111827; }
 .pill.blue, .pill.green, .pill.amber { min-width: 30px; text-align: center; }
-.pill.blue { background: #dbeafe; color: #1d4ed8; }
-.pill.green { background: #dcfce7; color: #15803d; }
-.pill.amber { background: #fef3c7; color: #b45309; }
+.pill.blue { background: linear-gradient(135deg, #7c3aed, #5b21b6); color: #fff; }
+.pill.green { background: linear-gradient(135deg, #0f766e, #115e59); color: #fff; }
+.pill.amber { background: linear-gradient(135deg, #db2777, #be185d); color: #fff; }
 
 @media print {
   .actions, .search, .tabs { display: none !important; }
