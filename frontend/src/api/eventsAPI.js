@@ -51,4 +51,7 @@ export const eventsAPI = {
   // 2-Day Pre-Event Rejection Reminder & Brevo Dispatch
   getRejectionReminders: () => api.get("/events/rejection-reminders"),
   approveAndSendRejections: (id, data = {}) => api.post(`/events/${id}/approve-rejections`, data),
+
+  // Buffer Management: Move volunteer to another existing event
+  moveVolunteerToEvent: (id, data = {}) => api.post(`/events/${id}/move-volunteer`, data),
 };

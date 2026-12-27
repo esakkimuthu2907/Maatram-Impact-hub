@@ -13,7 +13,7 @@ import {
   ArrowLeft, Sparkles, Users, QrCode, Award, CheckCircle2, XCircle, Calendar,
   MapPin, Clock, Mail, GraduationCap, Star, RefreshCw, Send, Check, X,
   ShieldCheck, AlertCircle, Compass, UserCheck, Eye, Copy, Download,
-  SlidersHorizontal, ChevronDown, Search, FileText,
+  SlidersHorizontal, ChevronDown, Search, FileText, ArrowRightLeft,
 } from "lucide-react";
 import { useApp } from "../../context/AppContext";
 import { eventsAPI } from "../../api/eventsAPI";
@@ -205,6 +205,12 @@ export default function AdminManageEventPage() {
     setTimeout(() => setToast(null), 4000);
   };
 
+  // buffer management (move volunteer to another existing event)
+  const [allEventsList, setAllEventsList] = useState([]);
+  const [moveModalVol, setMoveModalVol] = useState(null);
+  const [moveTargetId, setMoveTargetId] = useState("");
+  const [movingVol, setMovingVol] = useState(false);
+
   // alumni
   const [alumniList, setAlumniList] = useState([]);
   const [reassigning, setReassigning] = useState(false);
@@ -257,10 +263,23 @@ export default function AdminManageEventPage() {
       }
       if (isAdmin) {
         try {
-          const uRes = await adminAPI.getUsers();
+          const [uRes, evRes] = await Promise.all([
+            adminAPI.getUsers(),
+            eventsAPI.getAll(),
+          ]);
           if (uRes && uRes.data) {
             const list = uRes.data.data || uRes.data.users || uRes.data || [];
             setAlumniList(list.filter((u) => (u.role || "").toLowerCase() === "alumni"));
+          }
+          const evList = evRes?.data?.data || evRes?.data || [];
+          if (Array.isArray(evList)) {
+            setAllEventsList(
+              evList.filter(
+                (item) =>
+                  String(item._id || item.id) !== String(eventId) &&
+                  !item.isDeleted
+              )
+            );
           }
         } catch (_) { }
       }
@@ -738,6 +757,35 @@ export default function AdminManageEventPage() {
     return { start, elapsed, hours, pts, locked: Boolean(lockAt), reason };
   };
 
+  const openMoveModal = (vol) => {
+    setMoveModalVol(vol);
+    const firstId = allEventsList[0]?._id || allEventsList[0]?.id || "";
+    setMoveTargetId(firstId);
+  };
+
+  const handleConfirmMove = async (e) => {
+    e.preventDefault();
+    if (!moveModalVol || !moveTargetId) {
+      return showToast("Please select a destination event.", "error");
+    }
+    const appId = moveModalVol.applicationId || moveModalVol._id || moveModalVol.id;
+    try {
+      setMovingVol(true);
+      const res = await eventsAPI.moveVolunteerToEvent(eventId, {
+        applicationId: appId,
+        targetEventId: moveTargetId,
+      });
+      if (res?.success === false) throw new Error(res.message);
+      showToast(res?.message || "Volunteer moved to target event!");
+      setMoveModalVol(null);
+      await Promise.all([fetchEventData(), fetchAI()]);
+    } catch (err) {
+      showToast(err.message || "Failed to move volunteer.", "error");
+    } finally {
+      setMovingVol(false);
+    }
+  };
+
   const handleReviewApp = async (appId, status, note) => {
     try {
       setUpdatingAppId(appId);
@@ -1101,6 +1149,22 @@ export default function AdminManageEventPage() {
                                   <X size={14} /> Reject
                                 </button>
                               )}
+                              {isAdmin && (
+                                <button
+                                  type="button"
+                                  disabled={isBusy || allEventsList.length === 0}
+                                  onClick={() => openMoveModal(c)}
+                                  title={allEventsList.length === 0 ? "No other events available" : "Move student to another existing event"}
+                                  style={{
+                                    display: "inline-flex", alignItems: "center", gap: 5, padding: "7px 14px", borderRadius: 999,
+                                    background: "#EFF6FF", color: "#1D4ED8", border: "1px solid #93C5FD", fontSize: 12.5, fontWeight: 700,
+                                    cursor: allEventsList.length === 0 ? "not-allowed" : "pointer",
+                                    opacity: allEventsList.length === 0 ? 0.55 : 1,
+                                  }}
+                                >
+                                  <ArrowRightLeft size={13} /> Move to Event
+                                </button>
+                              )}
                             </div>
                           </td>
                         </tr>
@@ -1372,9 +1436,23 @@ export default function AdminManageEventPage() {
                         <small>{v.totalPoints || 0} pts · {v.completedEventsCount || 0} drives</small>
                       </td>
                       <td className="adm-td-right">
-                        <button className="adm-btn ghost small" onClick={() => setModalVolunteer(v)}>
-                          <Eye size={13} /> Profile & Pass
-                        </button>
+                        <div style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
+                          {isAdmin && (
+                            <button
+                              type="button"
+                              className="adm-btn ghost small"
+                              disabled={allEventsList.length === 0}
+                              onClick={() => openMoveModal(v)}
+                              title="Buffer Management: Move to another existing event"
+                              style={{ background: "#EFF6FF", color: "#1D4ED8", borderColor: "#93C5FD" }}
+                            >
+                              <ArrowRightLeft size={13} /> Move to Event
+                            </button>
+                          )}
+                          <button className="adm-btn ghost small" onClick={() => setModalVolunteer(v)}>
+                            <Eye size={13} /> Profile & Pass
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))
@@ -1773,6 +1851,72 @@ export default function AdminManageEventPage() {
           </div>
         );
       })()}
+
+      {/* Buffer Management: Move Volunteer to Another Existing Event Modal */}
+      {moveModalVol && (
+        <div className="adm-modal-backdrop" onClick={() => !movingVol && setMoveModalVol(null)}>
+          <div className="adm-modal" style={{ maxWidth: 480 }} onClick={(e) => e.stopPropagation()}>
+            <header className="adm-modal-head">
+              <div style={{ width: 42, height: 42, borderRadius: 12, background: "#EFF6FF", color: "#1D4ED8", display: "grid", placeItems: "center", flexShrink: 0 }}>
+                <ArrowRightLeft size={20} />
+              </div>
+              <div className="adm-modal-title">
+                <h3>Move Volunteer to Another Event</h3>
+                <p>Buffer Management • {moveModalVol.studentName || moveModalVol.name} ({moveModalVol.maatramId || "Volunteer"})</p>
+              </div>
+              <button className="adm-icon-btn" onClick={() => !movingVol && setMoveModalVol(null)} aria-label="Close">
+                <X size={20} />
+              </button>
+            </header>
+
+            <form className="adm-modal-body" onSubmit={handleConfirmMove}>
+              <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: 12, padding: "12px 14px", marginBottom: 16, fontSize: 13 }}>
+                <div style={{ color: "#64748B", fontSize: 11.5, fontWeight: 700, textTransform: "uppercase", marginBottom: 4 }}>Current Event</div>
+                <strong style={{ color: "#0F172A" }}>{event?.title}</strong>
+                <div style={{ color: "#475569", fontSize: 12, marginTop: 2 }}>
+                  Status: <b>{moveModalVol.status || "Pending"}</b> • {moveModalVol.college || "—"}
+                </div>
+              </div>
+
+              <label style={{ display: "block", fontSize: 12.5, fontWeight: 800, color: "#0F172A", marginBottom: 6 }}>
+                Select Destination Event *
+              </label>
+              <select
+                value={moveTargetId}
+                onChange={(e) => setMoveTargetId(e.target.value)}
+                required
+                style={{
+                  width: "100%", padding: "10px 12px", borderRadius: 10, border: "1.5px solid #CBD5E1",
+                  fontSize: 13.5, color: "#0F172A", background: "#FFFFFF", marginBottom: 16,
+                }}
+              >
+                {allEventsList.length === 0 ? (
+                  <option value="">No other events available</option>
+                ) : (
+                  allEventsList.map((ev) => (
+                    <option key={ev._id || ev.id} value={ev._id || ev.id}>
+                      {ev.title} ({ev.date || "Upcoming"} • {ev.slotsAvailable ?? ev.volunteersNeeded ?? 0} open slots)
+                    </option>
+                  ))
+                )}
+              </select>
+
+              <div className="adm-row full">
+                <button type="button" className="adm-btn ghost" disabled={movingVol} onClick={() => setMoveModalVol(null)}>
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="adm-btn gold grow"
+                  disabled={movingVol || !moveTargetId}
+                >
+                  <ArrowRightLeft size={15} /> {movingVol ? "Moving Volunteer..." : "Confirm Move"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
