@@ -4210,79 +4210,82 @@
 }
 
 /* =====================================================================
-   ADMIN THEME v5 — Yellow Hero Banner · Sky-Blue Accents · Black Headers
-   Matches all 5 reference screenshots (Events, Apps, Hours, Emails, Post)
+   ADMIN THEME v6 — Deep Navy Hero Banner · Yellow Active Tabs & KPI Tops
    ===================================================================== */
 
-/* 1. Yellow Hero Banner */
+/* 1. Deep Navy Hero Banner */
 .adm-hero-banner {
-  background: linear-gradient(135deg, #FFD629 0%, #FDE047 55%, #FACC15 100%) !important;
-  color: #111827 !important;
-  border-radius: 22px !important;
-  padding: 26px 32px !important;
-  box-shadow: 0 8px 26px rgba(250, 204, 21, 0.30) !important;
-  border: 1px solid rgba(255, 255, 255, 0.55) !important;
+  background: linear-gradient(135deg, #0A192F 0%, #0F2347 55%, #163366 100%) !important;
+  color: #FFFFFF !important;
+  border-radius: 20px !important;
+  padding: 28px 34px !important;
+  box-shadow: 0 10px 30px rgba(10, 25, 47, 0.16) !important;
+  border: none !important;
 }
 
 .adm-hero-banner::after {
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.35) 0%, transparent 70%) !important;
+  background: radial-gradient(circle, rgba(59, 130, 246, 0.18) 0%, transparent 70%) !important;
 }
 
 .adm-hero-title {
-  color: #1E293B !important;
+  color: #FFFFFF !important;
   font-family: "Inter", "Plus Jakarta Sans", system-ui, sans-serif !important;
   font-size: 30px !important;
   font-weight: 800 !important;
-  margin: 0 !important;
+  margin: 0 0 8px 0 !important;
   letter-spacing: -0.02em !important;
 }
 
 .adm-hero-highlight {
-  color: #1E293B !important;
+  color: #60A5FA !important;
 }
 
 .adm-hero-subtitle {
-  display: none !important;
+  display: block !important;
+  color: #CBD5E1 !important;
+  font-size: 14.5px !important;
+  margin: 0 !important;
+  line-height: 1.5 !important;
 }
 
 .adm-glass-stat {
-  background: rgba(255, 255, 255, 0.52) !important;
-  border: 1px solid rgba(255, 255, 255, 0.78) !important;
-  color: #111827 !important;
-  border-radius: 16px !important;
-  padding: 12px 18px !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  color: #FFFFFF !important;
+  border-radius: 14px !important;
+  padding: 14px 18px !important;
   min-width: 84px !important;
-  box-shadow: 0 4px 12px rgba(120, 80, 0, 0.08) !important;
+  box-shadow: none !important;
 }
 
 .adm-glass-stat svg {
-  color: #1F2937 !important;
+  color: #93C5FD !important;
 }
 
 .adm-glass-stat-text strong {
-  color: #111827 !important;
+  color: #FFFFFF !important;
 }
 
 .adm-glass-stat-text span {
-  color: #374151 !important;
-  font-weight: 700 !important;
-  font-size: 11px !important;
-  text-transform: uppercase !important;
-  letter-spacing: 0.4px !important;
+  color: #CBD5E1 !important;
+  font-weight: 600 !important;
+  font-size: 11.5px !important;
+  text-transform: capitalize !important;
+  letter-spacing: 0.2px !important;
 }
 
-/* 2. Quick Stats Row + Sky-Blue Post Event Button */
+/* 2. Quick Stats Row + Deep Navy Post Event Button */
 .adm-quick-card {
   background: #FFFFFF !important;
-  border: 1.5px solid #E2E8F0 !important;
+  border: 1px solid #E2E8F0 !important;
   border-radius: 16px !important;
-  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.05) !important;
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05) !important;
 }
 
 .adm-quick-icon-circle {
-  background: linear-gradient(145deg, #E0F2FE 0%, #BAE6FD 100%) !important;
-  color: #0369A1 !important;
-  box-shadow: 0 4px 12px rgba(56, 189, 248, 0.22) !important;
+  background: #162B56 !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 4px 12px rgba(22, 43, 86, 0.22) !important;
 }
 
 .adm-quick-number {
@@ -4294,42 +4297,50 @@
 }
 
 .adm-quick-post-btn {
-  background: linear-gradient(135deg, #BAE6FD 0%, #7DD3FC 50%, #38BDF8 100%) !important;
-  color: #0F172A !important;
-  font-weight: 800 !important;
-  border: 1px solid #7DD3FC !important;
+  background: #162B56 !important;
+  color: #FFFFFF !important;
+  font-weight: 700 !important;
+  border: 1px solid #1E3A70 !important;
   border-radius: 16px !important;
-  box-shadow: 0 6px 20px rgba(56, 189, 248, 0.30) !important;
+  box-shadow: 0 6px 18px rgba(22, 43, 86, 0.28) !important;
 }
 
 .adm-quick-post-btn:hover {
-  background: linear-gradient(135deg, #7DD3FC 0%, #38BDF8 100%) !important;
-  box-shadow: 0 8px 24px rgba(14, 165, 233, 0.36) !important;
+  background: #1E3A70 !important;
+  box-shadow: 0 8px 22px rgba(22, 43, 86, 0.36) !important;
 }
 
-/* 3. Tabs Navigation */
+/* 3. Tabs Navigation — Yellow Active Tab + Full Yellow Bottom Border */
 .admin-tabs-nav {
-  border-bottom: 1.5px solid #E2E8F0 !important;
+  display: flex !important;
+  align-items: stretch !important;
+  border-bottom: 2px solid #FACC15 !important;
   background: transparent !important;
+  gap: 0 !important;
+  padding: 0 !important;
 }
 
 .admin-tab-btn {
-  color: #334155 !important;
-  font-weight: 600 !important;
-  border-radius: 12px 12px 0 0 !important;
-  border-bottom: 3px solid transparent !important;
+  flex: 1 !important;
+  justify-content: center !important;
+  color: #111827 !important;
+  font-weight: 700 !important;
+  border-radius: 10px 10px 0 0 !important;
+  border-bottom: none !important;
+  padding: 12px 18px !important;
+  background: transparent !important;
 }
 
 .admin-tab-btn:hover {
-  background: #F0F9FF !important;
-  color: #0F172A !important;
+  background: #FEF9C3 !important;
+  color: #111827 !important;
 }
 
 .admin-tab-btn.active {
-  background: #E0F2FE !important;
-  color: #0369A1 !important;
+  background: #FFD629 !important;
+  color: #111827 !important;
   font-weight: 800 !important;
-  border-bottom: 3px solid #38BDF8 !important;
+  border-bottom: none !important;
 }
 
 .admin-tab-badge {
@@ -4337,12 +4348,12 @@
   color: #FFFFFF !important;
 }
 
-/* 4. 6 Event Summary KPI Cards — uniform sky-blue top line */
+/* 4. 6 Event Summary KPI Cards — uniform yellow top border accent */
 .adm-sum-card {
   background: #FFFFFF !important;
-  border: 1.5px solid #E2E8F0 !important;
+  border: 1px solid #E2E8F0 !important;
   border-radius: 14px !important;
-  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.05) !important;
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05) !important;
 }
 
 .adm-sum-card::before,
@@ -4352,8 +4363,8 @@
 .adm-sum-card.approved::before,
 .adm-sum-card.assigned::before,
 .adm-sum-card.completed::before {
-  background: #38BDF8 !important;
-  height: 3.5px !important;
+  background: #FFD629 !important;
+  height: 4px !important;
 }
 
 /* 5. Event Cards — crisp soft blue info box, progress bar & action buttons */
