@@ -800,15 +800,15 @@ export default function AdminManageEventPage() {
   };
 
   const TABS = [
-    { key: "applications", label: "Applications", icon: <FileText size={15} />, count: totalApps },
-    { key: "selection", label: "AI Selection", icon: <Sparkles size={15} />, count: totalApps },
-    { key: "selected", label: "Selected", icon: <Users size={15} />, count: approvedAll.length },
+    { key: "applications", label: "Applications", count: totalApps },
+    { key: "selection", label: "AI selection", count: totalApps },
+    { key: "selected", label: "Selected", count: approvedAll.length },
     {
-      key: "attendance", label: "Attendance", icon: <QrCode size={15} />, count: presentCount,
+      key: "attendance", label: "Attendance", count: presentCount,
       onOpen: fetchAttendance,
     },
     {
-      key: "feedback", label: "Feedback", icon: <Star size={15} />, count: feedbacks.length || null,
+      key: "feedback", label: "Feedback", count: feedbacks.length || null,
       onOpen: fetchFeedbacks,
     },
   ];
@@ -818,6 +818,8 @@ export default function AdminManageEventPage() {
     (feedbacks.length
       ? (feedbacks.reduce((s, f) => s + (Number(f.rating) || 5), 0) / feedbacks.length).toFixed(1)
       : "–");
+
+  const filledBlocks = requiredCount > 0 ? Math.min(10, Math.round((approvedAll.length / requiredCount) * 10)) : 0;
 
   /* ───────────────────────── render ───────────────────────── */
 
@@ -847,116 +849,59 @@ export default function AdminManageEventPage() {
         </button>
       </div>
 
-      {/* Hero + supervisor */}
-      <section className="adm-hero">
-        <div className="adm-hero-corner">
-          <span className="adm-tag gold">{event.category || "Volunteering"}</span>
-          <span className={`adm-tag ${isCompleted ? "blue" : "green"}`}>
-            {isCompleted ? "Completed" : "Active"}
-          </span>
-        </div>
-
-        <h1>{event.title}</h1>
-        {event.description && <p className="adm-hero-desc">{event.description}</p>}
-
-        <div className="adm-hero-bottom">
-          <div className="adm-hero-meta">
-            <span><Calendar size={14} /> {event.date || "Upcoming"}</span>
-            <span><Clock size={14} /> {event.time || event.slot || "09:00 AM - 01:00 PM"}</span>
-            <span>
-              <MapPin size={14} /> {event.venue || event.location || "Venue TBA"} ({event.mode || "In-Person"})
-            </span>
-            <span><Award size={14} /> {points} points</span>
+      {/* Yellow Ticket-Style Hero Banner */}
+      <section className="adm-ticket-hero">
+        <div className="adm-ticket-main">
+          <h1>{event.title}</h1>
+          <div className="adm-ticket-chips">
+            <span className="adm-dark-pill"><Calendar size={13} /> {event.date || "Upcoming"}</span>
+            <span className="adm-dark-pill"><Clock size={13} /> {event.time || event.slot || "09:00 AM - 01:00 PM"}</span>
+            <span className="adm-dark-pill"><MapPin size={13} /> {event.venue || event.location || "Venue TBA"} ({event.mode || "Offline"})</span>
+            <span className="adm-dark-pill"><Award size={13} /> {points} points</span>
           </div>
 
-          {/* Alumni supervisor — editable by Admin, read-only badge for Alumni Supervisor */}
-          <div className="adm-supervisor">
-            <div className="adm-supervisor-icon"><GraduationCap size={20} /></div>
-            <div className="adm-supervisor-text">
-              <label htmlFor="adm-alumni-select">Alumni supervisor</label>
-              {isAdmin ? (
-                <select
-                  id="adm-alumni-select"
-                  value={event.assignedAlumni || ""}
-                  onChange={(e) => handleReassignAlumni(e.target.value)}
-                  disabled={reassigning}
-                >
-                  <option value="" disabled>Select an alumni to assign…</option>
-                  {alumniOptions.map((m) => (
-                    <option key={m} value={m}>{m}</option>
-                  ))}
-                </select>
-              ) : (
-                <div style={{ color: "#FFFFFF", fontWeight: 700, fontSize: 13.5, paddingTop: 2 }}>
-                  {event.assignedAlumni || user?.fullName || "Assigned Supervisor"}
-                </div>
-              )}
-            </div>
-            {reassigning && <RefreshCw size={15} className="adm-spin gold" />}
+          <div className="adm-ticket-sup">
+            <label htmlFor="adm-alumni-select">Alumni supervisor</label>
+            {isAdmin ? (
+              <select
+                id="adm-alumni-select"
+                value={event.assignedAlumni || ""}
+                onChange={(e) => handleReassignAlumni(e.target.value)}
+                disabled={reassigning}
+              >
+                <option value="" disabled>Select an alumni to assign…</option>
+                {alumniOptions.map((m) => (
+                  <option key={m} value={m}>{m}</option>
+                ))}
+              </select>
+            ) : (
+              <span className="adm-sup-readonly">{event.assignedAlumni || user?.fullName || "Assigned Supervisor"}</span>
+            )}
+            {reassigning && <RefreshCw size={15} className="adm-spin" />}
             {!reassigning && (event.assignedAlumni || !isAdmin) && (
-              <span className="adm-tag gold small">✓ {isAdmin ? "Assigned" : "Supervisor Mode"}</span>
+              <span className="adm-assigned-pill">
+                <Check size={12} /> {isAdmin ? "Assigned" : "Supervisor"}
+              </span>
             )}
           </div>
         </div>
-      </section>
 
-      {/* 2-Day Pre-Event Rejection Reminder & Brevo Dispatch Bar */}
-      {(() => {
-        const recs = aiData?.recommendations || [];
-        const approvedCount = recs.filter((r) => ["approved", "assigned", "completed"].includes(String(r.status || "").toLowerCase())).length;
-        const unapprovedCount = recs.filter((r) => !["approved", "assigned", "completed", "rejected"].includes(String(r.status || "").toLowerCase())).length;
-        if (approvedCount === 0 || unapprovedCount === 0 || event.rejectionEmailsApprovedSent) return null;
-        const evDay = new Date(String(event?.date || "").replace(/\(.*?\)/g, "").trim());
-        const daysLeft = !isNaN(evDay) ? Math.round((new Date(evDay.getFullYear(), evDay.getMonth(), evDay.getDate()) - new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate())) / 86400000) : null;
-        const isUrgent = daysLeft !== null && daysLeft >= 0 && daysLeft <= 2;
-        return (
-          <div style={{
-            display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12,
-            padding: "12px 18px", borderRadius: 12, margin: "12px 0",
-            background: isUrgent ? "#FEF2F2" : "#FFFBEB",
-            border: `1.5px solid ${isUrgent ? "#FECACA" : "#FDE68A"}`,
-          }}>
-            <div style={{ fontSize: 13, color: isUrgent ? "#991B1B" : "#92400E" }}>
-              <strong>{isUrgent ? `⏰ 2-Day Pre-Event Reminder (${daysLeft}d left):` : "📩 Unapproved Applicants Pending Rejection:"}</strong>{" "}
-              {approvedCount} volunteer(s) approved, <b>{unapprovedCount}</b> unapproved applicant(s) waiting. Approve to send Brevo rejection emails.
-            </div>
-            <button
-              type="button"
-              disabled={rejecting}
-              onClick={handleApproveRejections}
-              style={{
-                background: "#DC2626", color: "#FFFFFF", border: "none", borderRadius: 8,
-                padding: "8px 14px", fontWeight: 800, fontSize: 12.5, cursor: "pointer",
-                display: "inline-flex", alignItems: "center", gap: 6,
-              }}
-            >
-              <Mail size={14} /> {rejecting ? "Sending via Brevo..." : `Approve & Send Rejection Emails (${unapprovedCount})`}
-            </button>
+        <div className="adm-ticket-stub">
+          <div className="adm-stub-seats">
+            <strong>{approvedAll.length}</strong>
+            <span>of {requiredCount} seats filled</span>
           </div>
-        );
-      })()}
-
-      {/* KPIs */}
-      <section className="adm-kpis">
-        <div className="adm-kpi">
-          <div className="adm-kpi-icon yellow"><Users size={20} /></div>
-          <div><b>{totalApps}</b><span>Applicants</span></div>
-        </div>
-        <div className="adm-kpi">
-          <div className="adm-kpi-icon blue"><UserCheck size={20} /></div>
-          <div className="adm-kpi-grow">
-            <b>{approvedAll.length}<small> / {requiredCount}</small></b>
-            <span>Selected</span>
-            <div className="adm-progress"><i style={{ width: `${progressPct}%` }} /></div>
+          <div className="adm-seat-grid" aria-label={`${approvedAll.length} of ${requiredCount} seats filled`}>
+            {Array.from({ length: 10 }).map((_, idx) => (
+              <span key={idx} className={`adm-seat-box ${idx < filledBlocks ? "filled" : ""}`} />
+            ))}
           </div>
-        </div>
-        <div className="adm-kpi">
-          <div className="adm-kpi-icon green"><CheckCircle2 size={20} /></div>
-          <div><b>{presentCount}</b><span>Checked in</span></div>
-        </div>
-        <div className="adm-kpi">
-          <div className="adm-kpi-icon purple"><Sparkles size={20} /></div>
-          <div><b>{aiData?.counts?.high || 0}</b><span>High-repeat leads</span></div>
+          <div className="adm-stub-stats">
+            <div><b>{totalApps}</b><span>applicants</span></div>
+            <div><b>{aiData?.counts?.high || 0}</b><span>high-repeat</span></div>
+            <div><b>{presentCount}</b><span>checked in</span></div>
+            <div><b>{isCompleted ? "Completed" : "Active"}</b><span>event status</span></div>
+          </div>
         </div>
       </section>
 
@@ -970,33 +915,27 @@ export default function AdminManageEventPage() {
         const daysLeft = !isNaN(evDay) ? Math.round((new Date(evDay.getFullYear(), evDay.getMonth(), evDay.getDate()) - new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate())) / 86400000) : null;
         const isUrgent = daysLeft !== null && daysLeft >= 0 && daysLeft <= 2;
         return (
-          <div style={{
-            display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 12,
-            padding: "12px 18px", borderRadius: 12, margin: "12px 0",
-            background: isUrgent ? "#FEF2F2" : "#FFFBEB",
-            border: `1.5px solid ${isUrgent ? "#FECACA" : "#FDE68A"}`,
-          }}>
-            <div style={{ fontSize: 13, color: isUrgent ? "#991B1B" : "#92400E" }}>
-              <strong>{isUrgent ? `⏰ 2-Day Pre-Event Reminder (${daysLeft}d left):` : "📩 Unapproved Applicants Pending Rejection:"}</strong>{" "}
-              {approvedCount} volunteer(s) approved, <b>{unapprovedCount}</b> unapproved applicant(s) waiting. Approve to send Brevo rejection emails.
+          <div className="adm-rejection-bar">
+            <div className="adm-rejection-text">
+              <strong>
+                {isUrgent ? `${daysLeft} days left. ` : ""}
+                {unapprovedCount} applicants are still waiting.
+              </strong>{" "}
+              {approvedCount} are approved. Send rejection emails when your team is final.
             </div>
             <button
               type="button"
               disabled={rejecting}
               onClick={handleApproveRejections}
-              style={{
-                background: "#DC2626", color: "#FFFFFF", border: "none", borderRadius: 8,
-                padding: "8px 14px", fontWeight: 800, fontSize: 12.5, cursor: "pointer",
-                display: "inline-flex", alignItems: "center", gap: 6,
-              }}
+              className="adm-btn-reject-outline"
             >
-              <Mail size={14} /> {rejecting ? "Sending via Brevo..." : `Approve & Send Rejection Emails (${unapprovedCount})`}
+              {rejecting ? "Sending..." : `Approve & send rejection emails (${unapprovedCount})`}
             </button>
           </div>
         );
       })()}
 
-      {/* Tabs */}
+      {/* Minimal Underline Tabs */}
       <nav className="adm-tabs">
         {TABS.map((t) => (
           <button
@@ -1007,7 +946,7 @@ export default function AdminManageEventPage() {
               t.onOpen && t.onOpen();
             }}
           >
-            {t.icon} {t.label}
+            {t.label}
             {t.count !== null && t.count !== undefined && <em>{t.count}</em>}
           </button>
         ))}
@@ -1028,23 +967,26 @@ export default function AdminManageEventPage() {
           );
         });
         const pendingCnt = allApps.filter((c) => String(c.status || "Pending").toLowerCase() === "pending").length;
+        const statusCounts = {
+          All: allApps.length,
+          Pending: pendingCnt,
+          Approved: allApps.filter((c) => String(c.status || "").toLowerCase() === "approved").length,
+          Completed: allApps.filter((c) => String(c.status || "").toLowerCase() === "completed").length,
+          Rejected: allApps.filter((c) => String(c.status || "").toLowerCase() === "rejected").length,
+        };
         return (
           <section style={{ marginTop: 14 }}>
-            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 14 }}>
-              <div style={{ position: "relative", flex: "1 1 280px", maxWidth: 420 }}>
-                <Search size={16} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "#64748B" }} />
+            <div className="adm-apps-toolbar">
+              <div className="adm-apps-search">
+                <Search size={15} className="adm-apps-search-ico" />
                 <input
                   type="text"
                   value={appSearch}
                   onChange={(e) => setAppSearch(e.target.value)}
-                  placeholder="Search applicants by name, email, or college..."
-                  style={{
-                    width: "100%", padding: "10px 14px 10px 38px", borderRadius: 12,
-                    border: "1.5px solid #CBD5E1", background: "#FFFFFF", fontSize: 13.5, outline: "none",
-                  }}
+                  placeholder="Search by name, email or college"
                 />
               </div>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              <div className="adm-apps-pills">
                 {["All", "Pending", "Approved", "Completed", "Rejected"].map((st) => {
                   const active = appStatusFilter === st;
                   return (
@@ -1052,19 +994,9 @@ export default function AdminManageEventPage() {
                       key={st}
                       type="button"
                       onClick={() => setAppStatusFilter(st)}
-                      style={{
-                        padding: "7px 14px", borderRadius: 999, fontSize: 12.5, fontWeight: 700, cursor: "pointer",
-                        border: active ? "1px solid #FACC15" : "1px solid #FDE68A",
-                        background: active ? "#FFD629" : "#FEF9E7",
-                        color: "#111827", display: "inline-flex", alignItems: "center", gap: 6,
-                      }}
+                      className={`adm-filter-pill ${active ? "on" : ""}`}
                     >
-                      {st}
-                      {st === "Pending" && pendingCnt > 0 && (
-                        <span style={{ background: "#EF4444", color: "#FFFFFF", fontSize: 10.5, fontWeight: 800, padding: "1px 6px", borderRadius: 999 }}>
-                          {pendingCnt}
-                        </span>
-                      )}
+                      {st} {statusCounts[st]}
                     </button>
                   );
                 })}
@@ -1072,21 +1004,21 @@ export default function AdminManageEventPage() {
             </div>
 
             {list.length === 0 ? (
-              <div style={{ background: "#FFFFFF", border: "1.5px solid #E2E8F0", borderRadius: 16, padding: "40px 20px", textAlign: "center", color: "#64748B" }}>
-                <Users size={38} style={{ marginBottom: 8, opacity: 0.5 }} />
-                <h4 style={{ margin: "0 0 4px", color: "#0F172A" }}>No applications found</h4>
-                <p style={{ margin: 0, fontSize: 13 }}>Students who register for this event will appear here.</p>
+              <div className="adm-empty-box">
+                <Users size={36} style={{ marginBottom: 8, opacity: 0.45 }} />
+                <h4>No applications found</h4>
+                <p>Students who register for this event will appear here.</p>
               </div>
             ) : (
-              <div style={{ background: "#FFFFFF", border: "1.5px solid #E2E8F0", borderRadius: 16, overflowX: "auto", boxShadow: "0 4px 18px rgba(15,23,42,0.06)" }}>
-                <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 680 }}>
+              <div className="adm-table-wrap">
+                <table className="adm-table">
                   <thead>
-                    <tr style={{ background: "#0B0F19", borderBottom: "3px solid #FACC15" }}>
-                      {["REF / ID", "STUDENT DETAILS", "DEPARTMENT & YEAR", "STATUS", "REVIEW ACTIONS"].map((h) => (
-                        <th key={h} style={{ padding: "14px 16px", textAlign: "left", fontSize: 11, fontWeight: 800, letterSpacing: "0.06em", color: "#FFFFFF", whiteSpace: "nowrap" }}>
-                          {h}
-                        </th>
-                      ))}
+                    <tr>
+                      <th>Ref ID</th>
+                      <th>Student</th>
+                      <th>Department and year</th>
+                      <th>Status</th>
+                      <th></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1096,44 +1028,41 @@ export default function AdminManageEventPage() {
                       const appId = c.applicationId || c._id || c.id;
                       const isBusy = updatingAppId === appId;
                       return (
-                        <tr key={appId} style={{ background: "#FFFFFF", borderBottom: "1px solid #F1F5F9" }}>
-                          <td style={{ padding: "14px 16px", fontSize: 12.5, fontWeight: 700, color: "#0F172A", whiteSpace: "nowrap" }}>
+                        <tr key={appId}>
+                          <td className="adm-ref-id">
                             {c.maatramId || c.referenceId || String(appId || "").slice(-6).toUpperCase()}
                           </td>
-                          <td style={{ padding: "14px 16px" }}>
-                            <div style={{ fontWeight: 700, fontSize: 13.5, color: "#0F172A" }}>{c.studentName || c.name || "Volunteer"}</div>
-                            <div style={{ fontSize: 12, color: "#475569" }}>{c.college || "—"}</div>
-                            <div style={{ fontSize: 12, color: "#64748B" }}>{c.email || "—"}</div>
+                          <td>
+                            <div className="adm-person">
+                              <Avatar person={{ studentName: c.studentName || c.name || "Volunteer", profileImage: c.profileImage }} size={34} />
+                              <div>
+                                <b>{c.studentName || c.name || "Volunteer"}</b>
+                                <small>{[c.college, c.email].filter(Boolean).join(", ") || "—"}</small>
+                              </div>
+                            </div>
                           </td>
-                          <td style={{ padding: "14px 16px", fontSize: 12.5, color: "#334155" }}>
-                            <div>{c.department || "—"}</div>
-                            <div style={{ fontSize: 11.5, color: "#64748B" }}>{c.year || ""}</div>
+                          <td>
+                            <div className="adm-dept-cell">
+                              <b>{c.department || "—"}</b>
+                              {c.year && <small>{c.year}</small>}
+                            </div>
                           </td>
-                          <td style={{ padding: "14px 16px" }}>
-                            <span style={{
-                              display: "inline-flex", alignItems: "center", gap: 5, padding: "5px 12px", borderRadius: 999,
-                              fontSize: 12, fontWeight: 700, whiteSpace: "nowrap",
-                              background: stLow === "approved" || stLow === "completed" ? "#DCFCE7" : stLow === "rejected" ? "#FEE2E2" : "#FEF3C7",
-                              color: stLow === "approved" || stLow === "completed" ? "#166534" : stLow === "rejected" ? "#991B1B" : "#92400E",
-                              border: `1px solid ${stLow === "approved" || stLow === "completed" ? "#86EFAC" : stLow === "rejected" ? "#FCA5A5" : "#FDE68A"}`,
-                            }}>
-                              {stLow === "approved" || stLow === "completed" ? <CheckCircle2 size={13} /> : stLow === "rejected" ? <XCircle size={13} /> : <Clock size={13} />}
+                          <td>
+                            <span className={`adm-status-pill ${stLow === "approved" || stLow === "completed" ? "ok" : stLow === "rejected" ? "bad" : "wait"}`}>
+                              {stLow === "approved" || stLow === "completed" ? <Check size={12} /> : stLow === "rejected" ? <X size={12} /> : <Clock size={12} />}
                               {st}
                             </span>
                           </td>
-                          <td style={{ padding: "14px 16px" }}>
-                            <div style={{ display: "inline-flex", alignItems: "center", gap: 8, whiteSpace: "nowrap" }}>
+                          <td>
+                            <div className="adm-row-actions">
                               {stLow !== "approved" && stLow !== "completed" && (
                                 <button
                                   type="button"
                                   disabled={isBusy}
                                   onClick={() => handleReviewApp(appId, "Approved", "Application approved by event coordinator.")}
-                                  style={{
-                                    display: "inline-flex", alignItems: "center", gap: 5, padding: "7px 14px", borderRadius: 999,
-                                    background: "#DCFCE7", color: "#166534", border: "1px solid #86EFAC", fontSize: 12.5, fontWeight: 700, cursor: "pointer",
-                                  }}
+                                  className="adm-act-approve"
                                 >
-                                  <Check size={14} /> {isBusy ? "Saving..." : "Approve"}
+                                  {isBusy ? "Saving..." : "Approve"}
                                 </button>
                               )}
                               {stLow !== "rejected" && (
@@ -1141,12 +1070,9 @@ export default function AdminManageEventPage() {
                                   type="button"
                                   disabled={isBusy}
                                   onClick={() => handleReviewApp(appId, "Rejected", "Application declined due to slot capacity.")}
-                                  style={{
-                                    display: "inline-flex", alignItems: "center", gap: 5, padding: "7px 14px", borderRadius: 999,
-                                    background: "#FEE2E2", color: "#991B1B", border: "1px solid #FCA5A5", fontSize: 12.5, fontWeight: 700, cursor: "pointer",
-                                  }}
+                                  className="adm-act-reject"
                                 >
-                                  <X size={14} /> Reject
+                                  Reject
                                 </button>
                               )}
                               {isAdmin && (
@@ -1155,14 +1081,9 @@ export default function AdminManageEventPage() {
                                   disabled={isBusy || allEventsList.length === 0}
                                   onClick={() => openMoveModal(c)}
                                   title={allEventsList.length === 0 ? "No other events available" : "Move student to another existing event"}
-                                  style={{
-                                    display: "inline-flex", alignItems: "center", gap: 5, padding: "7px 14px", borderRadius: 999,
-                                    background: "#EFF6FF", color: "#1D4ED8", border: "1px solid #93C5FD", fontSize: 12.5, fontWeight: 700,
-                                    cursor: allEventsList.length === 0 ? "not-allowed" : "pointer",
-                                    opacity: allEventsList.length === 0 ? 0.55 : 1,
-                                  }}
+                                  className="adm-act-move"
                                 >
-                                  <ArrowRightLeft size={13} /> Move to Event
+                                  <ArrowRightLeft size={13} /> Move to event
                                 </button>
                               )}
                             </div>
@@ -1184,6 +1105,7 @@ export default function AdminManageEventPage() {
           <div className="adm-toolbar">
             <div>
               <h3>AI recommended volunteers</h3>
+              <p className="adm-toolbar-sub">{filteredCandidates.length} shown, best match first</p>
             </div>
 
             <div className="adm-toolbar-actions">
@@ -1203,118 +1125,55 @@ export default function AdminManageEventPage() {
               <button className="adm-btn ghost" onClick={selectAllRecommended}>
                 <Star size={14} className="gold" /> Select recommended ({aiData?.counts?.recommended || 0})
               </button>
-              <button
-                type="button"
-                className="adm-btn ghost"
-                style={{ color: "#DC2626", borderColor: "#FECACA" }}
-                onClick={handleApproveRejections}
-                disabled={rejecting || aiLoading}
-                title="Manually send Brevo rejection email to unselected volunteers"
-              >
-                <Mail size={14} /> {rejecting ? "Sending..." : "Reject Unselected & Email"}
-              </button>
             </div>
           </div>
 
-          {/* Collapsible filters */}
-          <div className={`adm-filters ${filtersOpen ? "open" : ""}`}>
-            <div className="adm-filters-bar">
-              <button
-                type="button"
-                className="adm-filter-toggle"
-                onClick={() => setFiltersOpen((o) => !o)}
-                aria-expanded={filtersOpen}
-              >
-                <SlidersHorizontal size={15} />
-                Filters
-                {activeFilterCount > 0 && <em>{activeFilterCount}</em>}
-                <ChevronDown size={15} className="chev" />
-              </button>
-
-              <div className="adm-active-filters">
-                {groupFilter !== "all" && (
-                  <span className="adm-pill-on" onClick={() => setGroupFilter("all")}>
-                    {GROUP_OPTIONS.find((g) => g.key === groupFilter)?.label} <X size={12} />
-                  </span>
-                )}
-                {typeFilter !== "both" && (
-                  <span className="adm-pill-on" onClick={() => setTypeFilter("both")}>
-                    {TYPE_OPTIONS.find((g) => g.key === typeFilter)?.label} <X size={12} />
-                  </span>
-                )}
-                {statusFilter !== "all" && (
-                  <span className="adm-pill-on" onClick={() => setStatusFilter("all")}>
-                    {STATUS_OPTIONS.find((g) => g.key === statusFilter)?.label} <X size={12} />
-                  </span>
-                )}
-                {activeFilterCount === 0 && <span className="adm-muted">Showing everyone</span>}
+          {/* Clean Always-Visible Filter Matrix Card */}
+          <div className="adm-filter-card">
+            <div className="adm-filter-row">
+              <span className="adm-filter-lbl">Group</span>
+              <div className="adm-seg">
+                {GROUP_OPTIONS.map((g) => (
+                  <button
+                    key={g.key}
+                    className={groupFilter === g.key ? "on" : ""}
+                    onClick={() => setGroupFilter(g.key)}
+                  >
+                    {g.label} {groupCount(g.key)}
+                  </button>
+                ))}
               </div>
-
-              <span className="adm-result-count">{filteredCandidates.length} shown</span>
             </div>
 
-            {filtersOpen && (
-              <div className="adm-filters-panel">
-                <div className="adm-filter-group">
-                  <h5>Applicant group</h5>
-                  <div className="adm-seg">
-                    {GROUP_OPTIONS.map((g) => (
-                      <button
-                        key={g.key}
-                        className={groupFilter === g.key ? "on" : ""}
-                        onClick={() => setGroupFilter(g.key)}
-                      >
-                        {g.label} <em>{groupCount(g.key)}</em>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="adm-filter-group">
-                  <h5>Student type</h5>
-                  <div className="adm-type-row">
-                    {TYPE_OPTIONS.map((t) => (
-                      <button
-                        key={t.key}
-                        className={`adm-type ${typeFilter === t.key ? "on" : ""}`}
-                        onClick={() => setTypeFilter(t.key)}
-                      >
-                        <span className="adm-type-icon">{t.icon}</span>
-                        <span>
-                          <b>{t.label}</b>
-                          <small>{t.hint}</small>
-                        </span>
-                        {typeFilter === t.key && <Check size={15} className="tick" />}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="adm-filter-group">
-                  <h5>Status</h5>
-                  <div className="adm-seg">
-                    {STATUS_OPTIONS.map((s) => (
-                      <button
-                        key={s.key}
-                        className={statusFilter === s.key ? "on" : ""}
-                        onClick={() => setStatusFilter(s.key)}
-                      >
-                        {s.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="adm-filters-foot">
-                  <button className="adm-link" onClick={clearFilters} disabled={activeFilterCount === 0}>
-                    Reset filters
+            <div className="adm-filter-row">
+              <span className="adm-filter-lbl">Student type</span>
+              <div className="adm-seg">
+                {TYPE_OPTIONS.map((t) => (
+                  <button
+                    key={t.key}
+                    className={typeFilter === t.key ? "on" : ""}
+                    onClick={() => setTypeFilter(t.key)}
+                  >
+                    {t.label}
                   </button>
-                  <button className="adm-btn dark small" onClick={() => setFiltersOpen(false)}>
-                    Done
-                  </button>
-                </div>
+                ))}
               </div>
-            )}
+            </div>
+
+            <div className="adm-filter-row">
+              <span className="adm-filter-lbl">Status</span>
+              <div className="adm-seg">
+                {STATUS_OPTIONS.map((s) => (
+                  <button
+                    key={s.key}
+                    className={statusFilter === s.key ? "on" : ""}
+                    onClick={() => setStatusFilter(s.key)}
+                  >
+                    {s.label}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
 
           {/* Candidate grid */}
@@ -1436,21 +1295,20 @@ export default function AdminManageEventPage() {
                         <small>{v.totalPoints || 0} pts · {v.completedEventsCount || 0} drives</small>
                       </td>
                       <td className="adm-td-right">
-                        <div style={{ display: "inline-flex", alignItems: "center", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
+                        <div className="adm-row-actions">
                           {isAdmin && (
                             <button
                               type="button"
-                              className="adm-btn ghost small"
+                              className="adm-act-move"
                               disabled={allEventsList.length === 0}
                               onClick={() => openMoveModal(v)}
                               title="Buffer Management: Move to another existing event"
-                              style={{ background: "#EFF6FF", color: "#1D4ED8", borderColor: "#93C5FD" }}
                             >
-                              <ArrowRightLeft size={13} /> Move to Event
+                              <ArrowRightLeft size={13} /> Move to event
                             </button>
                           )}
-                          <button className="adm-btn ghost small" onClick={() => setModalVolunteer(v)}>
-                            <Eye size={13} /> Profile & Pass
+                          <button className="adm-act-move" onClick={() => setModalVolunteer(v)}>
+                            Profile & pass
                           </button>
                         </div>
                       </td>
@@ -1717,11 +1575,23 @@ export default function AdminManageEventPage() {
             </div>
           </div>
 
-          <div className="adm-kpis">
-            <div className="adm-kpi"><div className="adm-kpi-icon yellow">⭐</div><div><b>{avgRating}<small> / 5</small></b><span>Overall</span></div></div>
-            <div className="adm-kpi"><div className="adm-kpi-icon blue">🤝</div><div><b>{feedbackStats?.averageCoordinatorRating || "–"}<small> / 5</small></b><span>Leadership</span></div></div>
-            <div className="adm-kpi"><div className="adm-kpi-icon green">🏢</div><div><b>{feedbackStats?.averageOrganizationRating || "–"}<small> / 5</small></b><span>Venue & org</span></div></div>
-            <div className="adm-kpi"><div className="adm-kpi-icon purple">🚀</div><div><b>{feedbackStats?.recommendRate ?? "–"}{feedbackStats?.recommendRate !== undefined && "%"}</b><span>Would volunteer again</span></div></div>
+          <div className="adm-fb-kpis">
+            <div className="adm-fb-kpi">
+              <b>{avgRating} / 5</b>
+              <span>Overall</span>
+            </div>
+            <div className="adm-fb-kpi">
+              <b>{feedbackStats?.averageCoordinatorRating || "–"} / 5</b>
+              <span>Leadership</span>
+            </div>
+            <div className="adm-fb-kpi">
+              <b>{feedbackStats?.averageOrganizationRating || "–"} / 5</b>
+              <span>Venue and organisation</span>
+            </div>
+            <div className="adm-fb-kpi">
+              <b>{feedbackStats?.recommendRate ?? "–"}{feedbackStats?.recommendRate !== undefined && "%"}</b>
+              <span>Would volunteer again</span>
+            </div>
           </div>
 
           {feedbackLoading ? (
@@ -1775,11 +1645,11 @@ export default function AdminManageEventPage() {
         return (
           <div className="adm-modal-backdrop" onClick={() => setModalVolunteer(null)}>
             <div className="adm-modal" onClick={(e) => e.stopPropagation()}>
-              <header className="adm-modal-head">
-                <Avatar person={v} size={46} />
+              <header className="adm-modal-head adm-modal-head-yellow">
+                <Avatar person={v} size={42} />
                 <div className="adm-modal-title">
                   <h3>{v.studentName}</h3>
-                  <p>{[v.maatramId, v.college].filter(Boolean).join(" • ")}</p>
+                  <p>{[v.maatramId, v.college].filter(Boolean).join(", ")}</p>
                 </div>
                 <button className="adm-icon-btn" onClick={() => setModalVolunteer(null)} aria-label="Close">
                   <X size={20} />
@@ -1856,13 +1726,10 @@ export default function AdminManageEventPage() {
       {moveModalVol && (
         <div className="adm-modal-backdrop" onClick={() => !movingVol && setMoveModalVol(null)}>
           <div className="adm-modal" style={{ maxWidth: 480 }} onClick={(e) => e.stopPropagation()}>
-            <header className="adm-modal-head">
-              <div style={{ width: 42, height: 42, borderRadius: 12, background: "#EFF6FF", color: "#1D4ED8", display: "grid", placeItems: "center", flexShrink: 0 }}>
-                <ArrowRightLeft size={20} />
-              </div>
+            <header className="adm-modal-head adm-modal-head-yellow">
               <div className="adm-modal-title">
-                <h3>Move Volunteer to Another Event</h3>
-                <p>Buffer Management • {moveModalVol.studentName || moveModalVol.name} ({moveModalVol.maatramId || "Volunteer"})</p>
+                <h3>Move to another event</h3>
+                <p>{moveModalVol.studentName || moveModalVol.name}, {moveModalVol.maatramId || "Volunteer"}</p>
               </div>
               <button className="adm-icon-btn" onClick={() => !movingVol && setMoveModalVol(null)} aria-label="Close">
                 <X size={20} />
@@ -1870,36 +1737,38 @@ export default function AdminManageEventPage() {
             </header>
 
             <form className="adm-modal-body" onSubmit={handleConfirmMove}>
-              <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: 12, padding: "12px 14px", marginBottom: 16, fontSize: 13 }}>
-                <div style={{ color: "#64748B", fontSize: 11.5, fontWeight: 700, textTransform: "uppercase", marginBottom: 4 }}>Current Event</div>
-                <strong style={{ color: "#0F172A" }}>{event?.title}</strong>
-                <div style={{ color: "#475569", fontSize: 12, marginTop: 2 }}>
-                  Status: <b>{moveModalVol.status || "Pending"}</b> • {moveModalVol.college || "—"}
-                </div>
+              <div className="adm-move-current">
+                <small>Current event</small>
+                <strong>{event?.title}</strong>
+                <span>Status: {moveModalVol.status || "Pending"}{moveModalVol.college ? `. ${moveModalVol.college}` : ""}</span>
               </div>
 
-              <label style={{ display: "block", fontSize: 12.5, fontWeight: 800, color: "#0F172A", marginBottom: 6 }}>
-                Select Destination Event *
+              <label className="adm-move-label">
+                Destination event
               </label>
               <select
                 value={moveTargetId}
                 onChange={(e) => setMoveTargetId(e.target.value)}
                 required
-                style={{
-                  width: "100%", padding: "10px 12px", borderRadius: 10, border: "1.5px solid #CBD5E1",
-                  fontSize: 13.5, color: "#0F172A", background: "#FFFFFF", marginBottom: 16,
-                }}
+                className="adm-move-select"
               >
                 {allEventsList.length === 0 ? (
                   <option value="">No other events available</option>
                 ) : (
                   allEventsList.map((ev) => (
                     <option key={ev._id || ev.id} value={ev._id || ev.id}>
-                      {ev.title} ({ev.date || "Upcoming"} • {ev.slotsAvailable ?? ev.volunteersNeeded ?? 0} open slots)
+                      {ev.title}, {ev.date || "Upcoming"}
                     </option>
                   ))
                 )}
               </select>
+              {moveTargetId && (() => {
+                const chosenEv = allEventsList.find((ev) => String(ev._id || ev.id) === String(moveTargetId));
+                if (!chosenEv) return null;
+                return (
+                  <p className="adm-move-slots">{chosenEv.slotsAvailable ?? chosenEv.volunteersNeeded ?? 0} open slots</p>
+                );
+              })()}
 
               <div className="adm-row full">
                 <button type="button" className="adm-btn ghost" disabled={movingVol} onClick={() => setMoveModalVol(null)}>
@@ -1910,7 +1779,7 @@ export default function AdminManageEventPage() {
                   className="adm-btn gold grow"
                   disabled={movingVol || !moveTargetId}
                 >
-                  <ArrowRightLeft size={15} /> {movingVol ? "Moving Volunteer..." : "Confirm Move"}
+                  <ArrowRightLeft size={15} /> {movingVol ? "Moving..." : "Confirm move"}
                 </button>
               </div>
             </form>
