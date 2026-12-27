@@ -37,9 +37,12 @@ import {
   Medal,
   CalendarCheck,
   Hourglass,
+  Sparkles,
+  Image as ImageIcon,
 } from "lucide-react";
 
 import { useApp } from "../../context/AppContext";
+import { api } from "../../api";
 import { usersAPI } from "../../api/usersAPI";
 import EventFeedbackModal from "../../components/common/EventFeedbackModal";
 import StudentMeetingsPage from "./StudentMeetingsPage";
@@ -986,8 +989,170 @@ export default function StudentDashboard() {
   const [historySearch, setHistorySearch] = useState("");
   const [historyStatus, setHistoryStatus] = useState("All");
 
-  // LinkedIn copy feedback
+  // LinkedIn copy & AI 5-post suggestion state
   const [copiedIndex, setCopiedIndex] = useState(null);
+  const [aiSuggestionsMap, setAiSuggestionsMap] = useState({});
+  const [aiSelectedIdxMap, setAiSelectedIdxMap] = useState({});
+  const [aiLoadingId, setAiLoadingId] = useState(null);
+  const [sharingPostId, setSharingPostId] = useState(null);
+
+  const generateCertificatePng = async (certObj, fallbackName) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1200;
+    canvas.height = 850;
+    const ctx = canvas.getContext("2d");
+
+    // Royal blue gradient background
+    const grad = ctx.createLinearGradient(0, 0, 1200, 850);
+    grad.addColorStop(0, "#1D42A6");
+    grad.addColorStop(0.5, "#1E45AF");
+    grad.addColorStop(1, "#13296B");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 1200, 850);
+
+    // Outer & inner gold border frames
+    ctx.strokeStyle = "#F5C518";
+    ctx.lineWidth = 10;
+    ctx.strokeRect(24, 24, 1152, 802);
+    ctx.strokeStyle = "rgba(245, 197, 24, 0.45)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(42, 42, 1116, 766);
+
+    // Top badge
+    ctx.fillStyle = "#F5C518";
+    ctx.font = "bold 20px Inter, Arial, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("MAATRAM FOUNDATION • IMPACT HUB", 600, 115);
+
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "900 54px Inter, Arial, sans-serif";
+    ctx.fillText("CERTIFICATE OF APPRECIATION", 600, 185);
+
+    ctx.fillStyle = "#93C5FD";
+    ctx.font = "600 22px Inter, Arial, sans-serif";
+    ctx.fillText("THIS CERTIFICATE IS PROUDLY PRESENTED TO", 600, 265);
+
+    // Volunteer name
+    const vName = certObj?.volunteerName || fallbackName || "Student Volunteer";
+    ctx.fillStyle = "#F5C518";
+    ctx.font = "900 56px Inter, Arial, sans-serif";
+    ctx.fillText(vName, 600, 355);
+
+    ctx.strokeStyle = "rgba(147, 197, 253, 0.6)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(260, 382);
+    ctx.lineTo(940, 382);
+    ctx.stroke();
+
+    // Description
+    const title = certObj?.eventTitle || "Community Volunteering Initiative";
+    const hrs = certObj?.verifiedHours || verifiedHours || 4;
+    const dt = certObj?.eventDate || certObj?.issueDate || new Date().toLocaleDateString();
+    const cid = certObj?.certificateId || "MF-CERT-2026";
+
+    ctx.fillStyle = "#E2E8F0";
+    ctx.font = "500 26px Inter, Arial, sans-serif";
+    ctx.fillText(`for active participation and dedication in`, 600, 445);
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "bold 32px Inter, Arial, sans-serif";
+    ctx.fillText(`"${title}"`, 600, 495);
+    ctx.fillStyle = "#CBD5E1";
+    ctx.font = "500 22px Inter, Arial, sans-serif";
+    ctx.fillText(`Verified Contribution: ${hrs} Hours  •  Date: ${dt}  •  ID: ${cid}`, 600, 560);
+
+    // Draw footer image if available
+    try {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      await new Promise((resolve) => {
+        img.onload = resolve;
+        img.onerror = resolve;
+        img.src = "/certificate-footer.png";
+      });
+      if (img.naturalWidth > 0) {
+        const footerW = 1040;
+        const footerH = Math.min(180, (img.naturalHeight / img.naturalWidth) * footerW);
+        ctx.drawImage(img, (1200 - footerW) / 2, 610, footerW, footerH);
+      } else {
+        ctx.fillStyle = "#F5C518";
+        ctx.font = "bold 22px Inter, Arial, sans-serif";
+        ctx.fillText("Sujith Kumar • Founder, Maatram Foundation", 600, 720);
+      }
+    } catch (_) {}
+
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+    const safeSlug = String(title).replace(/[^a-z0-9]+/gi, "_").replace(/^_|_$/g, "") || "Certificate";
+    return { blob, filename: `Maatram_Certificate_${safeSlug}.png` };
+  };
+
+  const handleGenerateAISuggestions = async (postItem) => {
+    try {
+      setAiLoadingId(postItem.id);
+      const res = await api.post("/chat/linkedin-suggestions", {
+        type: postItem.type || "certificate",
+        eventTitle: postItem.eventTitle || postItem.headline,
+        hours: postItem.hours || verifiedHours || 4,
+        points: postItem.points || userPoints || 50,
+        date: postItem.cert?.eventDate || postItem.cert?.issueDate || "",
+        certificateId: postItem.cert?.certificateId || "",
+        volunteerName: user?.fullName || user?.name || "Student Volunteer",
+        role: user?.role || "Student Volunteer",
+      });
+      const list = res?.data?.suggestions;
+      if (Array.isArray(list) && list.length > 0) {
+        setAiSuggestionsMap((prev) => ({ ...prev, [postItem.id]: { provider: res.data.provider, list } }));
+        setAiSelectedIdxMap((prev) => ({ ...prev, [postItem.id]: 0 }));
+        showToast(`Generated 5 AI LinkedIn post variations (${res.data.provider === "groq" ? "Groq AI" : res.data.provider === "openai" ? "OpenAI" : "Smart AI"})!`);
+      } else {
+        throw new Error("No suggestions returned");
+      }
+    } catch (err) {
+      showToast(err.message || "Could not generate AI suggestions", "error");
+    } finally {
+      setAiLoadingId(null);
+    }
+  };
+
+  const handleShareLinkedInWithCert = async (postItem, activeContent) => {
+    try {
+      setSharingPostId(postItem.id);
+      await navigator.clipboard.writeText(activeContent).catch(() => {});
+
+      const certToRender = postItem.cert || allCertificates?.[0] || {
+        volunteerName: user?.fullName || user?.name || "Student Volunteer",
+        eventTitle: postItem.eventTitle || "Maatram Volunteering Milestone",
+        verifiedHours: verifiedHours || 4,
+        issueDate: new Date().toLocaleDateString(),
+        certificateId: `MF-IMPACT-${userPoints}PTS`,
+      };
+
+      const { blob, filename } = await generateCertificatePng(
+        certToRender,
+        user?.fullName || user?.name || "Student Volunteer"
+      );
+
+      if (blob) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+      }
+
+      const linkedInUrl = `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(activeContent)}`;
+      window.open(linkedInUrl, "_blank", "noopener,noreferrer");
+      showToast("Post copied & Certificate PNG downloaded! Attach the downloaded certificate image in the LinkedIn post window.");
+    } catch (err) {
+      showToast("Opened LinkedIn composer with your post content.", "info");
+      window.open(`https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(activeContent)}`, "_blank", "noopener,noreferrer");
+    } finally {
+      setSharingPostId(null);
+    }
+  };
 
   // Event preview popup
   const [previewEvent, setPreviewEvent] = useState(null);
@@ -2106,20 +2271,57 @@ export default function StudentDashboard() {
       ══════════════════════════════════════════════════════════════════════ */}
       {dashboardSection === "linkedin" && (
         <div style={{ marginTop: 8 }}>
-          <div style={{ marginBottom: 20 }}>
-            <span style={{ color: "#B45309", fontSize: 11, fontWeight: 800, letterSpacing: 1.5, textTransform: "uppercase" }}>
-              SOCIAL LEADERSHIP
-            </span>
-            <h2 style={{ fontSize: 24, fontWeight: 900, margin: "4px 0", color: "#0F172A" }}>
-              Ready-to-Share LinkedIn Posts
-            </h2>
+          {/* Redesigned LinkedIn Content & Certificate Studio Banner */}
+          <div
+            style={{
+              background: "linear-gradient(135deg, #0A192F 0%, #102A54 55%, #0A66C2 100%)",
+              borderRadius: 22,
+              padding: "24px 28px",
+              marginBottom: 24,
+              color: "#FFFFFF",
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 18,
+              boxShadow: "0 12px 30px rgba(10, 25, 47, 0.18)",
+              position: "relative",
+              overflow: "hidden",
+            }}
+          >
+            <div style={{ maxWidth: 640 }}>
+              <div style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "rgba(250, 204, 21, 0.18)", border: "1px solid rgba(250, 204, 21, 0.45)", color: "#FDE047", fontSize: 11, fontWeight: 800, letterSpacing: 1.2, textTransform: "uppercase", padding: "4px 12px", borderRadius: 999, marginBottom: 10 }}>
+                <Sparkles size={13} /> AI LinkedIn Content Studio
+              </div>
+              <h2 style={{ fontSize: 26, fontWeight: 900, margin: "0 0 6px", color: "#FFFFFF", letterSpacing: "-0.02em" }}>
+                Share Your Impact &amp; Official Certificates
+              </h2>
+              <p style={{ margin: 0, fontSize: 13.5, color: "#CBD5E1", lineHeight: 1.5 }}>
+                Generate 5 tailored AI post styles (via Groq / OpenAI) for every milestone or certificate, then share directly to LinkedIn with your Certificate PNG ready to attach.
+              </p>
+            </div>
+            <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+              <div style={{ background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.2)", borderRadius: 14, padding: "10px 16px", textAlign: "center", minWidth: 95 }}>
+                <div style={{ fontSize: 20, fontWeight: 900, color: "#FDE047" }}>{allCertificates.length}</div>
+                <div style={{ fontSize: 11, fontWeight: 700, color: "#E2E8F0", textTransform: "uppercase" }}>Certificates</div>
+              </div>
+              <div style={{ background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.2)", borderRadius: 14, padding: "10px 16px", textAlign: "center", minWidth: 95 }}>
+                <div style={{ fontSize: 20, fontWeight: 900, color: "#FFFFFF" }}>{userPoints}</div>
+                <div style={{ fontSize: 11, fontWeight: 700, color: "#E2E8F0", textTransform: "uppercase" }}>Points</div>
+              </div>
+            </div>
           </div>
 
           {(() => {
             const completedEvents = applications.filter((a) => a.status === "Completed");
             const certPosts = (allCertificates || []).map((c, idx) => ({
               id: `post_cert_${c.certificateId || idx}`,
+              type: "certificate",
               tag: "Official Certificate",
+              eventTitle: c.eventTitle,
+              hours: c.verifiedHours || 4,
+              points: c.pointsAwarded || 50,
+              cert: c,
               headline: `Participation Certificate: ${c.eventTitle}`,
               content:
                 c.linkedInPost ||
@@ -2130,7 +2332,18 @@ export default function StudentDashboard() {
               .filter((a) => !certificates.some((c) => c.eventTitle === (a.opportunityTitle || a.event?.title)))
               .map((a, idx) => ({
                 id: `post_event_${idx}`,
+                type: "event",
                 tag: "Event Completion",
+                eventTitle: a.opportunityTitle || a.event?.title || "Community Drive",
+                hours: a.event?.durationHours || 4,
+                points: a.event?.points || 50,
+                cert: {
+                  volunteerName: user?.fullName || user?.name || "Student Volunteer",
+                  eventTitle: a.opportunityTitle || a.event?.title || "Community Drive",
+                  verifiedHours: a.event?.durationHours || 4,
+                  eventDate: a.eventDate || "2026",
+                  certificateId: a.certificateId || a.referenceId || "MF-CERT-2026",
+                },
                 headline: `Completed Initiative: ${a.opportunityTitle || a.event?.title || "Community Drive"}`,
                 content: `I am proud to share that I have successfully completed the volunteering initiative for "${a.opportunityTitle || a.event?.title || "Community Service"}" with Maatram Foundation!\n\nDedicated ${a.event?.durationHours || 4} hours to creating meaningful community impact. Grateful to be part of the change!\n\n"Thank you for being part of the Maatram community. Your contribution is helping us build a better tomorrow!"\n\n#MaatramFoundation #Volunteering #SocialImpact #StudentLeadership`,
               }));
@@ -2138,7 +2351,12 @@ export default function StudentDashboard() {
             const postsToShare = [
               {
                 id: "post_summary",
+                type: "summary",
                 tag: "Volunteering Journey Summary",
+                eventTitle: "Maatram Volunteering Milestone",
+                hours: verifiedHours,
+                points: userPoints,
+                cert: allCertificates?.[0] || null,
                 headline: `Milestone Achieved: ${userPoints} Points & ${verifiedHours} Verified Community Service Hours`,
                 content: `Proud to share my volunteering milestone with Maatram Foundation! 🌟\n\nOver the past months, I have dedicated ${verifiedHours} hours on-ground and earned ${userPoints} leadership points empowering deserving high school students and rural communities.\n\nVolunteering has helped me sharpen my communication, team coordination, and empathetic leadership skills.\n\nThank you to the mentors and coordinators at Maatram Foundation for building this platform! 🤝\n\n#MaatramFoundation #Volunteering #SocialImpact #StudentLeadership #CommunityFirst`,
               },
@@ -2147,10 +2365,11 @@ export default function StudentDashboard() {
             ];
 
             const authorName = user?.name || user?.fullName || "Student Volunteer";
+            const authorAvatar = user?.avatar || user?.profilePhoto || "";
             const renderPost = (text) =>
               text.split(/(#[A-Za-z0-9_]+)/g).map((part, i) =>
                 part.startsWith("#") ? (
-                  <span key={i} style={{ color: "#0A66C2", fontWeight: 600 }}>{part}</span>
+                  <span key={i} style={{ color: "#0A66C2", fontWeight: 700 }}>{part}</span>
                 ) : (
                   part
                 )
@@ -2160,163 +2379,312 @@ export default function StudentDashboard() {
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "repeat(auto-fill, minmax(min(440px, 100%), 1fr))",
-                  gridAutoRows: "1fr", /* every card = same height */
+                  gridTemplateColumns: "repeat(auto-fill, minmax(min(460px, 100%), 1fr))",
+                  gridAutoRows: "1fr",
                   alignItems: "stretch",
-                  gap: 22,
+                  gap: 24,
                 }}
               >
-                {postsToShare.map((postItem, idx) => (
-                  <div
-                    key={postItem.id}
-                    style={{
-                      background: "#FFFFFF",
-                      borderRadius: 22,
-                      border: "1.5px solid #FBEBB0",
-                      boxShadow: "0 8px 24px rgba(15, 23, 42, 0.06)",
-                      overflow: "hidden",
-                      display: "flex",
-                      flexDirection: "column",
-                      height: "100%",
-                    }}
-                  >
-                    {/* Card header */}
+                {postsToShare.map((postItem, idx) => {
+                  const aiData = aiSuggestionsMap[postItem.id];
+                  const selectedAiIdx = aiSelectedIdxMap[postItem.id] ?? 0;
+                  const activeSuggestion = aiData?.list?.[selectedAiIdx];
+                  const displayHeadline = activeSuggestion?.headline || postItem.headline;
+                  const displayContent = activeSuggestion?.content || postItem.content;
+                  const isGenerating = aiLoadingId === postItem.id;
+                  const isSharing = sharingPostId === postItem.id;
+
+                  return (
                     <div
+                      key={postItem.id}
                       style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        gap: 10,
-                        padding: "14px 20px",
                         background: "#FFFFFF",
-                        borderBottom: "1px solid #FDE68A",
+                        borderRadius: 22,
+                        border: "1.5px solid #E2E8F0",
+                        boxShadow: "0 10px 28px rgba(15, 23, 42, 0.06)",
+                        overflow: "hidden",
+                        display: "flex",
+                        flexDirection: "column",
+                        height: "100%",
                       }}
                     >
-                      <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 12.5, fontWeight: 800, color: "#854D0E" }}>
-                        <span
-                          style={{
-                            width: 28,
-                            height: 28,
-                            borderRadius: 8,
-                            background: "#FACC15",
-                            color: "#422006",
-                            display: "inline-flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                          }}
-                        >
-                          <Share2 size={14} />
-                        </span>
-                        {postItem.tag}
-                      </span>
-                      <span style={{ fontSize: 12, fontWeight: 700, color: "#64748B" }}>LinkedIn Post</span>
-                    </div>
-
-                    <div style={{ padding: "18px 20px 20px", display: "flex", flexDirection: "column", flex: 1 }}>
-                      <h3 style={{ margin: "0 0 14px", fontSize: 17, fontWeight: 900, color: "#0F172A", lineHeight: 1.35, minHeight: 46 }}>
-                        {postItem.headline}
-                      </h3>
-
-                      {/* LinkedIn-style post preview (grows to fill the card) */}
+                      {/* Top Accent & Header */}
                       <div
                         style={{
-                          background: "#F8FAFC",
-                          border: "1px solid #FBEBB0",
-                          borderRadius: 16,
-                          padding: 16,
-                          marginBottom: 16,
-                          flex: 1,
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          gap: 10,
+                          padding: "14px 20px",
+                          background: "linear-gradient(90deg, #FFFBEB 0%, #FFFFFF 100%)",
+                          borderBottom: "1px solid #FDE68A",
                         }}
                       >
-                        <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
-                          <div
+                        <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 12.5, fontWeight: 800, color: "#92400E" }}>
+                          <span
                             style={{
-                              width: 42,
-                              height: 42,
-                              borderRadius: "50%",
-                              background: "linear-gradient(135deg, #FFD629 0%, #F59E0B 100%)",
-                              color: "#0F172A",
-                              fontWeight: 900,
-                              fontSize: 17,
-                              display: "flex",
+                              width: 28,
+                              height: 28,
+                              borderRadius: 8,
+                              background: "#FACC15",
+                              color: "#111827",
+                              display: "inline-flex",
                               alignItems: "center",
                               justifyContent: "center",
-                              flexShrink: 0,
                             }}
                           >
-                            {authorName.charAt(0).toUpperCase()}
-                          </div>
-                          <div style={{ lineHeight: 1.3 }}>
-                            <strong style={{ display: "block", fontSize: 14, color: "#0F172A" }}>{authorName}</strong>
-                            <span style={{ fontSize: 12, color: "#64748B" }}>Volunteer • Maatram Foundation</span>
-                          </div>
-                        </div>
+                            <Share2 size={14} />
+                          </span>
+                          {postItem.tag}
+                        </span>
 
-                        <div style={{ fontSize: 14, color: "#1E293B", lineHeight: 1.65, whiteSpace: "pre-wrap" }}>
-                          {renderPost(postItem.content)}
-                        </div>
-                      </div>
-
-                      {/* Buttons stay pinned to the bottom */}
-                      <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: "auto" }}>
                         <button
                           type="button"
-                          onClick={async () => {
-                            try {
-                              await navigator.clipboard.writeText(postItem.content);
-                              setCopiedIndex(idx);
-                              showToast("Content copied to clipboard! Paste it into LinkedIn.");
-                              setTimeout(() => setCopiedIndex(null), 3000);
-                            } catch (e) {
-                              showToast("Failed to copy automatically", "error");
-                            }
-                          }}
+                          disabled={isGenerating}
+                          onClick={() => handleGenerateAISuggestions(postItem)}
                           style={{
-                            flex: 1,
                             display: "inline-flex",
                             alignItems: "center",
-                            justifyContent: "center",
-                            gap: 7,
-                            padding: "11px 16px",
-                            borderRadius: 12,
-                            border: copiedIndex === idx ? "1.5px solid #86EFAC" : "1.5px solid #CBD5E1",
-                            background: copiedIndex === idx ? "#DCFCE7" : "#FFFFFF",
-                            color: copiedIndex === idx ? "#15803D" : "#0F172A",
+                            gap: 5,
+                            padding: "6px 12px",
+                            borderRadius: 999,
+                            border: "1px solid #C4B5FD",
+                            background: isGenerating ? "#EDE9FE" : "linear-gradient(135deg, #F5F3FF 0%, #EDE9FE 100%)",
+                            color: "#5B21B6",
+                            fontSize: 12,
                             fontWeight: 800,
-                            fontSize: 13.5,
-                            cursor: "pointer",
+                            cursor: isGenerating ? "wait" : "pointer",
                           }}
                         >
-                          {copiedIndex === idx ? <Check size={16} /> : <Copy size={16} />}
-                          {copiedIndex === idx ? "Copied!" : "Copy Post"}
+                          <Sparkles size={13} />
+                          {isGenerating ? "Generating 5..." : aiData ? "Regenerate 5 AI Posts" : "AI Suggest 5 Posts"}
                         </button>
+                      </div>
 
-                        <a
-                          href={`https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(postItem.content)}`}
-                          target="_blank"
-                          rel="noreferrer"
+                      <div style={{ padding: "18px 20px 20px", display: "flex", flexDirection: "column", flex: 1 }}>
+                        <h3 style={{ margin: "0 0 12px", fontSize: 17, fontWeight: 900, color: "#0F172A", lineHeight: 1.35 }}>
+                          {displayHeadline}
+                        </h3>
+
+                        {/* 5 AI Suggestion Tone Selector Tabs */}
+                        {aiData?.list?.length > 0 && (
+                          <div style={{ marginBottom: 12 }}>
+                            <div style={{ fontSize: 11, fontWeight: 800, color: "#6D28D9", textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 6 }}>
+                              ✨ Pick from 5 AI-Generated Styles ({aiData.provider === "groq" ? "Groq" : aiData.provider === "openai" ? "OpenAI" : "AI"}):
+                            </div>
+                            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                              {aiData.list.map((opt, oIdx) => {
+                                const active = selectedAiIdx === oIdx;
+                                return (
+                                  <button
+                                    key={oIdx}
+                                    type="button"
+                                    onClick={() => setAiSelectedIdxMap((prev) => ({ ...prev, [postItem.id]: oIdx }))}
+                                    style={{
+                                      padding: "5px 10px",
+                                      borderRadius: 999,
+                                      fontSize: 11.5,
+                                      fontWeight: 700,
+                                      cursor: "pointer",
+                                      border: active ? "1.5px solid #0A66C2" : "1px solid #CBD5E1",
+                                      background: active ? "#EFF6FF" : "#F8FAFC",
+                                      color: active ? "#0A66C2" : "#475569",
+                                    }}
+                                  >
+                                    {oIdx + 1}. {opt.tone}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* LinkedIn Post Preview Box */}
+                        <div
                           style={{
-                            flex: 1.3,
-                            display: "inline-flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            gap: 7,
-                            padding: "11px 16px",
-                            borderRadius: 12,
-                            background: "#0A66C2",
-                            color: "#FFFFFF",
-                            fontWeight: 800,
-                            fontSize: 13.5,
-                            textDecoration: "none",
-                            boxShadow: "0 6px 16px rgba(10, 102, 194, 0.28)",
+                            background: "#F8FAFC",
+                            border: "1px solid #E2E8F0",
+                            borderRadius: 16,
+                            padding: 16,
+                            marginBottom: 14,
+                            flex: 1,
+                            display: "flex",
+                            flexDirection: "column",
+                            justifyContent: "space-between",
+                            gap: 12,
                           }}
                         >
-                          <Share2 size={16} /> Share on LinkedIn
-                        </a>
+                          <div>
+                            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
+                              {authorAvatar ? (
+                                <img
+                                  src={authorAvatar}
+                                  alt={authorName}
+                                  style={{ width: 42, height: 42, borderRadius: "50%", objectFit: "cover", border: "2px solid #FACC15", flexShrink: 0 }}
+                                />
+                              ) : (
+                                <div
+                                  style={{
+                                    width: 42,
+                                    height: 42,
+                                    borderRadius: "50%",
+                                    background: "linear-gradient(135deg, #FFD629 0%, #F59E0B 100%)",
+                                    color: "#0F172A",
+                                    fontWeight: 900,
+                                    fontSize: 17,
+                                    display: "flex",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                    flexShrink: 0,
+                                  }}
+                                >
+                                  {authorName.charAt(0).toUpperCase()}
+                                </div>
+                              )}
+                              <div style={{ lineHeight: 1.3 }}>
+                                <strong style={{ display: "block", fontSize: 14, color: "#0F172A" }}>{authorName}</strong>
+                                <span style={{ fontSize: 12, color: "#64748B" }}>Volunteer • Maatram Foundation</span>
+                              </div>
+                            </div>
+
+                            <div style={{ fontSize: 13.5, color: "#1E293B", lineHeight: 1.65, whiteSpace: "pre-wrap" }}>
+                              {renderPost(displayContent)}
+                            </div>
+                          </div>
+
+                          {/* Certificate Attachment Card inside LinkedIn Preview */}
+                          <div
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "space-between",
+                              gap: 10,
+                              padding: "10px 12px",
+                              borderRadius: 12,
+                              background: "linear-gradient(135deg, #1D42A6 0%, #13296B 100%)",
+                              border: "1.5px solid #F5C518",
+                              color: "#FFFFFF",
+                            }}
+                          >
+                            <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+                              <div style={{ width: 34, height: 34, borderRadius: 8, background: "rgba(245, 197, 24, 0.2)", color: "#F5C518", display: "grid", placeItems: "center", flexShrink: 0 }}>
+                                <Award size={18} />
+                              </div>
+                              <div style={{ minWidth: 0 }}>
+                                <div style={{ fontSize: 11, fontWeight: 800, color: "#FDE047", textTransform: "uppercase", letterSpacing: 0.5 }}>
+                                  Attached Certificate PNG
+                                </div>
+                                <div style={{ fontSize: 12.5, fontWeight: 700, color: "#FFFFFF", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                  {postItem.cert?.eventTitle || postItem.eventTitle || "Maatram Certificate"}
+                                </div>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const certObj = postItem.cert || {
+                                  volunteerName: authorName,
+                                  eventTitle: postItem.eventTitle || "Maatram Volunteering Milestone",
+                                  verifiedHours: verifiedHours || 4,
+                                  issueDate: new Date().toLocaleDateString(),
+                                  certificateId: `MF-IMPACT-${userPoints}PTS`,
+                                };
+                                const { blob, filename } = await generateCertificatePng(certObj, authorName);
+                                if (blob) {
+                                  const u = URL.createObjectURL(blob);
+                                  const a = document.createElement("a");
+                                  a.href = u;
+                                  a.download = filename;
+                                  document.body.appendChild(a);
+                                  a.click();
+                                  document.body.removeChild(a);
+                                  setTimeout(() => URL.revokeObjectURL(u), 3000);
+                                  showToast("Certificate PNG downloaded!");
+                                }
+                              }}
+                              style={{
+                                background: "rgba(255,255,255,0.15)",
+                                border: "1px solid rgba(255,255,255,0.3)",
+                                color: "#FFFFFF",
+                                borderRadius: 8,
+                                padding: "5px 10px",
+                                fontSize: 11.5,
+                                fontWeight: 700,
+                                cursor: "pointer",
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: 4,
+                                flexShrink: 0,
+                              }}
+                            >
+                              <Download size={12} /> PNG
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Action Buttons */}
+                        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: "auto" }}>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                await navigator.clipboard.writeText(displayContent);
+                                setCopiedIndex(idx);
+                                showToast("Content copied to clipboard!");
+                                setTimeout(() => setCopiedIndex(null), 3000);
+                              } catch (e) {
+                                showToast("Failed to copy automatically", "error");
+                              }
+                            }}
+                            style={{
+                              flex: 1,
+                              display: "inline-flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              gap: 7,
+                              padding: "11px 14px",
+                              borderRadius: 12,
+                              border: copiedIndex === idx ? "1.5px solid #86EFAC" : "1.5px solid #CBD5E1",
+                              background: copiedIndex === idx ? "#DCFCE7" : "#FFFFFF",
+                              color: copiedIndex === idx ? "#15803D" : "#0F172A",
+                              fontWeight: 800,
+                              fontSize: 13,
+                              cursor: "pointer",
+                            }}
+                          >
+                            {copiedIndex === idx ? <Check size={16} /> : <Copy size={16} />}
+                            {copiedIndex === idx ? "Copied!" : "Copy Post"}
+                          </button>
+
+                          <button
+                            type="button"
+                            disabled={isSharing}
+                            onClick={() => handleShareLinkedInWithCert(postItem, displayContent)}
+                            style={{
+                              flex: 1.5,
+                              display: "inline-flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              gap: 7,
+                              padding: "11px 16px",
+                              borderRadius: 12,
+                              border: "none",
+                              background: "linear-gradient(135deg, #0A66C2 0%, #004182 100%)",
+                              color: "#FFFFFF",
+                              fontWeight: 800,
+                              fontSize: 13,
+                              cursor: isSharing ? "wait" : "pointer",
+                              boxShadow: "0 6px 16px rgba(10, 102, 194, 0.28)",
+                            }}
+                          >
+                            <Share2 size={15} />
+                            {isSharing ? "Preparing Cert..." : "Share Post + Cert on LinkedIn"}
+                          </button>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             );
           })()}

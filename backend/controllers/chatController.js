@@ -165,6 +165,146 @@ const getChatStatus = async (req, res) => {
   }
 };
 
+// ─── POST /api/chat/linkedin-suggestions ─────────────────────────────────────
+const generateLinkedInSuggestions = async (req, res) => {
+  try {
+    const {
+      type = "certificate",
+      eventTitle = "Community Volunteering Drive",
+      hours = 4,
+      points = 50,
+      date = "",
+      certificateId = "",
+      volunteerName = "",
+      role = "Volunteer",
+    } = req.body || {};
+
+    const name = volunteerName || req.user?.fullName || req.user?.name || "Maatram Volunteer";
+    const groqKey = (process.env.GROQ_API_KEY || "").trim();
+    const openaiKey = (process.env.OPENAI_API_KEY || "").trim();
+
+    const prompt = `You are a professional LinkedIn career coach for Maatram Foundation student & alumni volunteers.
+Generate 5 distinct, authentic, high-engagement LinkedIn post options for:
+- Volunteer Name: ${name} (${role})
+- Achievement Type: ${type === "summary" ? "Volunteering Journey Milestone Summary" : `Official Certificate for "${eventTitle}"`}
+- Verified Hours: ${hours} hrs
+- Leadership Points: ${points} pts
+${date ? `- Date: ${date}` : ""}
+${certificateId ? `- Certificate ID: ${certificateId}` : ""}
+
+Return ONLY valid JSON (no markdown fences) as an array of exactly 5 objects with keys: "tone", "headline", "content".
+Use these 5 tones in order:
+1. "Storytelling" (warm personal narrative + emoji)
+2. "Impact & Metrics" (highlights ${hours} hrs, ${points} pts, and youth empowerment)
+3. "Leadership & Skills" (highlights teamwork, communication, mentoring)
+4. "Short & Punchy" (crisp 3-4 line post)
+5. "Gratitude & Community" (thanks mentors, coordinators, and Maatram Foundation)
+
+Each "content" must end with 4-5 relevant hashtags including #MaatramFoundation #Volunteering #SocialImpact.`;
+
+    let suggestions = null;
+    let provider = "template";
+
+    const tryLLM = async (url, apiKey, model, providerName) => {
+      const resp = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model,
+          temperature: 0.75,
+          max_tokens: 1400,
+          messages: [
+            { role: "system", content: "You output strictly valid JSON arrays of 5 LinkedIn post objects." },
+            { role: "user", content: prompt },
+          ],
+        }),
+      });
+      if (!resp.ok) throw new Error(`${providerName} HTTP ${resp.status}`);
+      const json = await resp.json();
+      const raw = json?.choices?.[0]?.message?.content || "";
+      const cleaned = raw.replace(/```json|```/gi, "").trim();
+      const start = cleaned.indexOf("[");
+      const end = cleaned.lastIndexOf("]");
+      if (start === -1 || end === -1) throw new Error("Invalid JSON array");
+      const parsed = JSON.parse(cleaned.slice(start, end + 1));
+      if (!Array.isArray(parsed) || parsed.length === 0) throw new Error("Empty suggestions");
+      return parsed.slice(0, 5).map((item, idx) => ({
+        tone: String(item.tone || `Option ${idx + 1}`),
+        headline: String(item.headline || `${eventTitle} — Option ${idx + 1}`),
+        content: String(item.content || "").trim(),
+      }));
+    };
+
+    if (groqKey) {
+      try {
+        suggestions = await tryLLM(
+          "https://api.groq.com/openai/v1/chat/completions",
+          groqKey,
+          process.env.GROQ_MODEL || "llama-3.3-70b-versatile",
+          "Groq"
+        );
+        provider = "groq";
+      } catch (e) {
+        console.warn("[LinkedIn AI] Groq fallback:", e.message);
+      }
+    }
+
+    if (!suggestions && openaiKey) {
+      try {
+        suggestions = await tryLLM(
+          "https://api.openai.com/v1/chat/completions",
+          openaiKey,
+          process.env.OPENAI_MODEL || "gpt-4o-mini",
+          "OpenAI"
+        );
+        provider = "openai";
+      } catch (e) {
+        console.warn("[LinkedIn AI] OpenAI fallback:", e.message);
+      }
+    }
+
+    if (!suggestions) {
+      const subject = type === "summary"
+        ? `my volunteering milestone of ${points} points & ${hours} verified hours`
+        : `"${eventTitle}"`;
+      suggestions = [
+        {
+          tone: "Storytelling",
+          headline: `My Journey with ${type === "summary" ? "Maatram Foundation" : eventTitle}`,
+          content: `Every hour spent giving back leaves a lasting mark. 🌟\n\nI'm excited to share ${subject} with Maatram Foundation! Working directly alongside students and mentors reminded me how powerful community-driven education truly is.\n\n#MaatramFoundation #Volunteering #SocialImpact #YouthEmpowerment #CommunityFirst`,
+        },
+        {
+          tone: "Impact & Metrics",
+          headline: `${hours} Verified Hours · ${points} Leadership Points`,
+          content: `Proud milestone alert! 🚀\n\n• Initiative: ${type === "summary" ? "Maatram Community Impact" : eventTitle}\n• Verified Contribution: ${hours} hours\n• Impact Earned: ${points} leadership points\n\nGrateful to Maatram Foundation for turning student energy into measurable social change.\n\n#MaatramFoundation #SocialImpact #StudentLeadership #Volunteering`,
+        },
+        {
+          tone: "Leadership & Skills",
+          headline: `Building Real-World Leadership Through Volunteering`,
+          content: `Volunteering with Maatram Foundation through ${subject} has been an incredible leadership classroom. 🤝\n\nFrom team coordination and active mentoring to on-ground execution (${hours} verified hours), every moment sharpened my empathy and problem-solving skills.\n\n#Leadership #MaatramFoundation #Volunteering #SkillBuilding #SocialImpact`,
+        },
+        {
+          tone: "Short & Punchy",
+          headline: `Milestone Unlocked with Maatram Foundation`,
+          content: `Honored to complete ${subject} with Maatram Foundation (${hours} verified hrs · ${points} pts)! ✨\n\nSmall consistent actions create big educational impact. Proud to contribute!\n\n#MaatramFoundation #Volunteering #SocialImpact #StudentLeadership`,
+        },
+        {
+          tone: "Gratitude & Community",
+          headline: `Thank You, Maatram Foundation Mentors & Peers`,
+          content: `Grateful to receive recognition for ${subject} at Maatram Foundation! 🙏\n\nA huge thank you to the coordinators, mentors, and fellow volunteers who made these ${hours} hours so meaningful. Looking forward to many more drives ahead!\n\n#Gratitude #MaatramFoundation #Volunteering #CommunityImpact #YouthMentorship`,
+        },
+      ];
+    }
+
+    return res.json({ success: true, data: { provider, suggestions } });
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message || "Failed to generate LinkedIn suggestions" });
+  }
+};
+
 module.exports = {
   sendMessage,
   uploadDocument,
@@ -172,4 +312,5 @@ module.exports = {
   deleteDocument,
   rebuildIndex,
   getChatStatus,
+  generateLinkedInSuggestions,
 };

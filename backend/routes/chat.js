@@ -13,6 +13,7 @@ const {
   deleteDocument,
   rebuildIndex,
   getChatStatus,
+  generateLinkedInSuggestions,
 } = require("../controllers/chatController");
 
 // Multer setup for PDF uploads
@@ -45,6 +46,9 @@ const upload = multer({
 // ── Public / Auth Routes ─────────────────────────────────────────────────────
 // Chat message — requires auth (any logged-in user)
 router.post("/message", protect, sendMessage);
+
+// AI LinkedIn 5-post suggestion generator (Groq / OpenAI)
+router.post("/linkedin-suggestions", protect, generateLinkedInSuggestions);
 
 // Status check — public
 router.get("/status", getChatStatus);
