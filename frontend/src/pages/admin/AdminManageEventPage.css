@@ -2102,8 +2102,8 @@
 }
 
 .adm-manage-page .adm-table thead tr {
-  background: #F9FAFB;
-  border-bottom: 1px solid #E5E7EB;
+  background: #FFFFFF;
+  border-bottom: 1.5px solid #111827;
 }
 
 .adm-manage-page .adm-table th {
@@ -2514,4 +2514,79 @@
   .adm-manage-page .adm-feedback-list {
     grid-template-columns: 1fr;
   }
+}
+
+/* QR Card & Selected Experience Pill Polish */
+.adm-qr-card {
+  background: #FFFFFF;
+  border: 1px solid #E5E7EB;
+  border-radius: 14px;
+  padding: 20px;
+  text-align: center;
+}
+
+.adm-qr-card h3 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 800;
+  color: #111827;
+}
+
+.adm-qr-card > p {
+  margin: 0 0 14px;
+  font-size: 12px;
+  color: #6B7280;
+}
+
+.adm-qr-code-center {
+  margin: 12px 0 14px;
+  text-align: center;
+}
+
+.adm-qr-code-center small {
+  display: block;
+  font-size: 11.5px;
+  color: #6B7280;
+  margin-bottom: 2px;
+}
+
+.adm-qr-code-center strong {
+  display: block;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #111827;
+  margin-bottom: 6px;
+}
+
+.adm-qr-actions-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.adm-btn-invalidate {
+  background: #FFFFFF;
+  color: #DC2626;
+  border: 1px solid #FECACA;
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.adm-btn-invalidate:hover {
+  background: #FEF2F2;
+}
+
+.adm-exp-pill {
+  display: inline-block;
+  background: #F3F4F6;
+  color: #374151;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 6px;
+  margin-bottom: 3px;
 }

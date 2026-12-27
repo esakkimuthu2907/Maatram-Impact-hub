@@ -1281,8 +1281,10 @@ export default function AdminManageEventPage() {
                         <small>{v.department} · {isHostel(v) ? "Hosteller" : "Day Scholar"}</small>
                       </td>
                       <td>
-                        <span className={`adm-chip tier-${tierOf(v)}`}>{v.repeatCount || 0}× repeat</span>
-                        <small>{v.totalPoints || 0} pts · {v.completedEventsCount || 0} drives</small>
+                        <span className="adm-exp-pill">
+                          {tierOf(v) === "high" ? "High" : tierOf(v) === "mid" ? "Medium" : "First-time"}
+                        </span>
+                        <small>{v.totalPoints || 0} points, {v.completedEventsCount || 0} drives</small>
                       </td>
                       <td className="adm-td-right">
                         <div className="adm-row-actions">
@@ -1316,8 +1318,8 @@ export default function AdminManageEventPage() {
         <div className="adm-attendance">
           {/* QR card */}
           <aside className="adm-qr-card">
-            <h3>Event check-in QR</h3>
-            <p>Volunteers scan this to mark verified attendance.</p>
+            <h3>Check-in QR</h3>
+            <p>Scans open 10 minutes before start</p>
 
             <div className="adm-qr-frame">
               {qrTokenData ? (
@@ -1329,7 +1331,7 @@ export default function AdminManageEventPage() {
                     passCode: qrTokenData.checkInCode || event.checkInCode || "MF-PASS",
                     title: event.title,
                   })}
-                  size={190}
+                  size={180}
                   level="H"
                   includeMargin
                 />
@@ -1341,17 +1343,17 @@ export default function AdminManageEventPage() {
               )}
             </div>
 
-            <div className="adm-note">
-              <Clock size={14} /> Scans open 10 min before start ({event.time || "09:00 AM"})
-            </div>
-
             {qrTokenData && (
-              <>
-                <div className="adm-code-box">
-                  <div>
-                    <small>Check-in code</small>
-                    <b>{qrTokenData.checkInCode || event.checkInCode || "MF-CHECKIN"}</b>
-                  </div>
+              <div className="adm-qr-code-center">
+                <small>Check-in code</small>
+                <strong>{qrTokenData.checkInCode || event.checkInCode || "MF-CHECKIN"}</strong>
+                <div className="adm-live">● Live, valid for 24 hours</div>
+              </div>
+            )}
+
+            <div className="adm-qr-actions-grid">
+              {qrTokenData && (
+                <>
                   <button
                     className="adm-btn ghost small"
                     onClick={() => {
@@ -1359,26 +1361,22 @@ export default function AdminManageEventPage() {
                       showToast("Code copied!");
                     }}
                   >
-                    <Copy size={13} /> Copy
+                    Copy code
                   </button>
-                </div>
-                <div className="adm-live">● Live · valid for 24 hours</div>
-                <button
-                  className="adm-btn ghost full"
-                  onClick={() => downloadQRCode("event-main-qr-svg", `${fileSafe(event.title)}_CheckIn_QR.png`)}
-                >
-                  <Download size={14} /> Download PNG
-                </button>
-              </>
-            )}
-
-            <div className="adm-row full">
-              <button className="adm-btn gold grow" onClick={handleGenerateQR} disabled={generatingQR}>
-                <QrCode size={14} /> {qrTokenData ? "Regenerate" : "Generate QR"}
+                  <button
+                    className="adm-btn ghost small"
+                    onClick={() => downloadQRCode("event-main-qr-svg", `${fileSafe(event.title)}_CheckIn_QR.png`)}
+                  >
+                    Download PNG
+                  </button>
+                </>
+              )}
+              <button className="adm-btn gold small" onClick={handleGenerateQR} disabled={generatingQR}>
+                {qrTokenData ? "Regenerate" : "Generate QR"}
               </button>
               {qrTokenData && (
-                <button className="adm-btn ghost" onClick={handleInvalidateQR} title="Invalidate QR">
-                  <X size={14} />
+                <button className="adm-btn-invalidate" onClick={handleInvalidateQR}>
+                  Invalidate
                 </button>
               )}
             </div>
@@ -1433,12 +1431,17 @@ export default function AdminManageEventPage() {
                       return (
                         <tr key={rec.applicationId || rec.userId || rec.id}>
                           <td>
-                            <b>{rec.fullName || rec.volunteerName || rec.userName || rec.studentName || "Volunteer"}</b>
-                            <small>{[rec.maatramId || rec.regNumber || "MAA-VOL", rec.department].filter(Boolean).join(" · ")}</small>
+                            <div className="adm-person">
+                              <Avatar person={{ studentName: rec.fullName || rec.volunteerName || rec.userName || rec.studentName || "Volunteer", profileImage: rec.profileImage }} size={34} />
+                              <div>
+                                <b>{rec.fullName || rec.volunteerName || rec.userName || rec.studentName || "Volunteer"}</b>
+                                <small>{rec.maatramId || rec.regNumber || "MAA-VOL"}</small>
+                              </div>
+                            </div>
                           </td>
                           <td>
-                            <span className={`adm-status ${present ? "ok" : "no"}`}>
-                              {present ? <CheckCircle2 size={12} /> : <XCircle size={12} />}
+                            <span className={`adm-status-pill ${present ? "ok" : "bad"}`}>
+                              {present ? <Check size={12} /> : <X size={12} />}
                               {present ? "Present" : "Absent"}
                             </span>
                           </td>
@@ -1449,7 +1452,7 @@ export default function AdminManageEventPage() {
                                 return t ? fmtClock(t) : rec.checkInTime || "—";
                               })()}
                             </span>
-                            <small>{rec.method || "QR Code"}</small>
+                            <small>{present ? (rec.method || "QR code") : "—"}</small>
                           </td>
                           <td>
                             {ses ? (
@@ -1458,8 +1461,7 @@ export default function AdminManageEventPage() {
                                   {ses.locked ? "🔒" : <i className="adm-dot" />} {fmtHMS(ses.elapsed)}
                                 </span>
                                 <small>
-                                  {ses.hours.toFixed(2)} h · ~{ses.pts} pts
-                                  {ses.locked && ses.reason ? ` · ${ses.reason}` : ""}
+                                  {ses.locked ? (ses.reason || "Locked manually") : `${Math.round(ses.hours)} h, about ${ses.pts} points`}
                                 </small>
                               </div>
                             ) : (
@@ -1467,22 +1469,23 @@ export default function AdminManageEventPage() {
                             )}
                           </td>
                           <td className="adm-td-right">
-                            {ses && !ses.locked && (
+                            <div className="adm-row-actions">
+                              {ses && !ses.locked && (
+                                <button
+                                  className="adm-btn dark small"
+                                  onClick={() => handleLockSession(rec)}
+                                  title="Lock Time Manually & Finish Check-Out"
+                                >
+                                  Lock & check out
+                                </button>
+                              )}
                               <button
-                                className="adm-btn dark small"
-                                onClick={() => handleLockSession(rec)}
-                                style={{ marginRight: 6 }}
-                                title="Lock Time Manually & Finish Check-Out"
+                                className="adm-act-move"
+                                onClick={() => handleToggleAttendance(rec.userId, rec.applicationId, rec.status)}
                               >
-                                🔒 Lock & Check-Out
+                                {present ? "Mark absent" : "Mark present"}
                               </button>
-                            )}
-                            <button
-                              className="adm-btn ghost small"
-                              onClick={() => handleToggleAttendance(rec.userId, rec.applicationId, rec.status)}
-                            >
-                              {present ? "Mark absent" : "Mark present"}
-                            </button>
+                            </div>
                           </td>
                         </tr>
                       );

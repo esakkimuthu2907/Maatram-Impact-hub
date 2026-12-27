@@ -170,7 +170,7 @@ export default function AdminMeetingsPage() {
   const unavailableCount = allAvailabilities.filter((a) => a.response === "unavailable").length;
 
   return (
-    <div style={{ padding: "28px 36px", background: "#F8FAFC", minHeight: "100vh" }}>
+    <div style={{ padding: "28px 36px", background: "#FFFFFF", minHeight: "100vh" }}>
       {/* Toast Feedback */}
       {toastMessage && (
         <div
@@ -199,15 +199,9 @@ export default function AdminMeetingsPage() {
       {/* Header */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24, flexWrap: "wrap", gap: 16 }}>
         <div>
-          <span style={{ fontSize: 12, fontWeight: 900, color: "#CA8A04", textTransform: "uppercase", letterSpacing: 0.8 }}>
-            Admin Command Center
-          </span>
           <h1 style={{ margin: "4px 0", fontSize: 28, fontWeight: 900, color: "#0F172A" }}>
             Meetings &amp; Volunteer Availability Hub
           </h1>
-          <p style={{ margin: 0, fontSize: 14, color: "#64748B" }}>
-            Schedule and manage volunteer briefing meets, review student availability responses, and track attendance.
-          </p>
         </div>
 
         <div style={{ display: "flex", gap: 10 }}>
@@ -320,9 +314,9 @@ export default function AdminMeetingsPage() {
             fontSize: 13.5,
             fontWeight: 800,
             cursor: "pointer",
-            background: activeTab === "meetings" ? "#0F172A" : "#FFFFFF",
-            color: activeTab === "meetings" ? "#FACC15" : "#334155",
-            border: activeTab === "meetings" ? "2px solid #0F172A" : "1.5px solid #CBD5E1",
+            background: "#0F172A",
+            color: "#FFFFFF",
+            border: activeTab === "meetings" ? "3px solid #FACC15" : "3px solid #0F172A",
           }}
         >
           <Calendar size={16} /> Scheduled Meetings ({meetings.length})
@@ -340,9 +334,9 @@ export default function AdminMeetingsPage() {
             fontSize: 13.5,
             fontWeight: 800,
             cursor: "pointer",
-            background: activeTab === "availability" ? "#0F172A" : "#FFFFFF",
-            color: activeTab === "availability" ? "#FACC15" : "#334155",
-            border: activeTab === "availability" ? "2px solid #0F172A" : "1.5px solid #CBD5E1",
+            background: "#0F172A",
+            color: "#FFFFFF",
+            border: activeTab === "availability" ? "3px solid #FACC15" : "3px solid #0F172A",
           }}
         >
           <Users size={16} /> Volunteer Availability Submissions ({allAvailabilities.length})
@@ -529,7 +523,7 @@ export default function AdminMeetingsPage() {
           <div style={{ overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: 13 }}>
               <thead>
-                <tr style={{ background: "#F1F5F9", color: "#475569", borderBottom: "1.5px solid #E2E8F0" }}>
+                <tr style={{ background: "#0F172A", color: "#FFFFFF", fontSize: 14, borderBottom: "2px solid #0F172A" }}>
                   <th style={{ padding: "12px 14px", fontWeight: 800 }}>Student Volunteer</th>
                   <th style={{ padding: "12px 14px", fontWeight: 800 }}>Meeting Title</th>
                   <th style={{ padding: "12px 14px", fontWeight: 800 }}>Availability Status</th>
@@ -547,21 +541,21 @@ export default function AdminMeetingsPage() {
                   </tr>
                 ) : (
                   filteredAvailabilities.map((r, idx) => (
-                    <tr key={idx} style={{ borderBottom: "1px solid #F1F5F9" }}>
+                    <tr key={idx} style={{ background: "#FFFFFF", color: "#000000", borderBottom: "1px solid #CBD5E1" }}>
                       <td style={{ padding: "12px 14px" }}>
-                        <div style={{ fontWeight: 800, color: "#0F172A" }}>{r.studentName}</div>
-                        <div style={{ fontSize: 11, color: "#64748B" }}>{r.studentEmail || "—"}</div>
-                        <div style={{ fontSize: 11, color: "#64748B" }}>{r.college || "Anna University"}</div>
+                        <div style={{ fontWeight: 800, color: "#000000" }}>{r.studentName}</div>
+                        <div style={{ fontSize: 11, color: "#000000" }}>{r.studentEmail || "—"}</div>
+                        <div style={{ fontSize: 11, color: "#000000" }}>{r.college || "Anna University"}</div>
                       </td>
-                      <td style={{ padding: "12px 14px", fontWeight: 700, color: "#0F172A" }}>
+                      <td style={{ padding: "12px 14px", fontWeight: 700, color: "#000000" }}>
                         {r.meetingTitle}
                       </td>
                       <td style={{ padding: "12px 14px" }}>
                         <span
                           style={{
-                            background: r.response === "available" ? "#DCFCE7" : "#FEE2E2",
-                            color: r.response === "available" ? "#166534" : "#991B1B",
-                            border: r.response === "available" ? "1px solid #86EFAC" : "1px solid #FCA5A5",
+                            background: r.response === "available" ? "#15803D" : "#DC2626",
+                            color: "#FFFFFF",
+                            border: r.response === "available" ? "1px solid #15803D" : "1px solid #DC2626",
                             padding: "3px 10px",
                             borderRadius: 6,
                             fontWeight: 900,
@@ -575,20 +569,20 @@ export default function AdminMeetingsPage() {
                           {r.response === "available" ? "Available" : "Unavailable"}
                         </span>
                       </td>
-                      <td style={{ padding: "12px 14px", color: "#334155" }}>
+                      <td style={{ padding: "12px 14px", color: "#000000" }}>
                         <div>📅 {r.selectedDate || "—"}</div>
-                        <div style={{ fontSize: 11.5, color: "#64748B" }}>🕙 {r.selectedSlot || "—"}</div>
+                        <div style={{ fontSize: 11.5, color: "#000000" }}>🕙 {r.selectedSlot || "—"}</div>
                       </td>
-                      <td style={{ padding: "12px 14px", color: "#475569", maxWidth: 220 }}>
+                      <td style={{ padding: "12px 14px", color: "#000000", maxWidth: 220 }}>
                         {r.reason ? (
-                          <div style={{ fontStyle: "italic", background: "#FEF2F2", padding: "4px 8px", borderRadius: 6, border: "1px solid #FECACA" }}>
+                          <div style={{ fontStyle: "italic", background: "#FFFFFF", color: "#000000", padding: "4px 8px", borderRadius: 6, border: "1px solid #000000" }}>
                             "{r.reason}"
                           </div>
                         ) : (
                           "—"
                         )}
                       </td>
-                      <td style={{ padding: "12px 14px", color: "#64748B", fontSize: 12 }}>
+                      <td style={{ padding: "12px 14px", color: "#000000", fontSize: 12 }}>
                         {r.submittedAt ? new Date(r.submittedAt).toLocaleDateString("en-IN") : "Today"}
                       </td>
                     </tr>

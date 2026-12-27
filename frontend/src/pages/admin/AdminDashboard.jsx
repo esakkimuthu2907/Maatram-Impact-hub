@@ -9,11 +9,8 @@ import {
   CheckCircle2,
   Clock3,
   FileCheck,
-  TrendingUp,
-  Send,
   PlusCircle,
   GraduationCap,
-  Layers,
   MapPin,
   Edit3,
   Trash2,
@@ -25,9 +22,46 @@ import {
 import { useApp } from "../../context/AppContext";
 import { adminAPI } from "../../api/adminAPI";
 import { eventsAPI } from "../../api/eventsAPI";
-import DonutChart from "../../components/charts/DonutChart";
 import "../student/StudentDashboard.css";
 import "./AdminEventsPage.css";
+
+const adminTheme = `
+/* Navy and white theme for the admin summary row */
+.adm-summary-cards-row .adm-summary-card {
+  background: #ffffff !important;
+  border: 1px solid #eeeeee !important;
+  border-radius: 12px !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06) !important;
+}
+
+.adm-summary-cards-row .adm-summary-circle-icon {
+  background: #1A305D !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+.adm-summary-cards-row .adm-summary-value,
+.adm-summary-cards-row .adm-summary-label {
+  color: #111111 !important;
+}
+
+.adm-post-event-btn {
+  background: #1A305D !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+}
+
+.adm-post-event-btn:hover {
+  background: #12213F !important;
+}
+
+.adm-post-event-btn:focus-visible {
+  outline: 3px solid #1A305D;
+  outline-offset: 2px;
+}
+`;
 
 export default function AdminDashboard() {
   const {
@@ -41,17 +75,6 @@ export default function AdminDashboard() {
   const [statsData, setStatsData] = useState(null);
   const [userList, setUserList] = useState([]);
   const [loading, setLoading] = useState(true);
-
-  // Broadcast Notification Modal
-  const [showBroadcastModal, setShowBroadcastModal] = useState(false);
-  const [broadcastForm, setBroadcastForm] = useState({
-    targetType: "ALL", // "ALL" | "EVENT_APPROVED" | "SELECTED"
-    targetEventId: "",
-    title: "",
-    message: "",
-    link: "/dashboard",
-  });
-  const [submittingBroadcast, setSubmittingBroadcast] = useState(false);
   const [rejectionReminders, setRejectionReminders] = useState([]);
   const [approvingRejectionId, setApprovingRejectionId] = useState(null);
 
@@ -143,38 +166,11 @@ export default function AdminDashboard() {
     }
   };
 
-  const handleSendBroadcast = async (e) => {
-    e.preventDefault();
-    if (!broadcastForm.title.trim() || !broadcastForm.message.trim()) {
-      showToast("Title and message are required.", "error");
-      return;
-    }
-    try {
-      setSubmittingBroadcast(true);
-      const res = await adminAPI.broadcastNotification(broadcastForm);
-      showToast(res.message || "Notification sent successfully!");
-      setShowBroadcastModal(false);
-      setBroadcastForm({
-        targetType: "ALL",
-        targetEventId: "",
-        title: "",
-        message: "",
-        link: "/dashboard",
-      });
-      loadDashboardData();
-    } catch (err) {
-      showToast(err.message || "Broadcast failed", "error");
-    } finally {
-      setSubmittingBroadcast(false);
-    }
-  };
-
-  const labelStyle = { display: "block", fontSize: 13, fontWeight: 700, color: "#334155", marginBottom: 6 };
-  const inputStyle = { width: "100%", padding: "10px 12px", borderRadius: 8, border: "1px solid #CBD5E1" };
-
   return (
     // White page background (was grey)
     <div className="dashboard-container" style={{ background: "#FFFFFF", minHeight: "100vh" }}>
+      <style>{adminTheme}</style>
+
       {/* 0. MAATRAM FOUNDATION BANNER IMAGE */}
       <div className="adm-top-image-banner">
         <img
@@ -262,7 +258,7 @@ export default function AdminDashboard() {
           </div>
           <div>
             <div className="adm-summary-value">{kpis.totalRegisteredStudents}</div>
-            <div className="adm-summary-label">Total Students</div>
+            <div className="adm-summary-label">Total students</div>
           </div>
         </div>
 
@@ -272,7 +268,7 @@ export default function AdminDashboard() {
           </div>
           <div>
             <div className="adm-summary-value">{kpis.totalActiveVolunteers}</div>
-            <div className="adm-summary-label">Active Volunteers</div>
+            <div className="adm-summary-label">Active volunteers</div>
           </div>
         </div>
 
@@ -282,7 +278,7 @@ export default function AdminDashboard() {
           </div>
           <div>
             <div className="adm-summary-value">{kpis.totalRegisteredAlumni}</div>
-            <div className="adm-summary-label">Registered Alumni</div>
+            <div className="adm-summary-label">Registered alumni</div>
           </div>
         </div>
 
@@ -292,12 +288,12 @@ export default function AdminDashboard() {
           </div>
           <div>
             <div className="adm-summary-value">{kpis.totalInterests}</div>
-            <div className="adm-summary-label">Event Interests</div>
+            <div className="adm-summary-label">Event interests</div>
           </div>
         </div>
 
         <Link to="/admin/events" className="adm-post-event-btn">
-          <PlusCircle size={18} /> Post Event
+          <PlusCircle size={18} /> Post event
         </Link>
       </div>
 
@@ -546,188 +542,6 @@ export default function AdminDashboard() {
           </div>
         </div>
       </div>
-
-      {/* QUICK HUB NAVIGATION BAR */}
-      <div
-        style={{
-          background: "#FFFFFF",
-          padding: "16px 20px",
-          borderRadius: 16,
-          border: "1px solid #E2E8F0",
-          display: "flex",
-          flexWrap: "wrap",
-          gap: 12,
-          alignItems: "center",
-          justifyContent: "space-between",
-          marginBottom: 24,
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <Layers size={18} color="#0066CC" />
-          <strong style={{ fontSize: 14, color: "#0F172A" }}>Admin Quick Links:</strong>
-        </div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-          <Link to="/admin/events" className="dash-btn dash-btn-outline" style={{ fontSize: 13, padding: "6px 14px" }}>
-            <Calendar size={14} /> Events &amp; Slots
-          </Link>
-          <Link to="/admin/users" className="dash-btn dash-btn-outline" style={{ fontSize: 13, padding: "6px 14px" }}>
-            <Users size={14} /> Student Management
-          </Link>
-          <Link to="/admin/alumni" className="dash-btn dash-btn-outline" style={{ fontSize: 13, padding: "6px 14px" }}>
-            <GraduationCap size={14} /> Alumni Supervisors
-          </Link>
-          <Link to="/admin/reports" className="dash-btn dash-btn-outline" style={{ fontSize: 13, padding: "6px 14px" }}>
-            <TrendingUp size={14} /> Analytics &amp; Reports
-          </Link>
-          <button
-            type="button"
-            onClick={() => setShowBroadcastModal(true)}
-            className="dash-btn dash-btn-primary"
-            style={{ fontSize: 13, padding: "6px 14px" }}
-          >
-            <Send size={14} /> Broadcast Alert
-          </button>
-        </div>
-      </div>
-
-      {/* CHARTS ROW */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(420px, 1fr))",
-          gap: 20,
-          marginBottom: 24,
-        }}
-      >
-        <div className="dash-card">
-          <div className="card-header-row">
-            <div>
-              <h2 className="card-title">Volunteer Applications Breakdown</h2>
-              <p className="card-subtext">Current status of all submitted volunteering drive applications</p>
-            </div>
-            <span
-              style={{
-                fontSize: 12,
-                fontWeight: 700,
-                color: "#0066CC",
-                background: "#EFF6FF",
-                padding: "4px 10px",
-                borderRadius: 12,
-              }}
-            >
-              Active Cycle
-            </span>
-          </div>
-          <div style={{ padding: "16px 0" }}>
-            <DonutChart
-              data={[
-                { label: "Approved Volunteers", value: kpis.approvedVolunteers, color: "#10B981" },
-                { label: "Pending Review", value: kpis.pendingApplications, color: "#F59E0B" },
-                { label: "Completed Drives", value: kpis.completedEvents, color: "#6366F1" },
-                { label: "Rejected / Full", value: 1, color: "#EF4444" },
-              ]}
-              centerValue={kpis.approvedVolunteers + kpis.pendingApplications}
-              centerLabel="Total Applications"
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* BROADCAST ANNOUNCEMENT MODAL */}
-      {showBroadcastModal && (
-        <div className="modal-backdrop">
-          <div className="modal-card" style={{ maxWidth: 540 }}>
-            <div className="modal-header">
-              <div>
-                <h3 className="modal-title">Send Live Broadcast Notification</h3>
-                <p style={{ color: "#64748B", fontSize: 13, margin: "4px 0 0" }}>
-                  Notify students instantly inside their dashboard and push alerts.
-                </p>
-              </div>
-              <button className="close-modal-btn" onClick={() => setShowBroadcastModal(false)}>
-                ✕
-              </button>
-            </div>
-
-            <form onSubmit={handleSendBroadcast} style={{ padding: "20px 24px" }}>
-              <div style={{ marginBottom: 16 }}>
-                <label style={labelStyle}>Target Audience *</label>
-                <select
-                  value={broadcastForm.targetType}
-                  onChange={(e) => setBroadcastForm({ ...broadcastForm, targetType: e.target.value })}
-                  style={inputStyle}
-                >
-                  <option value="ALL">All Registered Students</option>
-                  <option value="EVENT_APPROVED">Approved Volunteers of a Specific Event</option>
-                </select>
-              </div>
-
-              {broadcastForm.targetType === "EVENT_APPROVED" && (
-                <div style={{ marginBottom: 16 }}>
-                  <label style={labelStyle}>Select Event *</label>
-                  <select
-                    value={broadcastForm.targetEventId}
-                    onChange={(e) => setBroadcastForm({ ...broadcastForm, targetEventId: e.target.value })}
-                    required
-                    style={inputStyle}
-                  >
-                    <option value="">-- Choose Event --</option>
-                    {events.map((evt) => (
-                      <option key={evt.id || evt._id} value={evt.id || evt._id}>
-                        {evt.title} ({evt.category})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              <div style={{ marginBottom: 16 }}>
-                <label style={labelStyle}>Notification Headline *</label>
-                <input
-                  type="text"
-                  placeholder="e.g. Venue Change Notice / Important Briefing"
-                  value={broadcastForm.title}
-                  onChange={(e) => setBroadcastForm({ ...broadcastForm, title: e.target.value })}
-                  required
-                  style={inputStyle}
-                />
-              </div>
-
-              <div style={{ marginBottom: 16 }}>
-                <label style={labelStyle}>Notification Message *</label>
-                <textarea
-                  rows={4}
-                  placeholder="Enter detailed notification message for volunteers..."
-                  value={broadcastForm.message}
-                  onChange={(e) => setBroadcastForm({ ...broadcastForm, message: e.target.value })}
-                  required
-                  style={inputStyle}
-                />
-              </div>
-
-              <div style={{ marginBottom: 20 }}>
-                <label style={labelStyle}>Destination Link</label>
-                <input
-                  type="text"
-                  placeholder="/opportunities or /dashboard"
-                  value={broadcastForm.link}
-                  onChange={(e) => setBroadcastForm({ ...broadcastForm, link: e.target.value })}
-                  style={inputStyle}
-                />
-              </div>
-
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: 12 }}>
-                <button type="button" className="dash-btn dash-btn-outline" onClick={() => setShowBroadcastModal(false)}>
-                  Cancel
-                </button>
-                <button type="submit" className="dash-btn dash-btn-primary" disabled={submittingBroadcast}>
-                  <Send size={15} /> {submittingBroadcast ? "Sending..." : "Send Announcement"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

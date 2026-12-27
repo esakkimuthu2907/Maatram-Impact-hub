@@ -84,7 +84,6 @@ export default function Sidebar({ collapsed, onToggleCollapse, isMobile, onClose
       title: "Maatram Hackathon",
       path: "/hackathon/portal",
       icon: Flame,
-      badge: "NEW",
     },
   ];
 
@@ -179,7 +178,6 @@ export default function Sidebar({ collapsed, onToggleCollapse, isMobile, onClose
       title: "Maatram Hackathon",
       path: "/hackathon/portal",
       icon: Flame,
-      badge: "2026",
     },
 
   ];
