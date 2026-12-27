@@ -2389,316 +2389,359 @@ export default function StudentDashboard() {
               );
 
             return (
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fill, minmax(min(460px, 100%), 1fr))",
-                  gridAutoRows: "1fr",
-                  alignItems: "stretch",
-                  gap: 24,
-                }}
-              >
-                {postsToShare.map((postItem, idx) => {
-                  const aiData = aiSuggestionsMap[postItem.id];
-                  const selectedAiIdx = aiSelectedIdxMap[postItem.id] ?? 0;
-                  const activeSuggestion = aiData?.list?.[selectedAiIdx];
-                  const displayHeadline = activeSuggestion?.headline || postItem.headline;
-                  const displayContent = activeSuggestion?.content || postItem.content;
-                  const isGenerating = aiLoadingId === postItem.id;
-                  const isSharing = sharingPostId === postItem.id;
+              <>
+                <style>{`
+                  .lk-grid-4 {
+                    display: grid;
+                    grid-template-columns: repeat(4, minmax(0, 1fr));
+                    gap: 16px;
+                    align-items: stretch;
+                  }
+                  @media (max-width: 1280px) {
+                    .lk-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+                  }
+                  @media (max-width: 680px) {
+                    .lk-grid-4 { grid-template-columns: minmax(0, 1fr); }
+                  }
+                  .lk-post-scroll {
+                    height: 195px;
+                    overflow-y: auto;
+                    padding-right: 6px;
+                    scrollbar-width: thin;
+                    scrollbar-color: #CBD5E1 transparent;
+                  }
+                  .lk-post-scroll::-webkit-scrollbar {
+                    width: 5px;
+                  }
+                  .lk-post-scroll::-webkit-scrollbar-thumb {
+                    background: #CBD5E1;
+                    border-radius: 99px;
+                  }
+                  .lk-post-scroll::-webkit-scrollbar-thumb:hover {
+                    background: #94A3B8;
+                  }
+                `}</style>
+                <div className="lk-grid-4">
+                  {postsToShare.map((postItem, idx) => {
+                    const aiData = aiSuggestionsMap[postItem.id];
+                    const selectedAiIdx = aiSelectedIdxMap[postItem.id] ?? 0;
+                    const activeSuggestion = aiData?.list?.[selectedAiIdx];
+                    const displayHeadline = activeSuggestion?.headline || postItem.headline;
+                    const displayContent = activeSuggestion?.content || postItem.content;
+                    const isGenerating = aiLoadingId === postItem.id;
+                    const isSharing = sharingPostId === postItem.id;
 
-                  return (
-                    <div
-                      key={postItem.id}
-                      style={{
-                        background: "#FFFFFF",
-                        borderRadius: 22,
-                        border: "1.5px solid #E2E8F0",
-                        boxShadow: "0 10px 28px rgba(15, 23, 42, 0.06)",
-                        overflow: "hidden",
-                        display: "flex",
-                        flexDirection: "column",
-                        height: "100%",
-                      }}
-                    >
-                      {/* Top Accent & Header */}
+                    return (
                       <div
+                        key={postItem.id}
                         style={{
+                          background: "#FFFFFF",
+                          borderRadius: 18,
+                          border: "1.5px solid #E2E8F0",
+                          boxShadow: "0 8px 22px rgba(15, 23, 42, 0.06)",
+                          overflow: "hidden",
                           display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "center",
-                          gap: 10,
-                          padding: "14px 20px",
-                          background: "linear-gradient(90deg, #FFFBEB 0%, #FFFFFF 100%)",
-                          borderBottom: "1px solid #FDE68A",
+                          flexDirection: "column",
+                          height: "100%",
+                          minWidth: 0,
                         }}
                       >
-                        <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 12.5, fontWeight: 800, color: "#92400E" }}>
-                          <span
-                            style={{
-                              width: 28,
-                              height: 28,
-                              borderRadius: 8,
-                              background: "#FACC15",
-                              color: "#111827",
-                              display: "inline-flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                            }}
-                          >
-                            <Share2 size={14} />
-                          </span>
-                          {postItem.tag}
-                        </span>
-
-                        <button
-                          type="button"
-                          disabled={isGenerating}
-                          onClick={() => handleGenerateAISuggestions(postItem)}
-                          style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: 5,
-                            padding: "6px 12px",
-                            borderRadius: 999,
-                            border: "1px solid #C4B5FD",
-                            background: isGenerating ? "#EDE9FE" : "linear-gradient(135deg, #F5F3FF 0%, #EDE9FE 100%)",
-                            color: "#5B21B6",
-                            fontSize: 12,
-                            fontWeight: 800,
-                            cursor: isGenerating ? "wait" : "pointer",
-                          }}
-                        >
-                          <Sparkles size={13} />
-                          {isGenerating ? "Generating 5..." : aiData ? "Regenerate 5 AI Posts" : "AI Suggest 5 Posts"}
-                        </button>
-                      </div>
-
-                      <div style={{ padding: "18px 20px 20px", display: "flex", flexDirection: "column", flex: 1 }}>
-                        <h3 style={{ margin: "0 0 12px", fontSize: 17, fontWeight: 900, color: "#0F172A", lineHeight: 1.35 }}>
-                          {displayHeadline}
-                        </h3>
-
-                        {/* 5 AI Suggestion Tone Selector Tabs */}
-                        {aiData?.list?.length > 0 && (
-                          <div style={{ marginBottom: 12 }}>
-                            <div style={{ fontSize: 11, fontWeight: 800, color: "#6D28D9", textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 6 }}>
-                              ✨ Pick from 5 AI-Generated Styles ({aiData.provider === "groq" ? "Groq" : aiData.provider === "openai" ? "OpenAI" : "AI"}):
-                            </div>
-                            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                              {aiData.list.map((opt, oIdx) => {
-                                const active = selectedAiIdx === oIdx;
-                                return (
-                                  <button
-                                    key={oIdx}
-                                    type="button"
-                                    onClick={() => setAiSelectedIdxMap((prev) => ({ ...prev, [postItem.id]: oIdx }))}
-                                    style={{
-                                      padding: "5px 10px",
-                                      borderRadius: 999,
-                                      fontSize: 11.5,
-                                      fontWeight: 700,
-                                      cursor: "pointer",
-                                      border: active ? "1.5px solid #0A66C2" : "1px solid #CBD5E1",
-                                      background: active ? "#EFF6FF" : "#F8FAFC",
-                                      color: active ? "#0A66C2" : "#475569",
-                                    }}
-                                  >
-                                    {oIdx + 1}. {opt.tone}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        )}
-
-                        {/* LinkedIn Post Preview Box */}
+                        {/* Top Accent & Header */}
                         <div
                           style={{
-                            background: "#F8FAFC",
-                            border: "1px solid #E2E8F0",
-                            borderRadius: 16,
-                            padding: 16,
-                            marginBottom: 14,
-                            flex: 1,
                             display: "flex",
-                            flexDirection: "column",
                             justifyContent: "space-between",
-                            gap: 12,
+                            alignItems: "center",
+                            gap: 8,
+                            padding: "11px 14px",
+                            background: "linear-gradient(90deg, #FFFBEB 0%, #FFFFFF 100%)",
+                            borderBottom: "1px solid #FDE68A",
                           }}
                         >
-                          <div>
-                            <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
-                              {authorAvatar ? (
-                                <img
-                                  src={authorAvatar}
-                                  alt={authorName}
-                                  style={{ width: 42, height: 42, borderRadius: "50%", objectFit: "cover", border: "2px solid #FACC15", flexShrink: 0 }}
-                                />
-                              ) : (
-                                <div
-                                  style={{
-                                    width: 42,
-                                    height: 42,
-                                    borderRadius: "50%",
-                                    background: "linear-gradient(135deg, #FFD629 0%, #F59E0B 100%)",
-                                    color: "#0F172A",
-                                    fontWeight: 900,
-                                    fontSize: 17,
-                                    display: "flex",
-                                    alignItems: "center",
-                                    justifyContent: "center",
-                                    flexShrink: 0,
-                                  }}
-                                >
-                                  {authorName.charAt(0).toUpperCase()}
-                                </div>
-                              )}
-                              <div style={{ lineHeight: 1.3 }}>
-                                <strong style={{ display: "block", fontSize: 14, color: "#0F172A" }}>{authorName}</strong>
-                                <span style={{ fontSize: 12, color: "#64748B" }}>Volunteer • Maatram Foundation</span>
-                              </div>
-                            </div>
-
-                            <div style={{ fontSize: 13.5, color: "#1E293B", lineHeight: 1.65, whiteSpace: "pre-wrap" }}>
-                              {renderPost(displayContent)}
-                            </div>
-                          </div>
-
-                          {/* Certificate Attachment Card inside LinkedIn Preview */}
-                          <div
-                            style={{
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "space-between",
-                              gap: 10,
-                              padding: "10px 12px",
-                              borderRadius: 12,
-                              background: "linear-gradient(135deg, #1D42A6 0%, #13296B 100%)",
-                              border: "1.5px solid #F5C518",
-                              color: "#FFFFFF",
-                            }}
-                          >
-                            <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
-                              <div style={{ width: 34, height: 34, borderRadius: 8, background: "rgba(245, 197, 24, 0.2)", color: "#F5C518", display: "grid", placeItems: "center", flexShrink: 0 }}>
-                                <Award size={18} />
-                              </div>
-                              <div style={{ minWidth: 0 }}>
-                                <div style={{ fontSize: 11, fontWeight: 800, color: "#FDE047", textTransform: "uppercase", letterSpacing: 0.5 }}>
-                                  Attached Certificate PNG
-                                </div>
-                                <div style={{ fontSize: 12.5, fontWeight: 700, color: "#FFFFFF", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                                  {postItem.cert?.eventTitle || postItem.eventTitle || "Maatram Certificate"}
-                                </div>
-                              </div>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                const certObj = postItem.cert || {
-                                  volunteerName: authorName,
-                                  eventTitle: postItem.eventTitle || "Maatram Volunteering Milestone",
-                                  verifiedHours: verifiedHours || 4,
-                                  issueDate: new Date().toLocaleDateString(),
-                                  certificateId: `MF-IMPACT-${userPoints}PTS`,
-                                };
-                                const { blob, filename } = await generateCertificatePng(certObj, authorName);
-                                if (blob) {
-                                  const u = URL.createObjectURL(blob);
-                                  const a = document.createElement("a");
-                                  a.href = u;
-                                  a.download = filename;
-                                  document.body.appendChild(a);
-                                  a.click();
-                                  document.body.removeChild(a);
-                                  setTimeout(() => URL.revokeObjectURL(u), 3000);
-                                  showToast("Certificate PNG downloaded!");
-                                }
-                              }}
+                          <span style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11.5, fontWeight: 800, color: "#92400E", minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                            <span
                               style={{
-                                background: "rgba(255,255,255,0.15)",
-                                border: "1px solid rgba(255,255,255,0.3)",
-                                color: "#FFFFFF",
-                                borderRadius: 8,
-                                padding: "5px 10px",
-                                fontSize: 11.5,
-                                fontWeight: 700,
-                                cursor: "pointer",
+                                width: 24,
+                                height: 24,
+                                borderRadius: 7,
+                                background: "#FACC15",
+                                color: "#111827",
                                 display: "inline-flex",
                                 alignItems: "center",
-                                gap: 4,
+                                justifyContent: "center",
                                 flexShrink: 0,
                               }}
                             >
-                              <Download size={12} /> PNG
+                              <Share2 size={12} />
+                            </span>
+                            <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{postItem.tag}</span>
+                          </span>
+
+                          <button
+                            type="button"
+                            disabled={isGenerating}
+                            onClick={() => handleGenerateAISuggestions(postItem)}
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: 4,
+                              padding: "5px 10px",
+                              borderRadius: 999,
+                              border: "1px solid #C4B5FD",
+                              background: isGenerating ? "#EDE9FE" : "linear-gradient(135deg, #F5F3FF 0%, #EDE9FE 100%)",
+                              color: "#5B21B6",
+                              fontSize: 11,
+                              fontWeight: 800,
+                              cursor: isGenerating ? "wait" : "pointer",
+                              whiteSpace: "nowrap",
+                              flexShrink: 0,
+                            }}
+                          >
+                            <Sparkles size={11} />
+                            {isGenerating ? "Loading..." : aiData ? "Top 5 AI" : "Suggest Top 5"}
+                          </button>
+                        </div>
+
+                        <div style={{ padding: "14px 14px 16px", display: "flex", flexDirection: "column", flex: 1 }}>
+                          <h3
+                            style={{
+                              margin: "0 0 10px",
+                              fontSize: 14.5,
+                              fontWeight: 900,
+                              color: "#0F172A",
+                              lineHeight: 1.35,
+                              display: "-webkit-box",
+                              WebkitLineClamp: 2,
+                              WebkitBoxOrient: "vertical",
+                              overflow: "hidden",
+                              minHeight: 39,
+                            }}
+                            title={displayHeadline}
+                          >
+                            {displayHeadline}
+                          </h3>
+
+                          {/* 5 AI Suggestion Tone Selector Tabs */}
+                          {aiData?.list?.length > 0 && (
+                            <div style={{ marginBottom: 10 }}>
+                              <div style={{ fontSize: 10, fontWeight: 800, color: "#6D28D9", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 5 }}>
+                                ✨ Top 5 Detailed Suggestions ({aiData.provider === "groq" ? "Groq" : aiData.provider === "openai" ? "OpenAI" : "AI"}):
+                              </div>
+                              <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+                                {aiData.list.map((opt, oIdx) => {
+                                  const active = selectedAiIdx === oIdx;
+                                  return (
+                                    <button
+                                      key={oIdx}
+                                      type="button"
+                                      onClick={() => setAiSelectedIdxMap((prev) => ({ ...prev, [postItem.id]: oIdx }))}
+                                      style={{
+                                        padding: "4px 8px",
+                                        borderRadius: 999,
+                                        fontSize: 10.5,
+                                        fontWeight: 700,
+                                        cursor: "pointer",
+                                        border: active ? "1.5px solid #0A66C2" : "1px solid #CBD5E1",
+                                        background: active ? "#EFF6FF" : "#F8FAFC",
+                                        color: active ? "#0A66C2" : "#475569",
+                                      }}
+                                    >
+                                      {oIdx + 1}. {opt.tone}
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Compact Equal-Height Sliding LinkedIn Post Preview */}
+                          <div
+                            style={{
+                              background: "#F8FAFC",
+                              border: "1px solid #E2E8F0",
+                              borderRadius: 14,
+                              padding: 12,
+                              marginBottom: 12,
+                              flex: 1,
+                              display: "flex",
+                              flexDirection: "column",
+                              justifyContent: "space-between",
+                              gap: 10,
+                            }}
+                          >
+                            <div>
+                              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 8 }}>
+                                <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+                                  {authorAvatar ? (
+                                    <img
+                                      src={authorAvatar}
+                                      alt={authorName}
+                                      style={{ width: 34, height: 34, borderRadius: "50%", objectFit: "cover", border: "2px solid #FACC15", flexShrink: 0 }}
+                                    />
+                                  ) : (
+                                    <div
+                                      style={{
+                                        width: 34,
+                                        height: 34,
+                                        borderRadius: "50%",
+                                        background: "linear-gradient(135deg, #FFD629 0%, #F59E0B 100%)",
+                                        color: "#0F172A",
+                                        fontWeight: 900,
+                                        fontSize: 14,
+                                        display: "flex",
+                                        alignItems: "center",
+                                        justifyContent: "center",
+                                        flexShrink: 0,
+                                      }}
+                                    >
+                                      {authorName.charAt(0).toUpperCase()}
+                                    </div>
+                                  )}
+                                  <div style={{ lineHeight: 1.2, minWidth: 0 }}>
+                                    <strong style={{ display: "block", fontSize: 12.5, color: "#0F172A", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{authorName}</strong>
+                                    <span style={{ fontSize: 10.5, color: "#64748B" }}>Maatram Volunteer</span>
+                                  </div>
+                                </div>
+                                <span style={{ fontSize: 10, fontWeight: 700, color: "#64748B", background: "#E2E8F0", padding: "2px 7px", borderRadius: 999, whiteSpace: "nowrap" }}>
+                                  Slide ↕
+                                </span>
+                              </div>
+
+                              <div className="lk-post-scroll" style={{ fontSize: 12.5, color: "#1E293B", lineHeight: 1.55, whiteSpace: "pre-wrap" }}>
+                                {renderPost(displayContent)}
+                              </div>
+                            </div>
+
+                            {/* Compact Certificate Attachment Badge */}
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "space-between",
+                                gap: 8,
+                                padding: "8px 10px",
+                                borderRadius: 10,
+                                background: "linear-gradient(135deg, #1D42A6 0%, #13296B 100%)",
+                                border: "1px solid #F5C518",
+                                color: "#FFFFFF",
+                              }}
+                            >
+                              <div style={{ display: "flex", alignItems: "center", gap: 7, minWidth: 0 }}>
+                                <Award size={15} color="#F5C518" style={{ flexShrink: 0 }} />
+                                <div style={{ fontSize: 11, fontWeight: 700, color: "#FFFFFF", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                  {postItem.cert?.eventTitle || postItem.eventTitle || "Certificate PNG"}
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  const certObj = postItem.cert || {
+                                    volunteerName: authorName,
+                                    eventTitle: postItem.eventTitle || "Maatram Volunteering Milestone",
+                                    verifiedHours: verifiedHours || 4,
+                                    issueDate: new Date().toLocaleDateString(),
+                                    certificateId: `MF-IMPACT-${userPoints}PTS`,
+                                  };
+                                  const { blob, filename } = await generateCertificatePng(certObj, authorName);
+                                  if (blob) {
+                                    const u = URL.createObjectURL(blob);
+                                    const a = document.createElement("a");
+                                    a.href = u;
+                                    a.download = filename;
+                                    document.body.appendChild(a);
+                                    a.click();
+                                    document.body.removeChild(a);
+                                    setTimeout(() => URL.revokeObjectURL(u), 3000);
+                                    showToast("Certificate PNG downloaded!");
+                                  }
+                                }}
+                                style={{
+                                  background: "rgba(255,255,255,0.16)",
+                                  border: "1px solid rgba(255,255,255,0.3)",
+                                  color: "#FFFFFF",
+                                  borderRadius: 6,
+                                  padding: "3px 8px",
+                                  fontSize: 10.5,
+                                  fontWeight: 700,
+                                  cursor: "pointer",
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: 3,
+                                  flexShrink: 0,
+                                }}
+                              >
+                                <Download size={11} /> PNG
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* Compact Action Buttons */}
+                          <div style={{ display: "flex", gap: 8, marginTop: "auto" }}>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                try {
+                                  await navigator.clipboard.writeText(displayContent);
+                                  setCopiedIndex(idx);
+                                  showToast("Content copied to clipboard!");
+                                  setTimeout(() => setCopiedIndex(null), 3000);
+                                } catch (e) {
+                                  showToast("Failed to copy automatically", "error");
+                                }
+                              }}
+                              style={{
+                                flex: 1,
+                                display: "inline-flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                gap: 5,
+                                padding: "9px 10px",
+                                borderRadius: 10,
+                                border: copiedIndex === idx ? "1.5px solid #86EFAC" : "1.5px solid #CBD5E1",
+                                background: copiedIndex === idx ? "#DCFCE7" : "#FFFFFF",
+                                color: copiedIndex === idx ? "#15803D" : "#0F172A",
+                                fontWeight: 800,
+                                fontSize: 12,
+                                cursor: "pointer",
+                                whiteSpace: "nowrap",
+                              }}
+                            >
+                              {copiedIndex === idx ? <Check size={14} /> : <Copy size={14} />}
+                              {copiedIndex === idx ? "Copied!" : "Copy"}
+                            </button>
+
+                            <button
+                              type="button"
+                              disabled={isSharing}
+                              onClick={() => handleShareLinkedInWithCert(postItem, displayContent)}
+                              style={{
+                                flex: 1.5,
+                                display: "inline-flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                                gap: 5,
+                                padding: "9px 10px",
+                                borderRadius: 10,
+                                border: "none",
+                                background: "linear-gradient(135deg, #0A66C2 0%, #004182 100%)",
+                                color: "#FFFFFF",
+                                fontWeight: 800,
+                                fontSize: 12,
+                                cursor: isSharing ? "wait" : "pointer",
+                                boxShadow: "0 4px 12px rgba(10, 102, 194, 0.25)",
+                                whiteSpace: "nowrap",
+                              }}
+                            >
+                              <Share2 size={13} />
+                              {isSharing ? "Sharing..." : "Share + Cert"}
                             </button>
                           </div>
                         </div>
-
-                        {/* Action Buttons */}
-                        <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: "auto" }}>
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              try {
-                                await navigator.clipboard.writeText(displayContent);
-                                setCopiedIndex(idx);
-                                showToast("Content copied to clipboard!");
-                                setTimeout(() => setCopiedIndex(null), 3000);
-                              } catch (e) {
-                                showToast("Failed to copy automatically", "error");
-                              }
-                            }}
-                            style={{
-                              flex: 1,
-                              display: "inline-flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              gap: 7,
-                              padding: "11px 14px",
-                              borderRadius: 12,
-                              border: copiedIndex === idx ? "1.5px solid #86EFAC" : "1.5px solid #CBD5E1",
-                              background: copiedIndex === idx ? "#DCFCE7" : "#FFFFFF",
-                              color: copiedIndex === idx ? "#15803D" : "#0F172A",
-                              fontWeight: 800,
-                              fontSize: 13,
-                              cursor: "pointer",
-                            }}
-                          >
-                            {copiedIndex === idx ? <Check size={16} /> : <Copy size={16} />}
-                            {copiedIndex === idx ? "Copied!" : "Copy Post"}
-                          </button>
-
-                          <button
-                            type="button"
-                            disabled={isSharing}
-                            onClick={() => handleShareLinkedInWithCert(postItem, displayContent)}
-                            style={{
-                              flex: 1.5,
-                              display: "inline-flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              gap: 7,
-                              padding: "11px 16px",
-                              borderRadius: 12,
-                              border: "none",
-                              background: "linear-gradient(135deg, #0A66C2 0%, #004182 100%)",
-                              color: "#FFFFFF",
-                              fontWeight: 800,
-                              fontSize: 13,
-                              cursor: isSharing ? "wait" : "pointer",
-                              boxShadow: "0 6px 16px rgba(10, 102, 194, 0.28)",
-                            }}
-                          >
-                            <Share2 size={15} />
-                            {isSharing ? "Preparing Cert..." : "Share Post + Cert on LinkedIn"}
-                          </button>
-                        </div>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
+                    );
+                  })}
+                </div>
+              </>
             );
           })()}
         </div>

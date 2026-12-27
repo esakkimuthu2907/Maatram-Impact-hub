@@ -184,7 +184,7 @@ const generateLinkedInSuggestions = async (req, res) => {
     const openaiKey = (process.env.OPENAI_API_KEY || "").trim();
 
     const prompt = `You are an executive LinkedIn personal branding strategist for Maatram Foundation student & alumni leaders.
-Generate 5 distinct, detailed, impressive, high-engagement LinkedIn post options for:
+Generate 5 distinct, LONG, DETAILED, accurate, and deeply impressive LinkedIn post options for:
 - Volunteer Name: ${name} (${role})
 - Achievement Type: ${type === "summary" ? "Volunteering Journey Milestone Summary" : `Official Certificate for "${eventTitle}"`}
 - Verified Hours: ${hours} hrs
@@ -193,13 +193,13 @@ ${date ? `- Date: ${date}` : ""}
 ${certificateId ? `- Certificate ID: ${certificateId}` : ""}
 
 Return ONLY valid JSON (no markdown fences) as an array of exactly 5 objects with keys: "tone", "headline", "content".
-Each post should be well-structured (strong opening hook, 2-3 short paragraphs or crisp bullet takeaways, reflection on social impact/skills, gratitude, and 4-5 hashtags including #MaatramFoundation #Volunteering #SocialImpact #StudentLeadership).
+IMPORTANT: Each "content" MUST be a comprehensive, long-form LinkedIn post (150-220 words, 4-5 well-structured paragraphs + 3 crisp bullet takeaways using "•" + inspiring closing + 5 hashtags including #MaatramFoundation #Volunteering #SocialImpact #StudentLeadership). Be 100% accurate to the exact hours (${hours}), points (${points}), and event/milestone name.
 Use these 5 tones in order:
-1. "Storytelling" (inspiring personal narrative + real-world reflection)
-2. "Impact & Metrics" (structured bullet points highlighting ${hours} hrs, ${points} pts, and measurable youth impact)
-3. "Leadership & Skills" (deep dive on communication, teamwork, mentoring, and empathy)
-4. "Executive Summary" (confident, polished career-portfolio style)
-5. "Gratitude & Community" (heartfelt appreciation for mentors, coordinators, peers, and Maatram Foundation)`;
+1. "Storytelling" (vivid personal narrative, on-ground moments, student connection, reflection)
+2. "Impact & Metrics" (data-driven impact breakdown highlighting ${hours} verified hrs, ${points} pts, and measurable community outcomes)
+3. "Leadership & Skills" (detailed reflection on communication, coordination, mentoring, adaptability, and empathy)
+4. "Executive Portfolio" (polished career-ready reflection connecting volunteering to social responsibility and future leadership)
+5. "Gratitude & Community" (heartfelt tribute to Maatram Foundation mentors, coordinators, fellow volunteers, and students)`;
 
     let suggestions = null;
     let provider = "template";
@@ -214,7 +214,7 @@ Use these 5 tones in order:
         body: JSON.stringify({
           model,
           temperature: 0.75,
-          max_tokens: 1400,
+          max_tokens: 2600,
           messages: [
             { role: "system", content: "You output strictly valid JSON arrays of 5 LinkedIn post objects." },
             { role: "user", content: prompt },
@@ -267,33 +267,33 @@ Use these 5 tones in order:
 
     if (!suggestions) {
       const subject = type === "summary"
-        ? `my volunteering milestone of ${points} points & ${hours} verified hours`
-        : `"${eventTitle}"`;
+        ? `my volunteering milestone of ${points} leadership points and ${hours} verified community service hours`
+        : `the "${eventTitle}" initiative`;
       suggestions = [
         {
           tone: "Storytelling",
-          headline: `My Journey with ${type === "summary" ? "Maatram Foundation" : eventTitle}`,
-          content: `Every hour spent giving back leaves a lasting mark. 🌟\n\nI'm excited to share ${subject} with Maatram Foundation! Working directly alongside students and mentors reminded me how powerful community-driven education truly is.\n\n#MaatramFoundation #Volunteering #SocialImpact #YouthEmpowerment #CommunityFirst`,
+          headline: `Turning Purpose into Action: ${type === "summary" ? `${points} Points & ${hours} Verified Hours` : eventTitle}`,
+          content: `Some experiences change the way you look at opportunity and responsibility forever. 🌟\n\nI am proud to share that I have completed ${subject} with Maatram Foundation! Over ${hours} verified hours on the ground, I had the privilege of engaging directly with bright, ambitious students and supporting their educational journey.\n\nWhat stood out most wasn't just the sessions themselves, but the curiosity, resilience, and hope in every conversation. Moments like these remind us that consistent mentorship can open doors that last a lifetime.\n\nKey highlights from this journey:\n• Contributed ${hours} verified hours toward youth empowerment\n• Earned ${points} leadership impact points${certificateId ? `\n• Certified Recognition ID: ${certificateId}` : ""}\n• Collaborated with dedicated peers and Maatram coordinators\n\nGrateful to Maatram Foundation for creating a platform where students can lead with empathy and purpose. Onward to more impact! 🤝\n\n#MaatramFoundation #Volunteering #SocialImpact #YouthEmpowerment #StudentLeadership`,
         },
         {
           tone: "Impact & Metrics",
-          headline: `${hours} Verified Hours · ${points} Leadership Points`,
-          content: `Proud milestone alert! 🚀\n\n• Initiative: ${type === "summary" ? "Maatram Community Impact" : eventTitle}\n• Verified Contribution: ${hours} hours\n• Impact Earned: ${points} leadership points\n\nGrateful to Maatram Foundation for turning student energy into measurable social change.\n\n#MaatramFoundation #SocialImpact #StudentLeadership #Volunteering`,
+          headline: `Impact Milestone: ${hours} Verified Hours · ${points} Leadership Points`,
+          content: `Measurable impact starts with showing up consistently. 🚀\n\nDelighted to share my latest volunteering achievement with Maatram Foundation for ${subject}!\n\nHere is a quick snapshot of the contribution:\n• Initiative: ${type === "summary" ? "Maatram Community Impact Journey" : eventTitle}\n• Verified Field & Mentoring Hours: ${hours} hrs\n• Leadership Points Awarded: ${points} pts\n• Focus Area: Empowering deserving students through structured guidance & community support\n\nBeyond the numbers, every hour invested strengthened community engagement and brought meaningful encouragement to learners working hard toward their goals. Thank you to the entire Maatram Foundation team for tracking, mentoring, and celebrating student-led social impact.\n\n#MaatramFoundation #SocialImpact #MeasurableChange #StudentLeadership #Volunteering`,
         },
         {
           tone: "Leadership & Skills",
-          headline: `Building Real-World Leadership Through Volunteering`,
-          content: `Volunteering with Maatram Foundation through ${subject} has been an incredible leadership classroom. 🤝\n\nFrom team coordination and active mentoring to on-ground execution (${hours} verified hours), every moment sharpened my empathy and problem-solving skills.\n\n#Leadership #MaatramFoundation #Volunteering #SkillBuilding #SocialImpact`,
+          headline: `What ${hours} Hours of Volunteering Taught Me About Real Leadership`,
+          content: `True leadership is built in the community, not just in classrooms. 💡\n\nCompleting ${subject} with Maatram Foundation (${hours} verified hours · ${points} points) has been one of the most rewarding leadership experiences of my academic journey.\n\nThrough this initiative, I actively practiced and strengthened:\n• Clear & empathetic communication with diverse student groups\n• Real-time team coordination, planning, and problem-solving\n• Active mentoring and encouraging confidence in young learners\n\nStepping out to serve others teaches adaptability, patience, and accountability in ways no textbook can. Deeply thankful to Maatram Foundation for empowering student volunteers to grow while giving back.\n\n#LeadershipDevelopment #MaatramFoundation #Volunteering #Mentorship #SocialImpact`,
         },
         {
-          tone: "Short & Punchy",
-          headline: `Milestone Unlocked with Maatram Foundation`,
-          content: `Honored to complete ${subject} with Maatram Foundation (${hours} verified hrs · ${points} pts)! ✨\n\nSmall consistent actions create big educational impact. Proud to contribute!\n\n#MaatramFoundation #Volunteering #SocialImpact #StudentLeadership`,
+          tone: "Executive Portfolio",
+          headline: `Certified Community Contribution: ${type === "summary" ? "Maatram Foundation" : eventTitle}`,
+          content: `Proud to add this milestone to my community leadership portfolio with Maatram Foundation! 📜\n\nI have officially been recognized for ${subject}, logging ${hours} verified hours and earning ${points} leadership impact points.\n\nKey pillars of this engagement:\n• Structured student outreach and educational guidance\n• Consistent execution alongside fellow student & alumni leaders\n• Commitment to equitable access to mentorship and opportunity\n\nBalancing academics with meaningful social responsibility reinforces the kind of leader and professional I strive to become. Thank you to Maatram Foundation for fostering a culture of verified, high-trust social impact.\n\n#MaatramFoundation #CommunityLeadership #SocialResponsibility #Volunteering #ImpactHub`,
         },
         {
           tone: "Gratitude & Community",
-          headline: `Thank You, Maatram Foundation Mentors & Peers`,
-          content: `Grateful to receive recognition for ${subject} at Maatram Foundation! 🙏\n\nA huge thank you to the coordinators, mentors, and fellow volunteers who made these ${hours} hours so meaningful. Looking forward to many more drives ahead!\n\n#Gratitude #MaatramFoundation #Volunteering #CommunityImpact #YouthMentorship`,
+          headline: `Grateful for Every Mentor & Peer Behind This Milestone`,
+          content: `Behind every volunteering milestone is an extraordinary community working together. 🙏\n\nToday, I am honored to share my recognition for ${subject} with Maatram Foundation (${hours} verified hours · ${points} points).\n\nA heartfelt thank you to:\n• The coordinators and alumni mentors who guided us at every step\n• My fellow volunteers whose energy and teamwork made every session memorable\n• The students whose determination inspired us far more than we could inspire them\n\nThank you, Maatram Foundation, for building a bridge of hope and opportunity. Excited to continue contributing to future drives! ✨\n\n#Gratitude #MaatramFoundation #Volunteering #CommunityImpact #YouthMentorship`,
         },
       ];
     }
