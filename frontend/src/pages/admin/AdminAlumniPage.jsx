@@ -32,10 +32,18 @@ const handleAvatarError = (e) => {
 
 const Avatar = ({ alum, size = 44 }) => (
   <span className="alm-avatar-wrap" style={{ width: size, height: size }}>
-    <img src={alum.avatar} alt={alum.fullName} onError={handleAvatarError} />
-    <span className="alm-avatar-fallback" style={{ display: "none" }}>
-      {initialsOf(alum.fullName)}
-    </span>
+    {alum.avatar ? (
+      <>
+        <img src={alum.avatar} alt={alum.fullName} onError={handleAvatarError} />
+        <span className="alm-avatar-fallback" style={{ display: "none" }}>
+          {initialsOf(alum.fullName)}
+        </span>
+      </>
+    ) : (
+      <span className="alm-avatar-fallback" style={{ display: "flex" }}>
+        {initialsOf(alum.fullName)}
+      </span>
+    )}
   </span>
 );
 
@@ -78,7 +86,10 @@ export default function AdminAlumniPage() {
         role: u.designation || u.role || "Alumni Leader",
         avatar:
           u.avatar ||
-          `https://api.dicebear.com/7.x/avataaars/svg?seed=${encodeURIComponent(u.fullName || "Alumni")}`,
+          u.profilePhoto ||
+          u.photoUrl ||
+          u.profileImage ||
+          "",
         status: u.status || "active",
         createdAt: u.createdAt || u.created_at || null,
         assignedEvent: u.assignedEvent || null,
@@ -461,7 +472,7 @@ export default function AdminAlumniPage() {
                         </button>
                       </div>
                     </td>
-                    <td>{alum.college}</td>
+                    <td style={{ whiteSpace: "nowrap" }}>{alum.college}</td>
                     <td>{alum.batch}</td>
                     <td>
                       <span className="alm-dept">{alum.department}</span>
